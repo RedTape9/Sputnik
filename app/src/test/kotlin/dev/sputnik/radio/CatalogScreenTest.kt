@@ -32,6 +32,12 @@ class CatalogScreenTest {
         RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {})
     }
 
+    /** The list starts below the recommendations, so a row is scrolled into view before it is used. */
+    private fun row(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        compose.onNodeWithTag("stations").performScrollToNode(matcher)
+        return compose.onNode(matcher)
+    }
+
     @Test fun severalCodecsAndACountryCombineInOneFilter() {
         val model = model()
         show(model)
@@ -60,7 +66,7 @@ class CatalogScreenTest {
         show(model)
         compose.onNodeWithText("≥ 192").performClick()
         compose.runOnIdle { assertEquals(Filters(countries = setOf("DE")), model.state.value.filters) }
-        compose.onNodeWithText("Zulu Radio").assertIsDisplayed()
+        row(hasText("Zulu Radio")).assertIsDisplayed()
     }
 
     @Test fun sortingByNameAndPopularityReordersTheList() {
@@ -77,17 +83,17 @@ class CatalogScreenTest {
     @Test fun starSavesAStationAndShowsThatItIsSaved() {
         val model = model()
         show(model)
-        compose.onNodeWithContentDescription("Save Zulu Radio").performClick()
-        compose.onNodeWithContentDescription("Remove Zulu Radio from favorites").assertIsDisplayed()
+        row(hasContentDescription("Save Zulu Radio")).performClick()
+        row(hasContentDescription("Remove Zulu Radio from favorites")).assertIsDisplayed()
         assertEquals(listOf("1"), LocalFavorites(context).load().map { it.id })
-        compose.onNodeWithContentDescription("Remove Zulu Radio from favorites").performClick()
-        compose.onNodeWithContentDescription("Save Zulu Radio").assertIsDisplayed()
+        row(hasContentDescription("Remove Zulu Radio from favorites")).performClick()
+        row(hasContentDescription("Save Zulu Radio")).assertIsDisplayed()
     }
 
     @Test fun stationWithSeveralStreamsIsSummarizedInOneShortLine() {
         val streams = listOf(mp3, Stream("https://example.org/c", "AAC+", 64), mp3.copy(url = "https://example.org/d", kbps = 192), Stream("https://example.org/e", "", null))
         show(model(listOf(zulu.copy(streams = streams))))
-        compose.onNodeWithText("DE  ·  MP3 / AAC+ · up to 192 kbit/s").assertIsDisplayed()
+        row(hasText("DE  ·  MP3 / AAC+ · up to 192 kbit/s")).assertIsDisplayed()
     }
 
     @Test fun recentQueriesSurviveARestartAndCanBeReusedOrCleared() {

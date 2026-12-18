@@ -132,7 +132,7 @@ class RadioScreenTest {
         }
         compose.onNodeWithTag("expandPlayer").performClick()
         compose.onNodeWithTag("next").performClick()
-        compose.onNodeWithTag("timer").performClick()
+        compose.onNodeWithTag("timer").performScrollTo().performClick()
         compose.onNodeWithTag("sleep-30").performClick()
         compose.runOnIdle {
             assertEquals(listOf(Command.Skip(1), Command.Sleep(1_800_000)), commands)

@@ -32,6 +32,7 @@ class MainActivity : AppCompatActivity() {
                     popular = directory,
                     cache = LocalCatalog(applicationContext),
                     country = Locale.getDefault().country,
+                    appearance = LocalAppearance(applicationContext),
                 )
             }
         }

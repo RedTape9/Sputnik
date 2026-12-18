@@ -46,6 +46,7 @@ private class Broadcast(first: Candidate) {
             streams = (station.streams + other.station.streams).distinctBy { it.url },
             tags = (station.tags + other.station.tags).distinct(),
             place = station.place.ifEmpty { other.station.place },
+            logo = station.logo.ifEmpty { other.station.logo },
             popularity = listOfNotNull(station.popularity, other.station.popularity).maxOrNull(),
             checkedAt = listOfNotNull(station.checkedAt, other.station.checkedAt).maxOrNull(),
         )

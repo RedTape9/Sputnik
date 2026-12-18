@@ -119,4 +119,15 @@ class RadioBrowserTest {
         val json = """[{"stationuuid":"u","name":"Mystery","url":"https://m.example/live","codec":"UNKNOWN","bitrate":128}]"""
         assertEquals(Stream("https://m.example/live", "", 128), RadioBrowser { json }.search("").single().streams.single())
     }
+
+    @Test fun stationLogoIsKeptOnlyWhenItLoadsOverASecureConnection() {
+        val json = """[{"stationuuid":"a","name":"A","url":"https://a.example/live","favicon":" https://a.example/logo.png "},
+            {"stationuuid":"b","name":"B","url":"https://b.example/live","favicon":"http://b.example/logo.png"},
+            {"stationuuid":"c","name":"C","url":"https://c.example/live","favicon":"data:image/png;base64,AAAA"}]"""
+        assertEquals(listOf("https://a.example/logo.png", "", ""), RadioBrowser { json }.search("").map { it.logo })
+        val saved = StationStorage.decode(StationStorage.encode(RadioBrowser { json }.search("")))
+        assertEquals("https://a.example/logo.png", saved.first().logo)
+        val tampered = StationStorage.encode(saved).replace("https://a.example/logo.png", "file:///sdcard/secret.png")
+        assertEquals("", StationStorage.decode(tampered).first().logo)
+    }
 }

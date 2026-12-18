@@ -51,6 +51,14 @@ class ListeningScreenTest {
         compose.runOnIdle { assertEquals(listOf<Command>(Command.SaveSong(song)), commands) }
     }
 
+    @Test fun artistAndTitleOfTheCurrentSongCanBeCopied() {
+        show(playing.copy(track = song))
+        compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("copySong").performScrollTo().performClick()
+        val copied = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
+        assertEquals("Miles Davis — So What", copied)
+    }
+
     @Test fun savedSongsAndHistoryAreListedAndHistoryCanBeCleared() {
         val history = TrackHistory(listOf(Played(Track(null, "Jingle"), "1", "Radio One", 0)))
         show(playing.copy(songs = Songs(listOf(song)), history = history))

@@ -1,0 +1,89 @@
+package dev.sputnik.radio
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+private val Night = darkColorScheme(
+    background = Color(0xFF0B1020),
+    onBackground = Color(0xFFEEF1FA),
+    surface = Color(0xFF151B30),
+    onSurface = Color(0xFFEEF1FA),
+    surfaceContainer = Color(0xFF1B2340),
+    surfaceContainerHigh = Color(0xFF1B2340),
+    surfaceVariant = Color(0xFF1F2745),
+    onSurfaceVariant = Color(0xFFA6AFCB),
+    outline = Color(0xFF3A4570),
+    outlineVariant = Color(0xFF262E4A),
+    primary = Color(0xFF67F3CB),
+    onPrimary = Color(0xFF06231E),
+    secondaryContainer = Color(0xFF12332D),
+    onSecondaryContainer = Color(0xFF67F3CB),
+)
+private val Day = lightColorScheme(
+    background = Color(0xFFF5F6FB),
+    onBackground = Color(0xFF141A2E),
+    surface = Color.White,
+    onSurface = Color(0xFF141A2E),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    surfaceVariant = Color(0xFFE9ECF6),
+    onSurfaceVariant = Color(0xFF5A6482),
+    outline = Color(0xFFB4BCD4),
+    outlineVariant = Color(0xFFDDE2F0),
+    primary = Color(0xFF00695A),
+    onPrimary = Color.White,
+    secondaryContainer = Color(0xFFCFF5E9),
+    onSecondaryContainer = Color(0xFF00493F),
+)
+
+/** Background and text colour of a station placeholder or recommendation tile. */
+data class Tint(val container: Color, val content: Color)
+
+private val nightTints = listOf(
+    Tint(Color(0xFF1C3A5E), Color(0xFF9CCBFF)), Tint(Color(0xFF3F2A5C), Color(0xFFD5B8FF)),
+    Tint(Color(0xFF14483F), Color(0xFF8FF2D2)), Tint(Color(0xFF5C2A3A), Color(0xFFFFB8C9)),
+    Tint(Color(0xFF4A3A14), Color(0xFFFFDE8A)), Tint(Color(0xFF1E3F52), Color(0xFFA5E4FF)),
+)
+private val dayTints = listOf(
+    Tint(Color(0xFFD7E8FF), Color(0xFF1B4F8F)), Tint(Color(0xFFEADCFF), Color(0xFF5B2E9E)),
+    Tint(Color(0xFFCFF5E9), Color(0xFF0B6B55)), Tint(Color(0xFFFFD9E2), Color(0xFF8C2743)),
+    Tint(Color(0xFFFFEBB8), Color(0xFF6B4E00)), Tint(Color(0xFFCFEFFF), Color(0xFF0F5573)),
+)
+
+internal val LocalTints = staticCompositionLocalOf { nightTints }
+
+@OptIn(ExperimentalTextApi::class)
+private fun grotesk(weight: FontWeight) = Font(
+    R.font.space_grotesk, weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+)
+
+private val Display = FontFamily(grotesk(FontWeight.Medium), grotesk(FontWeight.Bold))
+
+private val Type = Typography().run {
+    copy(
+        headlineMedium = headlineMedium.copy(fontFamily = Display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        headlineSmall = headlineSmall.copy(fontFamily = Display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        titleLarge = titleLarge.copy(fontFamily = Display, fontWeight = FontWeight.Bold),
+        titleMedium = titleMedium.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp),
+    )
+}
+
+@Composable
+internal fun SputnikTheme(dark: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalTints provides if (dark) nightTints else dayTints) {
+        MaterialTheme(colorScheme = if (dark) Night else Day, typography = Type, content = content)
+    }
+}

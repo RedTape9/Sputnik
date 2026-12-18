@@ -34,7 +34,6 @@
     <string name="traffic">≈ %1$.1f MB/h</string>
     <string name="variants">Select a stream</string>
     <string name="paused">Paused</string>
-    <string name="picked">Popular stations</string>
     <string name="results">Search results</string>
     <string name="unavailable">Player unavailable</string>
     <string name="network">Network profiles</string>
@@ -112,4 +111,16 @@
     <string name="add_error_format">No supported audio stream found at this address.</string>
     <string name="add_error_loop">The address leads in circles or through too many redirects.</string>
     <string name="up_to">up to %1$s</string>
+    <string name="theme_dark">Switch to dark mode</string>
+    <string name="theme_light">Switch to light mode</string>
+    <string name="recommendation">Recommended</string>
+    <string name="others_like">Others like this</string>
+    <string name="for_you">You might like this</string>
+    <string name="for_you_empty">Save stations with the star and suggestions will appear here.</string>
+    <string name="all_stations">All stations</string>
+    <string name="play_station">Play %1$s</string>
+    <string name="filter_button">Filter</string>
+    <string name="now_playing">Now playing</string>
+    <plurals name="station_count"><item quantity="one">%1$d station</item><item quantity="other">%1$d stations</item></plurals>
+    <string name="copy_song">Copy %1$s</string>
 </resources>

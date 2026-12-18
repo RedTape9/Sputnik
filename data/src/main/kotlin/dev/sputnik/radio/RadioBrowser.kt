@@ -62,6 +62,7 @@ private fun JsonObject.toStation(): Station? {
         place = text("state"),
         popularity = text("clickcount").toIntOrNull()?.takeIf { it > 0 },
         checkedAt = runCatching { Instant.parse(text("lastcheckoktime_iso8601")).toEpochMilli() }.getOrNull(),
+        logo = text("favicon").takeIf(::isSecureStream).orEmpty(),
     )
 }
 

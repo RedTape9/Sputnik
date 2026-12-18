@@ -1,9 +1,13 @@
 package dev.sputnik.radio
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -15,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -22,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
@@ -57,29 +63,36 @@ private fun statusText(playback: Playback): String = with(playback) {
     stringResource(message)
 }
 
+/** Floating bar above the system navigation; it stays visible while the lists scroll underneath. */
 @Composable
 internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit, expand: () -> Unit) {
-    Surface(color = Color(0xFF111932), contentColor = Color.White) {
-        Row(
-            Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth(),
+        shape = RoundedCornerShape(50),
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        shadowElevation = 6.dp,
+    ) {
+        Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            playback.station?.let { StationAvatar(it, 48.dp, CircleShape) }
             Column(
-                Modifier.weight(1f).heightIn(min = 52.dp).testTag("expandPlayer")
+                Modifier.weight(1f).heightIn(min = 52.dp).padding(start = 12.dp).testTag("expandPlayer")
                     .clickable(onClickLabel = stringResource(R.string.open_player), onClick = expand),
                 verticalArrangement = Arrangement.Center,
             ) {
-                val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
-                Text(
-                    statusText(playback) + timer, color = Color(0xFF67F3CB),
-                    style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
                 Text(
                     playback.track?.label ?: playback.title,
-                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
+                Text(
+                    statusText(playback) + timer,
+                    color = if (playback.failed) colors.error else colors.primary,
+                    style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (playback.blocked == null) PlayButton(playback, toggle)
+            if (playback.blocked == null) PlayButton(playback, toggle, Modifier.size(52.dp))
             else IconButton(onClick = expand) { Icon(painterResource(R.drawable.network), stringResource(R.string.network)) }
             IconButton(onClick = stop) { Icon(Icons.Default.Close, stringResource(R.string.stop)) }
         }
@@ -87,8 +100,8 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
 }
 
 @Composable
-private fun PlayButton(playback: Playback, toggle: () -> Unit, modifier: Modifier = Modifier) {
-    FilledIconButton(onClick = toggle, modifier = modifier, enabled = playback.blocked == null) {
+private fun PlayButton(playback: Playback, toggle: () -> Unit, modifier: Modifier = Modifier, shape: Shape = CircleShape) {
+    FilledIconButton(onClick = toggle, modifier = modifier, enabled = playback.blocked == null, shape = shape) {
         if (playback.active) Icon(painterResource(R.drawable.pause), stringResource(R.string.pause))
         else Icon(Icons.Default.PlayArrow, stringResource(R.string.play))
     }
@@ -114,47 +127,56 @@ internal fun PlayerScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                val colors = MaterialTheme.colorScheme
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) {
+                    FilledTonalIconButton(onClick = onDismiss) {
                         Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse))
                     }
-                    Text(stringResource(R.string.app_name), Modifier.weight(1f), textAlign = TextAlign.Center)
-                    IconButton(onClick = { stop(); onDismiss() }) {
+                    Text(
+                        stringResource(R.string.now_playing).uppercase(), Modifier.weight(1f),
+                        textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant, letterSpacing = 1.5.sp, maxLines = 1,
+                    )
+                    FilledTonalIconButton(onClick = { stop(); onDismiss() }) {
                         Icon(Icons.Default.Close, stringResource(R.string.stop))
                     }
                 }
-                Icon(
-                    painterResource(R.drawable.ic_radio), null,
-                    Modifier.size(112.dp).clip(CircleShape), tint = Color.Unspecified,
-                )
-                Text(
-                    station.name, style = MaterialTheme.typography.headlineMedium,
-                    textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
-                )
-                playback.track?.let { SongRow(it, playback.songs.contains(it), command) }
-                Text(
-                    statusText(playback),
-                    color = if (playback.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                )
-                PlaybackControls(playback, command, toggle)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { timer = true }, modifier = Modifier.testTag("timer")) {
-                        Text(playback.remainingMs?.let(::countdownLabel) ?: stringResource(R.string.sleep))
-                    }
-                    IconButton(onClick = { network = true }) {
-                        Icon(painterResource(R.drawable.network), stringResource(R.string.network))
+                Box(
+                    Modifier.size(216.dp).border(1.dp, colors.outlineVariant, CircleShape).background(colors.surface, CircleShape),
+                    Alignment.Center,
+                ) {
+                    Box(Modifier.size(164.dp).background(colors.surfaceVariant, CircleShape), Alignment.Center) {
+                        StationAvatar(station, 112.dp, RoundedCornerShape(36.dp), MaterialTheme.typography.headlineMedium)
                     }
                 }
+                Text(
+                    station.name, style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                playback.track?.let { SongRow(it, playback.songs.contains(it), command) }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (playback.failed) colors.errorContainer else colors.secondaryContainer,
+                    contentColor = if (playback.failed) colors.onErrorContainer else colors.onSecondaryContainer,
+                ) {
+                    Text(
+                        statusText(playback), Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                    )
+                }
+                PlaybackControls(playback, command, toggle)
+                Row(Modifier.widthIn(max = 540.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionTile(
+                        playback.remainingMs?.let(::countdownLabel) ?: stringResource(R.string.sleep),
+                        R.drawable.dark_mode, Modifier.weight(1f).testTag("timer"),
+                    ) { timer = true }
+                    ActionTile(stringResource(R.string.network), R.drawable.network, Modifier.weight(1f)) { network = true }
+                    ActionTile(stringResource(R.string.tracks), R.drawable.tune, Modifier.weight(1f).testTag("tracks")) { tracks = true }
+                }
                 StreamChoices(playback, station, command)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TextButton(onClick = { tracks = true }, modifier = Modifier.testTag("tracks")) {
-                        Text(stringResource(R.string.tracks))
-                    }
-                    if (playback.failed) {
-                        TextButton(onClick = { diagnostics = true }, modifier = Modifier.testTag("diagnostics")) {
-                            Text(stringResource(R.string.diagnostics))
-                        }
+                if (playback.failed) {
+                    TextButton(onClick = { diagnostics = true }, modifier = Modifier.testTag("diagnostics")) {
+                        Text(stringResource(R.string.diagnostics))
                     }
                 }
             }
@@ -170,12 +192,28 @@ internal fun PlayerScreen(
 }
 
 @Composable
+private fun ActionTile(label: String, icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = modifier.heightIn(min = 64.dp), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(
+            Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        ) {
+            Icon(painterResource(icon), null, Modifier.size(20.dp))
+            Text(
+                label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
 private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, toggle: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = { command(Command.Skip(-1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("previous"),
         ) { Icon(painterResource(R.drawable.previous), stringResource(R.string.previous)) }
-        PlayButton(playback, toggle, Modifier.size(72.dp))
+        PlayButton(playback, toggle, Modifier.size(84.dp), RoundedCornerShape(30.dp))
         IconButton(
             onClick = { command(Command.Skip(1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("next"),
         ) { Icon(painterResource(R.drawable.next), stringResource(R.string.next)) }

@@ -14,6 +14,12 @@ class BroadcasterFeedsTest {
               <shortName>ANTENNE</shortName>
               <mediumName>ANTENNE BAYERN</mediumName>
               <longName> ANTENNE BAYERN </longName>
+              <mediaDescription><shortDescription>Bayerns beste Musik</shortDescription></mediaDescription>
+              <mediaDescription><multimedia width="32" height="32" url="https://img.antenne.example/32.png" mimeValue="image/png"/></mediaDescription>
+              <mediaDescription><multimedia width="600" height="600" url="https://img.antenne.example/600.png" mimeValue="image/png"/></mediaDescription>
+              <mediaDescription><multimedia width="128" height="128" url="https://img.antenne.example/128.png" mimeValue="image/png"/></mediaDescription>
+              <mediaDescription><multimedia width="320" height="240" url="https://img.antenne.example/wide.png" mimeValue="image/png"/></mediaDescription>
+              <mediaDescription><multimedia width="256" height="256" url="http://img.antenne.example/plain.png" mimeValue="image/png"/></mediaDescription>
               <bearer id="dab:de0.10a5.d318.0" cost="10"/>
               <bearer id="fm:de0.d318.09260" cost="20"/>
               <bearer bitrate="128" cost="70" id="https://s.antenne.example/live/mp3" mimeValue="audio/mp3"/>
@@ -58,6 +64,8 @@ class BroadcasterFeedsTest {
             live.streams,
         )
         assertTrue(live.isOfficial)
+        assertEquals("https://img.antenne.example/128.png", live.logo)
+        assertEquals("", stations.last().logo)
     }
 
     @Test fun servicesWithoutAnInternetStreamOrANameAreLeftOut() {
