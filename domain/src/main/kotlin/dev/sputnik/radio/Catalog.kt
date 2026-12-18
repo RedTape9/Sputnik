@@ -4,22 +4,21 @@ data class Stream(val url: String, val codec: String, val kbps: Int?, val hls: B
     val megabytesPerHour: Double? get() = kbps?.times(0.45)
 }
 
+/** Provider-independent station. Optional facts stay empty or null when the provider has no data. */
 data class Station(
     val id: String,
     val name: String,
     val country: String,
     val language: String,
     val streams: List<Stream>,
-)
-
-data class Filters(
-    val query: String = "",
-    val language: String? = null,
-    val codec: String? = null,
-    val minimum: Int? = null,
-    val maximum: Int? = null,
-    val includeUnknown: Boolean = false,
-)
+    val tags: List<String> = emptyList(),
+    val place: String = "",
+    val popularity: Int? = null,
+    val checkedAt: Long? = null,
+) {
+    val languages: List<String> get() = language.split(',').map(String::trim).filter(String::isNotEmpty)
+    val bestKbps: Int? get() = streams.mapNotNull { it.kbps }.maxOrNull()
+}
 
 fun interface StationCatalog {
     fun search(query: String): List<Station>

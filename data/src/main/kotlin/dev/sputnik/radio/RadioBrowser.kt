@@ -8,6 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLEncoder
 import java.net.URL
+import java.time.Instant
 
 class RadioBrowser(private val load: (String) -> String = ::fetch) : StationCatalog {
     private val hosts = listOf("de1", "de2", "fi1").shuffled()
@@ -44,7 +45,13 @@ private fun JsonObject.toStation(): Station? {
     val url = listOf(text("url_resolved"), text("url")).firstOrNull(::isSecureStream) ?: return null
     val rate = text("bitrate").toIntOrNull()?.takeIf { it > 0 }
     val stream = Stream(url, text("codec").uppercase(), rate, hls = text("hls") == "1")
-    return Station(id, name, text("countrycode").uppercase(), text("languagecodes"), listOf(stream))
+    return Station(
+        id, name, text("countrycode").uppercase(), text("languagecodes"), listOf(stream),
+        tags = text("tags").split(',').map { it.trim().lowercase() }.filter(String::isNotEmpty).distinct(),
+        place = text("state"),
+        popularity = text("clickcount").toIntOrNull()?.takeIf { it > 0 },
+        checkedAt = runCatching { Instant.parse(text("lastcheckoktime_iso8601")).toEpochMilli() }.getOrNull(),
+    )
 }
 
 internal fun isSecureStream(url: String): Boolean {
