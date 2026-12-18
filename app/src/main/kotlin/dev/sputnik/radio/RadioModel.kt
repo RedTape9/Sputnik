@@ -84,11 +84,11 @@ class RadioModel(
         refreshHome()
     }
 
-    /** The user's country comes first, then the world. A failed or empty answer keeps the list already shown. */
+    /** The user's country comes first, then the world, each led by well-described stations. A failed or empty answer keeps the list already shown. */
     private fun refreshHome() = viewModelScope.launch {
         val fresh = withContext(dispatcher) {
             val regions = listOf(country.ifBlank { null }, null).distinct()
-            val stations = regions.flatMap(::popularOrNothing).distinctBy { it.id }
+            val stations = mergeVariants(regions.flatMap { rankByQuality(mergeVariants(popularOrNothing(it))) })
             stations.also { if (it.isNotEmpty()) cache.save(it) }
         }
         if (fresh.isEmpty()) return@launch

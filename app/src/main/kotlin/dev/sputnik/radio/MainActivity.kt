@@ -24,7 +24,7 @@ class MainActivity : AppCompatActivity() {
     private val model by viewModels<RadioModel> {
         viewModelFactory {
             initializer {
-                val directory = RadioBrowser()
+                val directory = CombinedDirectory(listOf(BroadcasterFeeds(), RadioBrowser()))
                 RadioModel(
                     directory, LocalFavorites(applicationContext), featuredStations,
                     queries = LocalRecents(applicationContext),
