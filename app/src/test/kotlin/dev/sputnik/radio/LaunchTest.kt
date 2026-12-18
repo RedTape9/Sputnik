@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import androidx.compose.ui.test.*
-import androidx.media3.session.MediaSessionService
 import androidx.test.core.app.ApplicationProvider
 import org.junit.rules.ExternalResource
 import org.robolectric.Robolectric
@@ -20,7 +19,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "de-rDE")
 class LaunchTest {
-    // Robolectric does not bind declared services automatically. Supply the actual Media3 binder.
+    // Robolectric does not bind declared services automatically. Supply the actual local binder.
     @get:Rule(order = 0)
     val binding: ExternalResource = object : ExternalResource() {
         private lateinit var service: ServiceController<PlaybackService>
@@ -29,7 +28,7 @@ class LaunchTest {
             val app = ApplicationProvider.getApplicationContext<Application>()
             service = Robolectric.buildService(PlaybackService::class.java).create()
             val name = ComponentName(app, PlaybackService::class.java)
-            val binder = service.get().onBind(Intent(MediaSessionService.SERVICE_INTERFACE).setComponent(name))
+            val binder = service.get().onBind(Intent(LOCAL_PLAYBACK).setComponent(name))
             shadowOf(app).setComponentNameAndServiceForBindService(name, binder)
         }
 

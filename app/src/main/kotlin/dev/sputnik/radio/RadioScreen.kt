@@ -51,19 +51,27 @@ private val Day = lightColorScheme(
 fun RadioScreen(
     model: RadioModel,
     playback: Playback,
-    onPlay: (Station, Stream) -> Unit,
+    onPlay: (Station, Stream?) -> Unit,
     onToggle: () -> Unit,
     onStop: () -> Unit,
     onLanguage: (String) -> Unit,
+    command: (Command) -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    var networkOpen by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
     var filtersOpen by remember { mutableStateOf(false) }
     var chooseStream by remember { mutableStateOf<Station?>(null) }
     val focus = LocalFocusManager.current
+    LaunchedEffect(playback.stationId) {
+        if (playback.stationId == null) expanded = false
+    }
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
         Scaffold(
             bottomBar = {
-                if (playback.stationId != null) MiniPlayer(playback, onToggle, onStop)
+                if (playback.stationId != null) {
+                    MiniPlayer(playback, onToggle, onStop) { expanded = true }
+                }
             },
         ) { padding ->
             LazyColumn(
@@ -74,7 +82,7 @@ fun RadioScreen(
             ) {
                 item {
                     Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
-                        Header(onLanguage)
+                        Header(onLanguage) { networkOpen = true }
                         QueryBox(state, model::setQuery) {
                             focus.clearFocus()
                             model.findOnline()
@@ -129,6 +137,15 @@ fun RadioScreen(
                 }
             }
         }
+        if (networkOpen) {
+            NetworkDialog(playback.profiles, {
+                command(Command.Network(it))
+                networkOpen = false
+            }, { networkOpen = false })
+        }
+        if (expanded && playback.station != null) {
+            PlayerScreen(playback, command, onToggle, onStop, onDismiss = { expanded = false })
+        }
         if (filtersOpen) {
             FilterDialog(state.filters, { model.setFilters(it); filtersOpen = false }, { filtersOpen = false })
         }
@@ -138,6 +155,9 @@ fun RadioScreen(
                 title = { Text(stringResource(R.string.variants)) },
                 text = {
                     Column {
+                        TextButton(onClick = { onPlay(station, null); chooseStream = null }) {
+                            Text(stringResource(R.string.network_choice))
+                        }
                         station.streams.forEach { stream ->
                             TextButton(onClick = { onPlay(station, stream); chooseStream = null }) {
                                 Text(streamLabel(stream))
@@ -154,7 +174,7 @@ fun RadioScreen(
 }
 
 @Composable
-private fun Header(onLanguage: (String) -> Unit) {
+private fun Header(onLanguage: (String) -> Unit, network: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_radio), null, Modifier.size(44.dp), tint = Color.Unspecified)
@@ -163,6 +183,9 @@ private fun Header(onLanguage: (String) -> Unit) {
             Modifier.padding(start = 10.dp).weight(1f),
             fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp,
         )
+        IconButton(onClick = network, modifier = Modifier.testTag("network")) {
+            Icon(painterResource(R.drawable.network), stringResource(R.string.network))
+        }
         Box {
             IconButton(onClick = { open = true }, modifier = Modifier.testTag("language")) {
                 Icon(Icons.Default.Settings, stringResource(R.string.language))
@@ -260,34 +283,8 @@ private fun StationRow(station: Station, saved: Boolean, current: Boolean, onSav
 }
 
 @Composable
-private fun streamLabel(stream: Stream): String = listOfNotNull(
+internal fun streamLabel(stream: Stream): String = listOfNotNull(
     stream.codec.ifBlank { "—" },
-    stream.kbps?.let { stringResource(R.string.bitrate, it) },
+    stream.kbps?.let { stringResource(R.string.bitrate, it) } ?: stringResource(R.string.unknown_rate),
     stream.megabytesPerHour?.let { stringResource(R.string.traffic, it) },
 ).joinToString(" · ")
-
-@Composable
-private fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit) {
-    val status = when {
-        playback.error -> R.string.error
-        !playback.active -> R.string.paused
-        playback.buffering -> R.string.buffering
-        else -> R.string.live
-    }
-    Surface(color = Color(0xFF111932), contentColor = Color.White) {
-        Row(
-            Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(status), color = Color(0xFF67F3CB), style = MaterialTheme.typography.labelMedium)
-                Text(playback.title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            FilledIconButton(onClick = toggle) {
-                if (playback.active) Icon(painterResource(R.drawable.pause), stringResource(R.string.pause))
-                else Icon(Icons.Default.PlayArrow, stringResource(R.string.play))
-            }
-            IconButton(onClick = stop) { Icon(Icons.Default.Close, stringResource(R.string.stop)) }
-        }
-    }
-}

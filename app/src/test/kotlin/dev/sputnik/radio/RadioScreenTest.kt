@@ -108,4 +108,34 @@ class RadioScreenTest {
         compose.onNodeWithText("96 kbit/s", substring = true).performClick()
         compose.runOnIdle { assertEquals(low, played) }
     }
+
+    @Test fun networkSettingsAllowAMobileCapIndependentlyOfWifi() {
+        val model = model()
+        var command: Command? = null
+        compose.setContent {
+            RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}, { command = it })
+        }
+        compose.onNodeWithTag("network").performClick()
+        compose.onNodeWithTag("mobile-128").performScrollTo().performClick()
+        compose.onNodeWithTag("saveNetwork").performClick()
+        compose.runOnIdle {
+            assertEquals(Command.Network(Profiles(mobile = Profile(limit = 128))), command)
+        }
+    }
+
+    @Test fun expandedPlayerExposesSkipAndTimerActions() {
+        val model = model()
+        val commands = mutableListOf<Command>()
+        val state = Playback(stationId = "1", title = "Radio One", station = radio, stream = high, canSkip = true)
+        compose.setContent {
+            RadioScreen(model, state, { _, _ -> }, {}, {}, {}, commands::add)
+        }
+        compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("next").performClick()
+        compose.onNodeWithTag("timer").performClick()
+        compose.onNodeWithTag("sleep-30").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(Command.Skip(1), Command.Sleep(1_800_000)), commands)
+        }
+    }
 }

@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-private val rates = listOf(64, 96, 128, 192, 256, 320)
+internal val rates = listOf(64, 96, 128, 192, 256, 320)
 private val codecs = listOf("MP3", "AAC", "AAC+", "OPUS", "FLAC", "OGG")
 
 @Composable
@@ -55,14 +55,14 @@ fun FilterDialog(initial: Filters, onApply: (Filters) -> Unit, onDismiss: () -> 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T : Any> Options(title: Int, key: String, values: List<T>, selected: T?, choose: (T?) -> Unit) {
+internal fun <T : Any> Options(title: Int, key: String, values: List<T>, selected: T?, emptyLabel: Int = R.string.any, choose: (T?) -> Unit) {
     Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         (listOf(null) + values).forEach { value ->
             FilterChip(
                 selected = value == selected,
                 onClick = { choose(value) },
-                label = { Text(value?.toString() ?: stringResource(R.string.any)) },
+                label = { Text(value?.toString() ?: stringResource(emptyLabel)) },
                 modifier = Modifier.testTag("$key-$value"),
             )
         }
