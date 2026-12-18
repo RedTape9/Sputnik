@@ -5,7 +5,7 @@
 | Workflow | Auslöser | Ergebnis |
 |---|---|---|
 | `Android` (`android.yml`) | jeder Pull Request, jeder Push auf `main`, manuell | Tests aller Module, Lint, Debug-Build. Testübersicht in der Zusammenfassung des Laufs, Berichte und Debug-APK als Artefakte. |
-| `Release` (`release.yml`) | Tag `v*` | Signiertes APK und AAB als GitHub Release mit automatisch erzeugten Notizen und `SHA256SUMS`. |
+| `Release` (`release.yml`) | geänderte Version auf `main` oder Tag `v*` | Signiertes APK und AAB als GitHub Release mit automatisch erzeugten Notizen und `SHA256SUMS`. |
 | `Kanban` (`kanban.yml`) | Änderungen an Issues | Aktualisiert die Tafel in #1. |
 | Dependabot (`dependabot.yml`) | wöchentlich | Pull Requests für Gradle-Abhängigkeiten und Actions. |
 
@@ -36,14 +36,20 @@ Der Schlüssel liegt nie im Repository. Ohne ihn bricht `Release` mit einer klar
 
 ## Ein Release veröffentlichen
 
-1. In `app/build.gradle.kts` `versionName` setzen und `versionCode` erhöhen, per Pull Request nach `main` bringen.
-2. Den Stand auf `main` taggen. Der Tag muss `v` + `versionName` sein, sonst bricht der Lauf ab.
+1. In `app/build.gradle.kts` `versionName` setzen und `versionCode` erhöhen.
+2. Die Änderung per Pull Request nach `main` bringen.
 
-   ~~~sh
-   git tag v0.3.0 && git push origin v0.3.0
-   ~~~
+Nach dem Merge prüft `Release`, ob es den Tag `v` + `versionName` schon gibt. Wenn nicht, wird getestet, gebaut, signiert, der Tag angelegt und das Release veröffentlicht. Das Hochzählen der Version ist damit die Freigabe. Eine Version mit Bindestrich (`0.3.0-rc.1`) wird als Vorabversion markiert.
 
-3. `Release` prüft Tag und Herkunft von `main`, testet, baut, prüft die Signatur und veröffentlicht. Ein Tag mit Bindestrich (`v0.3.0-rc.1`) wird als Vorabversion markiert.
+Andere Änderungen an `main` veröffentlichen nichts: Der Lauf endet nach dem Schritt „plan“.
+
+Wer vor dem Signieren noch einmal bestätigen möchte, trägt sich unter *Settings → Environments → release* als Prüfer ein.
+
+Alternativ löst weiterhin ein von Hand gepushter Tag das Release aus. Er muss `v` + `versionName` sein und auf `main` liegen:
+
+~~~sh
+git tag v0.3.0 && git push origin v0.3.0
+~~~
 
 ## Lokal nachstellen
 

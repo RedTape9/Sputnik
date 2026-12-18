@@ -1,13 +1,32 @@
 name: Release
+# A release starts in one of two ways: a version bump merged into main, or a pushed tag v<versionName>.
 on:
   push:
+    branches: [main]
+    paths: ['app/build.gradle.kts']
     tags: ['v*']
 permissions:
   contents: read
 concurrency:
   group: release
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Decide whether this version still has to be published
+        id: plan
+        run: node .github/release/version.cjs plan | tee -a "$GITHUB_OUTPUT"
   publish:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: release
@@ -17,9 +36,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Check that the tag matches versionName
-        id: version
-        run: echo "name=$(node .github/release/version.cjs "$GITHUB_REF_NAME")" >> "$GITHUB_OUTPUT"
       - name: Release only what is on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - name: Load the signing key
@@ -52,7 +68,7 @@ jobs:
         run: ./gradlew :app:assembleRelease :app:bundleRelease
       - name: Verify the signature and collect files
         env:
-          VERSION: ${{ steps.version.outputs.name }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
           "$apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
@@ -63,10 +79,11 @@ jobs:
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
           flags=()
-          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes "${flags[@]}"
+          case "$TAG" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --generate-notes "${flags[@]}"
       - name: Remove the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
