@@ -87,4 +87,31 @@ class RadioBrowserTest {
             {"id":"2","name":"No streams"}, null, {"id":"3","name":"Http","streams":[{"url":"http://example.org"}]}]"""
         assertEquals(listOf(Station("1", "Ok", "", "", listOf(Stream("https://example.org/a", "", null)))), StationStorage.decode(text))
     }
+
+    @Test fun popularStationsOfACountryAreRequestedBySecureStreamAndClicks() {
+        val requests = mutableListOf<String>()
+        val catalog = RadioBrowser { url -> requests += url; sample }
+        assertEquals(listOf("x", "y"), catalog.popular("de").map { it.id })
+        val query = java.net.URI(requests.single()).query.split('&')
+        assertTrue(query.containsAll(listOf("countrycode=DE", "order=clickcount", "reverse=true", "hidebroken=true", "is_https=true", "limit=300")))
+        assertFalse(query.any { it.startsWith("name=") })
+    }
+
+    @Test fun worldwidePopularStationsOmitTheCountryAndSurviveAFailedMirror() {
+        val requests = mutableListOf<String>()
+        val catalog = RadioBrowser { url ->
+            requests += url
+            if (requests.size == 1) throw IOException("offline") else sample
+        }
+        assertEquals(2, catalog.popular(null).size)
+        assertTrue(requests.none { "countrycode" in it })
+        assertEquals(2, catalog.popular(" ").size)
+        assertTrue(requests.none { "countrycode" in it })
+    }
+
+    @Test fun searchAsksOnlyForSecureStreamsSoThatTheResultLimitIsNotWasted() {
+        val requests = mutableListOf<String>()
+        RadioBrowser { url -> requests += url; "[]" }.search("jazz")
+        assertTrue(requests.single().contains("is_https=true"))
+    }
 }

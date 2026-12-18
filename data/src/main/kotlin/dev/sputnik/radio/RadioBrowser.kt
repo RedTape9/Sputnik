@@ -10,12 +10,22 @@ import java.net.URLEncoder
 import java.net.URL
 import java.time.Instant
 
-class RadioBrowser(private val load: (String) -> String = ::fetch) : StationCatalog {
+private const val MOST_LISTENED = "hidebroken=true&is_https=true&order=clickcount&reverse=true"
+
+class RadioBrowser(private val load: (String) -> String = ::fetch) : StationCatalog, PopularStations {
     private val hosts = listOf("de1", "de2", "fi1").shuffled()
 
-    override fun search(query: String): List<Station> {
-        val name = URLEncoder.encode(query.trim(), "UTF-8")
-        val params = "name=$name&hidebroken=true&order=clickcount&reverse=true&limit=100"
+    override fun search(query: String): List<Station> =
+        stations("name=${URLEncoder.encode(query.trim(), "UTF-8")}&$MOST_LISTENED&limit=100")
+
+    override fun popular(country: String?): List<Station> {
+        val code = country?.trim()?.uppercase().orEmpty()
+        val place = if (code.isEmpty()) "" else "countrycode=${URLEncoder.encode(code, "UTF-8")}&"
+        return stations("$place$MOST_LISTENED&limit=300")
+    }
+
+    /** Asks the mirrors in turn; only when all of them fail is the directory reported as unavailable. */
+    private fun stations(params: String): List<Station> {
         var failure: IOException? = null
         for (host in hosts) {
             try {

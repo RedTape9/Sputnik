@@ -32,7 +32,7 @@
     <string name="traffic">≈ %1$.1f МБ/ч</string>
     <string name="variants">Выберите поток</string>
     <string name="paused">На паузе</string>
-    <string name="picked">Подборка</string>
+    <string name="picked">Популярные станции</string>
     <string name="results">Результаты поиска</string>
     <string name="unavailable">Плеер недоступен</string>
     <string name="network">Профили сети</string>

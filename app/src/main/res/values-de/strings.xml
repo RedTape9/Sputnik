@@ -32,7 +32,7 @@
     <string name="traffic">≈ %1$.1f MB/h</string>
     <string name="variants">Stream auswählen</string>
     <string name="paused">Pausiert</string>
-    <string name="picked">Empfohlen</string>
+    <string name="picked">Beliebte Sender</string>
     <string name="results">Suchergebnisse</string>
     <string name="unavailable">Player nicht verfügbar</string>
     <string name="network">Netzwerkprofile</string>

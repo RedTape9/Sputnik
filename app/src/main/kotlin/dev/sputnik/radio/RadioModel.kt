@@ -22,6 +22,17 @@ interface RecentQueries {
     fun save(queries: List<String>)
 }
 
+/** Start list kept on the device so that the next launch needs no network. */
+interface CatalogCache {
+    fun load(): List<Station>
+    fun save(stations: List<Station>)
+}
+
+private object NoCache : CatalogCache {
+    override fun load() = emptyList<Station>()
+    override fun save(stations: List<Station>) = Unit
+}
+
 private object ForgottenQueries : RecentQueries {
     override fun load() = emptyList<String>()
     override fun save(queries: List<String>) = Unit
@@ -58,18 +69,45 @@ class RadioModel(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val queries: RecentQueries = ForgottenQueries,
     private val resolve: (String) -> Resolution = { Resolution.Rejected(Rejection.UNREACHABLE) },
+    private val popular: PopularStations = PopularStations { emptyList() },
+    private val cache: CatalogCache = NoCache,
+    private val country: String = "",
 ) : ViewModel() {
+    private var home = cache.load().ifEmpty { seed }
     private val current = MutableStateFlow(
-        RadioState(seed, favorites.load(), recents = Recents(queries.load())),
+        RadioState(home, favorites.load(), recents = Recents(queries.load())),
     )
     val state = current.asStateFlow()
     private var request: Job? = null
+
+    init {
+        refreshHome()
+    }
+
+    /** The user's country comes first, then the world. A failed or empty answer keeps the list already shown. */
+    private fun refreshHome() = viewModelScope.launch {
+        val fresh = withContext(dispatcher) {
+            val regions = listOf(country.ifBlank { null }, null).distinct()
+            val stations = regions.flatMap(::popularOrNothing).distinctBy { it.id }
+            stations.also { if (it.isNotEmpty()) cache.save(it) }
+        }
+        if (fresh.isEmpty()) return@launch
+        home = fresh
+        current.update { if (it.online || it.searching) it else it.copy(stations = fresh) }
+    }
+
+    private fun popularOrNothing(region: String?): List<Station> =
+        try {
+            popular.popular(region)
+        } catch (_: IOException) {
+            emptyList()
+        }
 
     fun setQuery(query: String) {
         request?.cancel()
         current.update {
             it.copy(
-                stations = seed, filters = it.filters.copy(query = query),
+                stations = home, filters = it.filters.copy(query = query),
                 failed = false, online = false, searching = false,
             )
         }

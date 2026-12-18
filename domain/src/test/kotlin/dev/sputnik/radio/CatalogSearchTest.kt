@@ -71,6 +71,12 @@ class CatalogSearchTest {
         assertTrue(facets(listOf(plain.copy(country = "", language = ""))).run { countries.isEmpty() && languages.isEmpty() && tags.isEmpty() })
     }
 
+    @Test fun genresHeardOnMoreStationsAreOfferedFirst() {
+        val rock = plain.copy(id = "4", tags = listOf("rock", "talk"))
+        val more = plain.copy(id = "5", tags = listOf("Rock", "talk", "news"))
+        assertEquals(listOf("talk", "news", "rock", "jazz"), facets(all + rock + more).tags)
+    }
+
     @Test fun everyActiveConditionCanBeRemovedOnItsOwn() {
         val filters = Filters(query = "fm", countries = setOf("DE", "RU"), codecs = setOf("MP3"), minimum = 96, hls = false)
         val conditions = filters.conditions()
