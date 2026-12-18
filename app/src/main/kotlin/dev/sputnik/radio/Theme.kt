@@ -6,8 +6,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -20,8 +22,11 @@ private val Night = darkColorScheme(
     onBackground = Color(0xFFEEF1FA),
     surface = Color(0xFF151B30),
     onSurface = Color(0xFFEEF1FA),
+    surfaceContainerLowest = Color(0xFF0B1020),
+    surfaceContainerLow = Color(0xFF151B30),
     surfaceContainer = Color(0xFF1B2340),
     surfaceContainerHigh = Color(0xFF1B2340),
+    surfaceContainerHighest = Color(0xFF151B30),
     surfaceVariant = Color(0xFF1F2745),
     onSurfaceVariant = Color(0xFFA6AFCB),
     outline = Color(0xFF3A4570),
@@ -36,8 +41,11 @@ private val Day = lightColorScheme(
     onBackground = Color(0xFF141A2E),
     surface = Color.White,
     onSurface = Color(0xFF141A2E),
+    surfaceContainerLowest = Color(0xFFF5F6FB),
+    surfaceContainerLow = Color.White,
     surfaceContainer = Color.White,
     surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color.White,
     surfaceVariant = Color(0xFFE9ECF6),
     onSurfaceVariant = Color(0xFF5A6482),
     outline = Color(0xFFB4BCD4),
@@ -72,18 +80,23 @@ private fun grotesk(weight: FontWeight) = Font(
 
 private val Display = FontFamily(grotesk(FontWeight.Medium), grotesk(FontWeight.Bold))
 
-private val Type = Typography().run {
+/** Space Grotesk has no Cyrillic letters; headings in those languages use the system typeface in the same weight. */
+private val cyrillicLanguages = setOf("ru", "uk", "be", "bg", "sr", "kk")
+
+private fun typography(display: FontFamily) = Typography().run {
     copy(
-        headlineMedium = headlineMedium.copy(fontFamily = Display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-        headlineSmall = headlineSmall.copy(fontFamily = Display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-        titleLarge = titleLarge.copy(fontFamily = Display, fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp),
+        headlineMedium = headlineMedium.copy(fontFamily = display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        headlineSmall = headlineSmall.copy(fontFamily = display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        titleLarge = titleLarge.copy(fontFamily = display, fontWeight = FontWeight.Bold),
+        titleMedium = titleMedium.copy(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 18.sp),
     )
 }
 
 @Composable
 internal fun SputnikTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val language = LocalConfiguration.current.locales[0].language
+    val type = remember(language) { typography(if (language in cyrillicLanguages) FontFamily.Default else Display) }
     CompositionLocalProvider(LocalTints provides if (dark) nightTints else dayTints) {
-        MaterialTheme(colorScheme = if (dark) Night else Day, typography = Type, content = content)
+        MaterialTheme(colorScheme = if (dark) Night else Day, typography = type, content = content)
     }
 }

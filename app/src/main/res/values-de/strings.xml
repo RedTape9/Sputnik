@@ -14,7 +14,7 @@
     <string name="reset">Zurücksetzen</string>
     <string name="apply">Anwenden</string>
     <string name="cancel">Abbrechen</string>
-    <string name="hint">Sendername</string>
+    <string name="hint">Sender, Ort oder Genre</string>
     <string name="search_online">In Radio Browser suchen</string>
     <string name="clear">Löschen</string>
     <string name="connection_error">Verzeichnis nicht verfügbar. Erneut suchen oder gespeicherten Sender starten.</string>

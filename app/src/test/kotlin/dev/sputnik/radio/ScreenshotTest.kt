@@ -1,0 +1,80 @@
+package dev.sputnik.radio
+
+import android.content.Context
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.Dispatchers
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Renders the main screens to build/screenshots so that their look can be reviewed without a device. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi")
+class ScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val context get() = ApplicationProvider.getApplicationContext<Context>()
+    private fun station(id: String, name: String, tag: String, clicks: Int?, vararg streams: Stream) =
+        Station(id, name, "DE", "de", streams.toList(), tags = listOf(tag), popularity = clicks)
+    private fun mp3(id: String, kbps: Int? = 128) = Stream("https://$id.example/live", "MP3", kbps)
+    private val antenne = station("4", "ANTENNE BAYERN", "pop", 50, mp3("4"), Stream("https://4.example/aac", "AAC+", 64))
+    private val stations = listOf(
+        station("1", "SWR3", "pop", 900, mp3("1")),
+        station("2", "1LIVE", "pop", 800, mp3("2")),
+        station("3", "Deutschlandfunk", "info", 700, mp3("3", 192)),
+        antenne,
+        station("5", "Bayern 3", "pop", null, mp3("5")),
+        station("6", "ROCK ANTENNE Heavy Metal und Classic Rock nonstop", "rock", null, mp3("6")),
+        station("7", "Radio Paradise", "eclectic", null, mp3("7", 320)),
+    )
+    private val playing = Playback(
+        stationId = "4", title = "ANTENNE BAYERN", station = antenne, stream = antenne.streams.first(), active = true,
+        track = Track("Miles Davis Quintet", "So What (Live at the Plugged Nickel, Chicago 1965)"),
+        connection = Connection(true), canSkip = true,
+        listened = ListeningHistory().record(stations[0], 1).record(antenne, 2),
+    )
+
+    private fun shoot(
+        name: String,
+        language: String,
+        dark: Boolean,
+        playback: Playback = playing,
+        screen: String = "",
+        fontScale: Float = 1f,
+        act: () -> Unit = {},
+    ) {
+        RuntimeEnvironment.setQualifiers("+$language$screen")
+        RuntimeEnvironment.setFontScale(fontScale)
+        val model = RadioModel(
+            StationCatalog { emptyList() }, LocalFavorites(context), stations, Dispatchers.Unconfined,
+            appearance = LocalAppearance(context),
+        )
+        model.setDark(dark)
+        model.toggleFavorite(antenne)
+        compose.setContent { RadioScreen(model, playback, { _, _ -> }, {}, {}, {}) }
+        act()
+        compose.waitForIdle()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/$name.png")
+    }
+
+    @Test fun homeDarkGerman() = shoot("home-dark-de", "de", true)
+    @Test fun homeLightGerman() = shoot("home-light-de", "de", false)
+    @Test fun homeDarkRussian() = shoot("home-dark-ru", "ru", true)
+    @Test fun idleLightEnglish() = shoot("home-idle-light-en", "en", false, Playback())
+    @Test fun playerDarkGerman() = shoot("player-dark-de", "de", true) { compose.onNodeWithTag("expandPlayer").performClick() }
+    @Test fun playerLightRussian() = shoot("player-light-ru", "ru", false) { compose.onNodeWithTag("expandPlayer").performClick() }
+    @Test fun narrowPhoneGerman() = shoot("home-narrow-dark-de", "de", true, screen = "-w320dp-h640dp")
+    @Test fun doubleFontSizeGerman() = shoot("home-large-font-light-de", "de", false, fontScale = 2f)
+    @Test fun doubleFontSizePlayer() = shoot("player-large-font-dark-de", "de", true, fontScale = 2f) {
+        compose.onNodeWithTag("expandPlayer").performClick()
+    }
+    @Test fun settingsMenuGerman() = shoot("settings-dark-de", "de", true) { compose.onNodeWithTag("settings").performClick() }
+}

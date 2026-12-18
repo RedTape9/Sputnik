@@ -3,6 +3,8 @@ package dev.sputnik.radio
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -141,7 +143,11 @@ internal fun QueryBox(state: RadioState, onQuery: (String) -> Unit, search: () -
 /** Two-way switch drawn as one pill; the chosen side is filled with the accent colour. */
 @Composable
 internal fun Segments(left: String, right: String, rightChosen: Boolean, tags: Pair<String, String>? = null, choose: (Boolean) -> Unit) {
-    Row(Modifier.clip(Pill).background(MaterialTheme.colorScheme.surface).padding(4.dp)) {
+    // On a narrow screen or with large type the switch scrolls sideways instead of cutting a label off.
+    Row(
+        Modifier.clip(Pill).background(MaterialTheme.colorScheme.surface)
+            .horizontalScroll(rememberScrollState()).padding(4.dp),
+    ) {
         listOf(left to false, right to true).forEach { (label, value) ->
             val chosen = value == rightChosen
             val colours = MaterialTheme.colorScheme
@@ -324,7 +330,8 @@ private fun PickTile(station: Station, group: String, onSelect: () -> Unit) {
     val colours = tintOf(station)
     val description = stringResource(R.string.play_station, station.name)
     Column(
-        Modifier.size(132.dp).clip(RoundedCornerShape(24.dp)).background(colours.container)
+        // Wide enough for a name, and growing in height with the listener's font size.
+        Modifier.width(132.dp).heightIn(min = 132.dp).clip(RoundedCornerShape(24.dp)).background(colours.container)
             .clickable(onClick = onSelect).testTag("$group-${station.id}")
             // The list below names the station; the tile speaks as one action so screen readers do not hear it twice.
             .clearAndSetSemantics {
@@ -333,7 +340,7 @@ private fun PickTile(station: Station, group: String, onSelect: () -> Unit) {
                 onClick { onSelect(); true }
             }
             .padding(14.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (station.logo.isEmpty()) {
             Text(monogram(station.name), color = colours.content, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
