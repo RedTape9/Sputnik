@@ -37,6 +37,11 @@ jobs:
             **/build/reports/tests/
             app/build/reports/lint-results-debug.html
       - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: app/build/screenshots/
+      - uses: actions/upload-artifact@v6
         with:
           name: sputnik-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk

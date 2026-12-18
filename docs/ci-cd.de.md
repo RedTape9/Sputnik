@@ -4,7 +4,7 @@
 
 | Workflow | Auslöser | Ergebnis |
 |---|---|---|
-| `Android` (`android.yml`) | jeder Pull Request, jeder Push auf `main`, manuell | Tests aller Module, Lint, Debug-Build. Testübersicht in der Zusammenfassung des Laufs, Berichte und Debug-APK als Artefakte. |
+| `Android` (`android.yml`) | jeder Pull Request, jeder Push auf `main`, manuell | Tests aller Module, Lint, Debug-Build. Testübersicht in der Zusammenfassung des Laufs, Berichte, Debug-APK und Bildschirmfotos der wichtigsten Ansichten (Artefakt `screenshots`) als Artefakte. |
 | `Release` (`release.yml`) | geänderte Version auf `main` oder Tag `v*` | Signiertes APK und AAB als GitHub Release mit automatisch erzeugten Notizen und `SHA256SUMS`. |
 | `Kanban` (`kanban.yml`) | Änderungen an Issues | Aktualisiert die Tafel in #1. |
 | Dependabot (`dependabot.yml`) | wöchentlich | Pull Requests für Gradle-Abhängigkeiten und Actions. |

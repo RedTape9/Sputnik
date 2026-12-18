@@ -51,7 +51,7 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
         Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             playback.station?.let { StationAvatar(it, 48.dp, CircleShape) }
             Column(
-                Modifier.weight(1f).heightIn(min = 52.dp).padding(start = 12.dp).testTag("expandPlayer")
+                Modifier.weight(1f).heightIn(min = 52.dp).padding(start = 12.dp, end = 10.dp).testTag("expandPlayer")
                     .clickable(onClickLabel = stringResource(R.string.open_player), onClick = expand),
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -146,7 +146,7 @@ internal fun PlayerScreen(
                         R.drawable.dark_mode, Modifier.weight(1f).testTag("timer"),
                     ) { timer = true }
                     ActionTile(stringResource(R.string.network), R.drawable.network, Modifier.weight(1f)) { network = true }
-                    ActionTile(stringResource(R.string.tracks), R.drawable.tune, Modifier.weight(1f).testTag("tracks")) { tracks = true }
+                    ActionTile(stringResource(R.string.tracks), R.drawable.history, Modifier.weight(1f).testTag("tracks")) { tracks = true }
                 }
                 StreamChoices(playback, station, command)
                 if (playback.failed) {
@@ -175,8 +175,8 @@ private fun ActionTile(label: String, icon: Int, modifier: Modifier = Modifier, 
         ) {
             Icon(painterResource(icon), null, Modifier.size(20.dp))
             Text(
-                label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                label, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
