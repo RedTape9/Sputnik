@@ -72,7 +72,7 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
                 val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
                 Text(
                     statusText(playback) + timer, color = Color(0xFF67F3CB),
-                    style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     playback.track?.label ?: playback.title,

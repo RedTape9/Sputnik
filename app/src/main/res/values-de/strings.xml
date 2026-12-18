@@ -19,7 +19,7 @@
     <string name="clear">Löschen</string>
     <string name="connection_error">Verzeichnis nicht verfügbar. Erneut suchen oder gespeicherten Sender starten.</string>
     <string name="no_results">Keine Treffer. Suche oder Filter ändern.</string>
-    <string name="no_saved">Mit dem Herzsymbol speicherst du einen Sender.</string>
+    <string name="no_saved">Mit dem Stern speicherst du einen Sender.</string>
     <string name="save">%1$s speichern</string>
     <string name="remove">%1$s aus Favoriten entfernen</string>
     <string name="play">Abspielen</string>
@@ -109,4 +109,5 @@
     <string name="add_error_unreachable">Der Server hat keinen Stream geliefert.</string>
     <string name="add_error_format">Unter dieser Adresse wurde kein unterstützter Audiostream gefunden.</string>
     <string name="add_error_loop">Die Adresse führt im Kreis oder über zu viele Weiterleitungen.</string>
+    <string name="up_to">bis %1$s</string>
 </resources>
