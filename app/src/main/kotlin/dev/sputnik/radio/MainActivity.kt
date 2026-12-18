@@ -22,7 +22,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 class MainActivity : AppCompatActivity() {
     private val model by viewModels<RadioModel> {
         viewModelFactory {
-            initializer { RadioModel(RadioBrowser(), LocalFavorites(applicationContext), featuredStations) }
+            initializer {
+                RadioModel(
+                    RadioBrowser(), LocalFavorites(applicationContext), featuredStations,
+                    queries = LocalRecents(applicationContext),
+                    resolve = ResolveStream(HttpStreamProbe())::resolve,
+                )
+            }
         }
     }
 

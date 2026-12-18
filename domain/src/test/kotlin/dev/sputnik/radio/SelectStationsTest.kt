@@ -10,14 +10,14 @@ class SelectStationsTest {
     private val station = Station("1", "Radio Köln", "DE", "de", listOf(mp3, aac, unknown))
 
     @Test fun codecAndBitrateMustMatchTheSameStream() {
-        val result = selectStations(listOf(station), Filters(codec = "AAC", minimum = 192))
+        val result = selectStations(listOf(station), Filters(codecs = setOf("AAC"), minimum = 192))
         assertTrue(result.isEmpty())
     }
 
     @Test fun onlyPlayableVariantsAreKeptIncludingBothBounds() {
         val bounds = Filters(minimum = 96, maximum = 320)
         assertEquals(listOf(mp3, aac), selectStations(listOf(station), bounds).single().streams)
-        val mobile = Filters(codec = "aac", maximum = 96)
+        val mobile = Filters(codecs = setOf("aac"), maximum = 96)
         assertEquals(listOf(aac), selectStations(listOf(station), mobile).single().streams)
         assertEquals(3, station.streams.size)
     }
@@ -31,7 +31,7 @@ class SelectStationsTest {
 
     @Test fun searchNormalizesCaseSpacesAndUmlautsButKeepsStationLanguageIndependent() {
         val other = station.copy(id = "2", language = "en")
-        val filtered = selectStations(listOf(other, station), Filters(query = "  RADIO   koln ", language = "de"))
+        val filtered = selectStations(listOf(other, station), Filters(query = "  RADIO   koln ", languages = setOf("de")))
         assertEquals(listOf("1"), filtered.map { it.id })
     }
 

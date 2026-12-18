@@ -1,6 +1,9 @@
 package dev.sputnik.radio
 
+import androidx.media3.common.Metadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -9,6 +12,8 @@ sealed interface Command {
     data class Choose(val stream: Stream?) : Command
     data class Skip(val direction: Int) : Command
     data class Sleep(val durationMs: Long) : Command
+    data class SaveSong(val track: Track) : Command
+    data object ClearTracks : Command
     data object Toggle : Command
     data object Stop : Command
     data object CancelSleep : Command
@@ -16,12 +21,19 @@ sealed interface Command {
 }
 
 /** Service-owned controller. All commands, player events and network updates run on the main thread. */
+@androidx.annotation.OptIn(UnstableApi::class)
 class RadioPlayer(
     private val player: Player,
     private val preferences: ListeningPreferences,
+    private val library: TrackLibrary,
+    private val wallClock: () -> Long = System::currentTimeMillis,
     private val now: () -> Long,
 ) : Player.Listener {
     private val timer = SleepTimer()
+    private val reconnect = Reconnect()
+    private var nowPlaying = NowPlaying()
+    private var history = library.history
+    private var songs = library.songs
     private var adaptation = Adaptation()
     private var queue = emptyList<Station>()
     private var station: Station? = null
@@ -34,7 +46,7 @@ class RadioPlayer(
     private var started = false
     private var pinned: String? = null
 
-    private val current = MutableStateFlow(Playback(profiles = profiles))
+    private val current = MutableStateFlow(Playback(profiles = profiles, history = history, songs = songs))
     val state = current.asStateFlow()
     val canSkip get() = queue.size > 1
 
@@ -52,6 +64,7 @@ class RadioPlayer(
         station = target
         pinned = preferences.pin(target.id)
         requested = true
+        reconnect.cancel()
         reconcile(force = true)
     }
 
@@ -68,7 +81,9 @@ class RadioPlayer(
                 tune(it)
             }
             Command.Toggle -> {
-                if (requested && player.playerError == null && player.playbackState != Player.STATE_ENDED) {
+                val failing = reconnect.state != Recovery.Idle || player.playerError != null
+                reconnect.cancel()
+                if (requested && !failing && player.playbackState != Player.STATE_ENDED) {
                     requested = false
                     player.pause()
                 } else {
@@ -80,6 +95,14 @@ class RadioPlayer(
             is Command.Sleep -> if (station != null) timer.start(now(), command.durationMs)
             Command.Extend -> timer.extend(600_000L)
             Command.CancelSleep -> timer.cancel()
+            is Command.SaveSong -> {
+                songs = songs.toggle(command.track)
+                library.songs = songs
+            }
+            Command.ClearTracks -> {
+                history = history.clear()
+                library.history = history
+            }
         }
         tick()
     }
@@ -88,6 +111,39 @@ class RadioPlayer(
         if (this.connection == connection) return
         this.connection = connection
         reconcile()
+        if (connection != null && reconnect.networkAvailable()) retry()
+    }
+
+    private fun retry() {
+        player.prepare()
+        player.play()
+    }
+
+    /** Mirrors come only from the current station, and a manual stream choice is never replaced. */
+    private fun mirrors(target: Station, current: Stream): List<Stream> {
+        val profile = connection?.let(profiles::forNetwork)
+        return if (pinned != null || profile == null) listOf(current) else target.streams.filter(profile::permits)
+    }
+
+    override fun onPlayerError(error: PlaybackException) {
+        val target = station ?: return
+        val failed = stream ?: return
+        if (!requested) return
+        val failure = classify(error.toSignal(online = connection != null))
+        val recovery = reconnect.failed(now(), failure, failed, mirrors(target, failed))
+        if (recovery is Recovery.Switch) replace(target, recovery.stream)
+        publish()
+    }
+
+    override fun onMetadata(metadata: Metadata) {
+        val target = station ?: return
+        nowPlaying = nowPlaying.onTitle(metadata.streamTitle() ?: return)
+        nowPlaying.track?.let { track ->
+            val recorded = history.record(track, target, wallClock())
+            if (recorded !== history) library.history = recorded
+            history = recorded
+        }
+        publish()
     }
 
     private fun reconcile(force: Boolean = false) {
@@ -114,6 +170,7 @@ class RadioPlayer(
     private fun replace(target: Station, next: Stream) {
         stream = next
         started = false
+        nowPlaying = NowPlaying(target.id)
         player.setMediaItem(target.mediaItem(next))
         if (requested) {
             player.prepare()
@@ -145,6 +202,7 @@ class RadioPlayer(
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (isPlaying) {
             started = true
+            reconnect.playing()
             adaptation.playingSince(now())
         }
     }
@@ -166,6 +224,7 @@ class RadioPlayer(
         val volume = if (remaining == null) 1f else countdown?.volume ?: 1f
         if (player.volume != volume) player.volume = volume
         if (player.isPlaying) adapt(stall = false)
+        if (reconnect.due(now())) retry()
         publish()
     }
 
@@ -177,13 +236,22 @@ class RadioPlayer(
         blocked = null
         started = false
         queue = emptyList()
+        nowPlaying = NowPlaying()
+        reconnect.cancel()
         timer.cancel()
         player.pause()
         player.stop()
         player.clearMediaItems()
     }
 
+    private val Recovery.failure get() = when (this) {
+        is Recovery.Waiting -> failure
+        is Recovery.GaveUp -> failure
+        else -> null
+    }
+
     private fun publish() {
+        val recovery = reconnect.state
         current.value = player.snapshot().copy(
             stationId = station?.id,
             title = station?.name.orEmpty(),
@@ -195,6 +263,11 @@ class RadioPlayer(
             blocked = blocked,
             remainingMs = remaining,
             canSkip = canSkip,
+            failure = recovery.failure,
+            retry = (recovery as? Recovery.Waiting)?.attempt,
+            track = nowPlaying.track,
+            history = history,
+            songs = songs,
         )
     }
 
