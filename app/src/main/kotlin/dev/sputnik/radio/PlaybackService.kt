@@ -43,6 +43,11 @@ data class Playback(
     val connection: Connection? = null,
     val canSkip: Boolean = false,
     val detectedKbps: Int? = null,
+    val failure: Failure? = null,
+    val retry: Int? = null,
+    val track: Track? = null,
+    val history: TrackHistory = TrackHistory(),
+    val songs: Songs = Songs(),
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -95,7 +100,7 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
-        radio = RadioPlayer(player, ListeningPreferences(this), SystemClock::elapsedRealtime)
+        radio = RadioPlayer(player, ListeningPreferences(this), LocalTracks(this), now = SystemClock::elapsedRealtime)
         session = MediaSession.Builder(this, StationControls(player, radio)).build()
         addSession(session)
         connectivity = getSystemService(ConnectivityManager::class.java)
