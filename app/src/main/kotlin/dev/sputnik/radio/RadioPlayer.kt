@@ -1,0 +1,277 @@
+package dev.sputnik.radio
+
+import androidx.media3.common.Metadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+sealed interface Command {
+    data class Network(val profiles: Profiles) : Command
+    data class Choose(val stream: Stream?) : Command
+    data class Skip(val direction: Int) : Command
+    data class Sleep(val durationMs: Long) : Command
+    data class SaveSong(val track: Track) : Command
+    data object ClearTracks : Command
+    data object Toggle : Command
+    data object Stop : Command
+    data object CancelSleep : Command
+    data object Extend : Command
+}
+
+/** Service-owned controller. All commands, player events and network updates run on the main thread. */
+@androidx.annotation.OptIn(UnstableApi::class)
+class RadioPlayer(
+    private val player: Player,
+    private val preferences: ListeningPreferences,
+    private val library: TrackLibrary,
+    private val wallClock: () -> Long = System::currentTimeMillis,
+    private val now: () -> Long,
+) : Player.Listener {
+    private val timer = SleepTimer()
+    private val reconnect = Reconnect()
+    private var nowPlaying = NowPlaying()
+    private var history = library.history
+    private var songs = library.songs
+    private var adaptation = Adaptation()
+    private var queue = emptyList<Station>()
+    private var station: Station? = null
+    private var stream: Stream? = null
+    private var connection: Connection? = null
+    private var profiles = preferences.profiles
+    private var blocked: Block? = null
+    private var remaining: Long? = null
+    private var requested = false
+    private var started = false
+    private var pinned: String? = null
+
+    private val current = MutableStateFlow(Playback(profiles = profiles, history = history, songs = songs))
+    val state = current.asStateFlow()
+    val canSkip get() = queue.size > 1
+
+    init {
+        player.addListener(this)
+    }
+
+    fun start(queue: List<Station>, station: Station, selected: Stream?) {
+        this.queue = queue.toList()
+        if (station.streams.size > 1) preferences.setPin(station.id, selected?.url)
+        tune(station)
+    }
+
+    private fun tune(target: Station) {
+        station = target
+        pinned = preferences.pin(target.id)
+        requested = true
+        reconnect.cancel()
+        reconcile(force = true)
+    }
+
+    fun command(command: Command) {
+        when (command) {
+            is Command.Network -> {
+                preferences.profiles = command.profiles
+                profiles = command.profiles
+                reconcile()
+            }
+            is Command.Skip -> station?.let { adjacent(queue, it.id, command.direction) }?.let(::tune)
+            is Command.Choose -> station?.let {
+                preferences.setPin(it.id, command.stream?.url)
+                tune(it)
+            }
+            Command.Toggle -> {
+                val failing = reconnect.state != Recovery.Idle || player.playerError != null
+                reconnect.cancel()
+                if (requested && !failing && player.playbackState != Player.STATE_ENDED) {
+                    requested = false
+                    player.pause()
+                } else {
+                    requested = true
+                    reconcile(force = true)
+                }
+            }
+            Command.Stop -> stop()
+            is Command.Sleep -> if (station != null) timer.start(now(), command.durationMs)
+            Command.Extend -> timer.extend(600_000L)
+            Command.CancelSleep -> timer.cancel()
+            is Command.SaveSong -> {
+                songs = songs.toggle(command.track)
+                library.songs = songs
+            }
+            Command.ClearTracks -> {
+                history = history.clear()
+                library.history = history
+            }
+        }
+        tick()
+    }
+
+    fun connectionChanged(connection: Connection?) {
+        if (this.connection == connection) return
+        this.connection = connection
+        reconcile()
+        if (connection != null && reconnect.networkAvailable()) retry()
+    }
+
+    private fun retry() {
+        player.prepare()
+        player.play()
+    }
+
+    /** Mirrors come only from the current station, and a manual stream choice is never replaced. */
+    private fun mirrors(target: Station, current: Stream): List<Stream> {
+        val profile = connection?.let(profiles::forNetwork)
+        return if (pinned != null || profile == null) listOf(current) else target.streams.filter(profile::permits)
+    }
+
+    override fun onPlayerError(error: PlaybackException) {
+        val target = station ?: return
+        val failed = stream ?: return
+        if (!requested) return
+        val failure = classify(error.toSignal(online = connection != null))
+        val recovery = reconnect.failed(now(), failure, failed, mirrors(target, failed))
+        if (recovery is Recovery.Switch) replace(target, recovery.stream)
+        publish()
+    }
+
+    override fun onMetadata(metadata: Metadata) {
+        val target = station ?: return
+        nowPlaying = nowPlaying.onTitle(metadata.streamTitle() ?: return)
+        nowPlaying.track?.let { track ->
+            val recorded = history.record(track, target, wallClock())
+            if (recorded !== history) library.history = recorded
+            history = recorded
+        }
+        publish()
+    }
+
+    private fun reconcile(force: Boolean = false) {
+        adaptation = Adaptation()
+        val target = station
+        if (target != null) {
+            val decision = profiles.select(target.streams, connection, pinned)
+            blocked = decision.blocked
+            val selected = decision.stream
+            when {
+                selected == null -> {
+                    stream = null
+                    started = false
+                    player.pause()
+                    player.stop()
+                    player.clearMediaItems()
+                }
+                force || selected != stream -> replace(target, selected)
+            }
+        }
+        publish()
+    }
+
+    private fun replace(target: Station, next: Stream) {
+        stream = next
+        started = false
+        nowPlaying = NowPlaying(target.id)
+        player.setMediaItem(target.mediaItem(next))
+        if (requested) {
+            player.prepare()
+            player.play()
+        } else {
+            // A paused player must not start loading when a network becomes available.
+            player.stop()
+        }
+    }
+
+    private fun adapt(stall: Boolean) {
+        val target = station ?: return
+        val currentStream = stream ?: return
+        val profile = profiles.forNetwork(connection ?: return)
+        if (!requested || profile.mode != Mode.AUTO || pinned != null) return
+        val allowed = target.streams.filter(profile::permits)
+        val next = if (stall) adaptation.stall(now(), allowed, currentStream)
+        else adaptation.recover(now(), allowed, currentStream)
+        if (next != null) replace(target, next)
+    }
+
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_BUFFERING && started) {
+            started = false
+            adapt(stall = true)
+        }
+    }
+
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying) {
+            started = true
+            reconnect.playing()
+            adaptation.playingSince(now())
+        }
+    }
+
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        // Notification controls, audio focus and unplugging headphones may also pause playback.
+        if (station != null && blocked == null && playWhenReady == player.playWhenReady) {
+            requested = playWhenReady
+            if (!playWhenReady) started = false
+        }
+    }
+
+    override fun onEvents(player: Player, events: Player.Events) = publish()
+
+    fun tick() {
+        val countdown = timer.read(now())
+        if (countdown?.expired == true) stop()
+        remaining = countdown?.takeUnless { it.expired }?.remainingMs
+        val volume = if (remaining == null) 1f else countdown?.volume ?: 1f
+        if (player.volume != volume) player.volume = volume
+        if (player.isPlaying) adapt(stall = false)
+        if (reconnect.due(now())) retry()
+        publish()
+    }
+
+    private fun stop() {
+        requested = false
+        station = null
+        stream = null
+        pinned = null
+        blocked = null
+        started = false
+        queue = emptyList()
+        nowPlaying = NowPlaying()
+        reconnect.cancel()
+        timer.cancel()
+        player.pause()
+        player.stop()
+        player.clearMediaItems()
+    }
+
+    private val Recovery.failure get() = when (this) {
+        is Recovery.Waiting -> failure
+        is Recovery.GaveUp -> failure
+        else -> null
+    }
+
+    private fun publish() {
+        val recovery = reconnect.state
+        current.value = player.snapshot().copy(
+            stationId = station?.id,
+            title = station?.name.orEmpty(),
+            station = station,
+            stream = stream,
+            profiles = profiles,
+            connection = connection,
+            pinned = pinned != null,
+            blocked = blocked,
+            remainingMs = remaining,
+            canSkip = canSkip,
+            failure = recovery.failure,
+            retry = (recovery as? Recovery.Waiting)?.attempt,
+            track = nowPlaying.track,
+            history = history,
+            songs = songs,
+        )
+    }
+
+    fun release() {
+        player.removeListener(this)
+    }
+}

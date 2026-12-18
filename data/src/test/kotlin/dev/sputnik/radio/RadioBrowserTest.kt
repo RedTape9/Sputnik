@@ -1,0 +1,90 @@
+package dev.sputnik.radio
+
+import java.io.IOException
+import org.junit.Assert.*
+import org.junit.Test
+
+class RadioBrowserTest {
+    private val sample = """
+        [
+          {"stationuuid":"x","name":"  Radio 1 ","countrycode":"de","languagecodes":"de,en",
+           "url_resolved":"https://radio.example/hq","url":"http://radio.example","codec":"mp3","bitrate":192},
+          {"stationuuid":"y","name":"Radio 1","languagecodes":null,
+           "url_resolved":"","url":"https://other.example/live","codec":"AAC","bitrate":0,"hls":1},
+          {"stationuuid":"z","name":"No audio","url":"http://notsecure.example"},
+          {"stationuuid":"w","name":"Broken","url":"https://"},
+          {"stationuuid":"f","name":"","url":"https://example.org"},
+          {"stationuuid":"x","name":"Duplicate","url":"https://radio.example/hq"}
+        ]
+    """.trimIndent()
+
+    @Test fun resolvesHttpsStreamsAndPreservesRegionalStationsWithoutDuplicateIds() {
+        val result = RadioBrowser { sample }.search("Radio")
+        assertEquals(listOf("x", "y"), result.map { it.id })
+        assertEquals("Radio 1", result.first().name)
+        assertEquals("DE", result.first().country)
+        assertEquals(Stream("https://radio.example/hq", "MP3", 192), result.first().streams.single())
+        assertEquals(Stream("https://other.example/live", "AAC", null, hls = true), result.last().streams.single())
+        assertEquals(listOf("x"), selectStations(result, Filters(languages = setOf("en"))).map { it.id })
+    }
+
+    @Test fun queryIsEncodedAsOneParameterAndFailedMirrorIsReplaced() {
+        val requests = mutableListOf<String>()
+        val result = RadioBrowser { url ->
+            requests += url
+            if (requests.size == 1) throw IOException("offline")
+            sample
+        }.search("Rock & Jazz")
+        assertEquals(2, result.size)
+        assertEquals(2, requests.size)
+        assertNotEquals(java.net.URI(requests.first()).host, java.net.URI(requests.last()).host)
+        assertTrue(requests.last().contains("name=Rock+%26+Jazz"))
+    }
+
+    @Test fun outageIsDifferentFromEmptySearch() {
+        assertTrue(RadioBrowser { "[]" }.search("unknown").isEmpty())
+        assertThrows(IOException::class.java) { RadioBrowser { "<html>" }.search("radio") }
+    }
+
+    @Test fun savedStationsKeepAllVariantsAfterRestartAndCorruptStorageIsRecoverable() {
+        val station = Station("1", "Москва", "RU", "ru", listOf(
+            Stream("https://example.org/a", "AAC", 96),
+            Stream("https://example.org/b", "MP3", 256),
+        ))
+        assertEquals(listOf(station), StationStorage.decode(StationStorage.encode(listOf(station))))
+        assertTrue(StationStorage.decode("invalid").isEmpty())
+    }
+
+    @Test fun providerFactsBecomeSearchableStationFieldsAndMissingOnesStayUnknown() {
+        val json = """
+            [{"stationuuid":"a","name":"Jazz","url":"https://jazz.example/live","codec":"AAC+","bitrate":64,
+              "countrycode":"de","state":" Bayern ","tags":"Jazz, smooth jazz,,jazz","clickcount":42,
+              "lastcheckoktime_iso8601":"2026-03-04T10:00:00Z"},
+             {"stationuuid":"b","name":"Bare","url":"https://bare.example/live","clickcount":0,
+              "lastcheckoktime_iso8601":"never"}]
+        """.trimIndent()
+        val (rich, bare) = RadioBrowser { json }.search("")
+        assertEquals(listOf("jazz", "smooth jazz"), rich.tags)
+        assertEquals("Bayern", rich.place)
+        assertEquals(42, rich.popularity)
+        assertEquals(1_772_618_400_000L, rich.checkedAt)
+        assertEquals(Station("b", "Bare", "", "", bare.streams), bare)
+        assertEquals(listOf("a"), selectStations(listOf(rich, bare), Filters(query = "bayern smooth")).map { it.id })
+    }
+
+    @Test fun favoritesSavedByAnEarlierVersionAreRestoredWithoutTheNewFields() {
+        val old = """[{"id":"1","name":"Москва","country":"RU","language":"ru",
+            "streams":[{"url":"https://example.org/a","codec":"AAC","kbps":96,"hls":false}]}]"""
+        val station = StationStorage.decode(old).single()
+        assertEquals(Station("1", "Москва", "RU", "ru", listOf(Stream("https://example.org/a", "AAC", 96))), station)
+        assertEquals(listOf("1"), selectStations(listOf(station), Filters(query = "moskva")).map { it.id })
+        val rich = station.copy(tags = listOf("news"), place = "Москва", popularity = 7, checkedAt = 5)
+        assertEquals(listOf(rich), StationStorage.decode(StationStorage.encode(listOf(rich))))
+    }
+
+    @Test fun damagedEntriesAreDroppedWithoutLosingTheRest() {
+        val text = """[{"id":"1","name":"Ok","streams":[{"url":"https://example.org/a"}]},
+            {"id":"2","name":"No streams"}, null, {"id":"3","name":"Http","streams":[{"url":"http://example.org"}]}]"""
+        assertEquals(listOf(Station("1", "Ok", "", "", listOf(Stream("https://example.org/a", "", null)))), StationStorage.decode(text))
+    }
+}

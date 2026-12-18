@@ -1,0 +1,136 @@
+package dev.sputnik.radio
+
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+
+private fun Context.searchWeb(track: Track) {
+    val intent = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, searchQuery(track))
+    try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // No search app is installed; the title stays visible for manual use.
+    }
+}
+
+/** Current song with the actions that need no audio file: save the title or look it up. */
+@Composable
+internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
+    val context = LocalContext.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(track.label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
+        IconButton(onClick = { command(Command.SaveSong(track)) }, modifier = Modifier.testTag("saveSong")) {
+            Icon(
+                if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                stringResource(if (saved) R.string.remove_song else R.string.save_song, track.label),
+            )
+        }
+        IconButton(onClick = { context.searchWeb(track) }) {
+            Icon(Icons.Default.Search, stringResource(R.string.find_song, track.label))
+        }
+    }
+}
+
+@Composable
+internal fun TracksDialog(playback: Playback, command: (Command) -> Unit, dismiss: () -> Unit) {
+    val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.tracks)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.saved_songs), fontWeight = FontWeight.Bold)
+                if (playback.songs.items.isEmpty()) Text(stringResource(R.string.no_tracks))
+                playback.songs.items.forEach { SongRow(it, saved = true, command) }
+                HorizontalDivider()
+                Text(stringResource(R.string.played), fontWeight = FontWeight.Bold)
+                if (playback.history.entries.isEmpty()) Text(stringResource(R.string.no_tracks))
+                playback.history.entries.take(MAX_SHOWN).forEach { played ->
+                    Column {
+                        Text(played.track.label)
+                        Text(
+                            played.stationName + " · " + time.format(Date(played.at)),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                if (playback.history.entries.isNotEmpty()) {
+                    TextButton(onClick = { command(Command.ClearTracks) }, modifier = Modifier.testTag("clearTracks")) {
+                        Text(stringResource(R.string.clear_history))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+private const val MAX_SHOWN = 50
+
+private fun Connection?.describe() = when {
+    this == null -> "none"
+    else -> listOfNotNull(if (wifi) "wifi" else "mobile", "metered".takeIf { metered }, "roaming".takeIf { roaming })
+        .joinToString(" ")
+}
+
+private fun Context.report(playback: Playback) = Report(
+    app = "Sputnik " + packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
+    android = Build.VERSION.RELEASE.orEmpty(),
+    locale = Locale.getDefault().toLanguageTag(),
+    network = playback.connection.describe(),
+    failure = playback.failure,
+    codec = playback.stream?.codec,
+    kbps = playback.stream?.kbps,
+    stream = playback.stream?.url,
+)
+
+/** The user reads the exact text first. Nothing is sent anywhere; copying is an explicit action. */
+@Composable
+internal fun DiagnosticsDialog(playback: Playback, dismiss: () -> Unit) {
+    val context = LocalContext.current
+    val text = context.report(playback).text()
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.diagnostics)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.diagnostics_info), style = MaterialTheme.typography.bodySmall)
+                Text(text, Modifier.padding(top = 12.dp))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Sputnik", text))
+                    dismiss()
+                },
+                modifier = Modifier.testTag("copyDiagnostics"),
+            ) { Text(stringResource(R.string.copy)) }
+        },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.close)) } },
+    )
+}

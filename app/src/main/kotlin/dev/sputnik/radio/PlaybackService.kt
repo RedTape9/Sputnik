@@ -1,0 +1,139 @@
+package dev.sputnik.radio
+
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+
+fun Station.mediaItem(stream: Stream): MediaItem = MediaItem.Builder()
+    .setMediaId(id)
+    .setUri(stream.url)
+    .apply { if (stream.hls) setMimeType(MimeTypes.APPLICATION_M3U8) }
+    .setMediaMetadata(MediaMetadata.Builder().setTitle(name).setStation(name).build())
+    .build()
+
+data class Playback(
+    val stationId: String? = null,
+    val title: String = "",
+    val active: Boolean = false,
+    val buffering: Boolean = false,
+    val error: Boolean = false,
+    val connected: Boolean = true,
+    val station: Station? = null,
+    val stream: Stream? = null,
+    val blocked: Block? = null,
+    val remainingMs: Long? = null,
+    val profiles: Profiles = Profiles(),
+    val pinned: Boolean = false,
+    val connection: Connection? = null,
+    val canSkip: Boolean = false,
+    val detectedKbps: Int? = null,
+    val failure: Failure? = null,
+    val retry: Int? = null,
+    val track: Track? = null,
+    val history: TrackHistory = TrackHistory(),
+    val songs: Songs = Songs(),
+)
+
+@androidx.annotation.OptIn(UnstableApi::class)
+fun Player.snapshot() = Playback(
+    detectedKbps = currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
+        ?.let { group ->
+            (0 until group.length).firstOrNull(group::isTrackSelected)
+                ?.let { group.getTrackFormat(it).averageBitrate }
+                ?.takeIf { it >= 1000 }?.div(1000)
+        },
+    stationId = currentMediaItem?.mediaId,
+    title = currentMediaItem?.mediaMetadata?.title?.toString().orEmpty(),
+    active = playWhenReady && playerError == null && playbackState != Player.STATE_ENDED,
+    buffering = playbackState == Player.STATE_BUFFERING,
+    error = playerError != null,
+)
+
+@androidx.annotation.OptIn(UnstableApi::class)
+class PlaybackService : MediaSessionService() {
+    private lateinit var session: MediaSession
+    private lateinit var radio: RadioPlayer
+    private lateinit var connectivity: ConnectivityManager
+    private val handler = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            radio.tick()
+            handler.postDelayed(this, if ((radio.state.value.remainingMs ?: Long.MAX_VALUE) <= 15_000) 250 else 1000)
+        }
+    }
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+            if (network == connectivity.activeNetwork) radio.connectionChanged(caps.toConnection())
+        }
+
+        override fun onLost(network: Network) {
+            refreshNetwork()
+        }
+    }
+
+    private fun refreshNetwork() {
+        val caps = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+        radio.connectionChanged(caps?.toConnection())
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val player = ExoPlayer.Builder(this)
+            .setAudioAttributes(AudioAttributes.DEFAULT, true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+        radio = RadioPlayer(player, ListeningPreferences(this), LocalTracks(this), now = SystemClock::elapsedRealtime)
+        session = MediaSession.Builder(this, StationControls(player, radio)).build()
+        addSession(session)
+        connectivity = getSystemService(ConnectivityManager::class.java)
+        connectivity.registerDefaultNetworkCallback(networkCallback, handler)
+        refreshNetwork()
+        handler.post(ticker)
+    }
+
+    override fun onBind(intent: Intent?): IBinder? =
+        if (intent?.action == LOCAL_PLAYBACK) PlaybackBinder(radio) else super.onBind(intent)
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
+
+    override fun onDestroy() {
+        connectivity.unregisterNetworkCallback(networkCallback)
+        handler.removeCallbacksAndMessages(null)
+        radio.release()
+        removeSession(session)
+        session.player.release()
+        session.release()
+        super.onDestroy()
+    }
+}
+
+const val LOCAL_PLAYBACK = "dev.sputnik.radio.CONTROL"
+class PlaybackBinder(val radio: RadioPlayer) : android.os.Binder()
+
+private fun NetworkCapabilities.toConnection(): Connection? {
+    if (!hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return null
+    return Connection(
+        wifi = hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+        metered = !hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+        roaming = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            !hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING),
+    )
+}
