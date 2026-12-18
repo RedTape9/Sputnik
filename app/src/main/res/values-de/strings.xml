@@ -32,7 +32,6 @@
     <string name="traffic">≈ %1$.1f MB/h</string>
     <string name="variants">Stream auswählen</string>
     <string name="paused">Pausiert</string>
-    <string name="picked">Beliebte Sender</string>
     <string name="results">Suchergebnisse</string>
     <string name="unavailable">Player nicht verfügbar</string>
     <string name="network">Netzwerkprofile</string>
@@ -110,4 +109,16 @@
     <string name="add_error_format">Unter dieser Adresse wurde kein unterstützter Audiostream gefunden.</string>
     <string name="add_error_loop">Die Adresse führt im Kreis oder über zu viele Weiterleitungen.</string>
     <string name="up_to">bis %1$s</string>
+    <string name="theme_dark">Zum dunklen Design wechseln</string>
+    <string name="theme_light">Zum hellen Design wechseln</string>
+    <string name="recommendation">Empfehlung</string>
+    <string name="others_like">Das hören andere gerne</string>
+    <string name="for_you">Das könnte dir gefallen</string>
+    <string name="for_you_empty">Speichere Sender mit dem Stern, dann erscheinen hier Vorschläge.</string>
+    <string name="all_stations">Alle Sender</string>
+    <string name="play_station">%1$s abspielen</string>
+    <string name="filter_button">Filter</string>
+    <string name="now_playing">Läuft gerade</string>
+    <plurals name="station_count"><item quantity="one">%1$d Sender</item><item quantity="other">%1$d Sender</item></plurals>
+    <string name="copy_song">%1$s kopieren</string>
 </resources>

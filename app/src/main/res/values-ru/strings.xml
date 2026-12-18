@@ -32,7 +32,6 @@
     <string name="traffic">≈ %1$.1f МБ/ч</string>
     <string name="variants">Выберите поток</string>
     <string name="paused">На паузе</string>
-    <string name="picked">Популярные станции</string>
     <string name="results">Результаты поиска</string>
     <string name="unavailable">Плеер недоступен</string>
     <string name="network">Профили сети</string>
@@ -110,4 +109,16 @@
     <string name="add_error_format">По этому адресу нет поддерживаемого аудиопотока.</string>
     <string name="add_error_loop">Адрес зациклен или содержит слишком много перенаправлений.</string>
     <string name="up_to">до %1$s</string>
+    <string name="theme_dark">Включить тёмную тему</string>
+    <string name="theme_light">Включить светлую тему</string>
+    <string name="recommendation">Рекомендации</string>
+    <string name="others_like">Это слушают другие</string>
+    <string name="for_you">Вам может понравиться</string>
+    <string name="for_you_empty">Сохраняйте станции звездой, и здесь появятся подсказки.</string>
+    <string name="all_stations">Все станции</string>
+    <string name="play_station">Слушать %1$s</string>
+    <string name="filter_button">Фильтр</string>
+    <string name="now_playing">Сейчас в эфире</string>
+    <plurals name="station_count"><item quantity="one">%1$d станция</item><item quantity="few">%1$d станции</item><item quantity="many">%1$d станций</item><item quantity="other">%1$d станции</item></plurals>
+    <string name="copy_song">Скопировать %1$s</string>
 </resources>

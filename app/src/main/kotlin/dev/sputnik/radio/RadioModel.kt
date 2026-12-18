@@ -33,6 +33,15 @@ private object NoCache : CatalogCache {
     override fun save(stations: List<Station>) = Unit
 }
 
+/** The listener's choice of light or dark; null follows the system. */
+interface Appearance {
+    var dark: Boolean?
+}
+
+private object SystemAppearance : Appearance {
+    override var dark: Boolean? = null
+}
+
 private object ForgottenQueries : RecentQueries {
     override fun load() = emptyList<String>()
     override fun save(queries: List<String>) = Unit
@@ -56,11 +65,19 @@ data class RadioState(
     val sort: Sort = Sort.RELEVANCE,
     val recents: Recents = Recents(),
     val adding: Adding = Adding.Idle,
+    val dark: Boolean? = null,
 ) {
     private val source = if (favoritesOnly) saved else stations
     val facets = facets(source)
     val visible = sortStations(selectStations(source, filters), sort)
+
+    /** Recommendations belong to the start list; they step aside for a search and for the favorites. */
+    val recommending = !favoritesOnly && !online && filters.query.isBlank()
+    val othersLike = if (recommending) mostListened(stations, PICKS) else emptyList()
+    val forYou = if (recommending) recommend(stations, saved, PICKS) else emptyList()
 }
+
+private const val PICKS = 12
 
 class RadioModel(
     private val catalog: StationCatalog,
@@ -72,10 +89,11 @@ class RadioModel(
     private val popular: PopularStations = PopularStations { emptyList() },
     private val cache: CatalogCache = NoCache,
     private val country: String = "",
+    private val appearance: Appearance = SystemAppearance,
 ) : ViewModel() {
     private var home = cache.load().ifEmpty { seed }
     private val current = MutableStateFlow(
-        RadioState(home, favorites.load(), recents = Recents(queries.load())),
+        RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark),
     )
     val state = current.asStateFlow()
     private var request: Job? = null
@@ -115,6 +133,11 @@ class RadioModel(
 
     fun setFilters(filters: Filters) {
         current.update { it.copy(filters = filters) }
+    }
+
+    fun setDark(dark: Boolean) {
+        appearance.dark = dark
+        current.update { it.copy(dark = dark) }
     }
 
     fun setSort(sort: Sort) {

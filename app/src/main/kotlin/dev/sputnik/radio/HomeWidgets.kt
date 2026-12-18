@@ -1,0 +1,354 @@
+package dev.sputnik.radio
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Pill = RoundedCornerShape(50)
+
+/** Labels never break into a second line; text that does not fit ends in an ellipsis. */
+@Composable
+internal fun OneLine(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+
+@Composable
+private fun RoundButton(icon: @Composable () -> Unit, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onClick, modifier = modifier.size(44.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) { icon() }
+}
+
+@Composable
+internal fun Header(dark: Boolean, onTheme: () -> Unit, onLanguage: (String) -> Unit, add: () -> Unit, network: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(painterResource(R.drawable.ic_radio), null, Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)), tint = Color.Unspecified)
+        Text(
+            stringResource(R.string.app_name), Modifier.padding(start = 4.dp).weight(1f),
+            style = MaterialTheme.typography.headlineSmall, maxLines = 1,
+        )
+        RoundButton({
+            Icon(
+                painterResource(if (dark) R.drawable.light_mode else R.drawable.dark_mode),
+                stringResource(if (dark) R.string.theme_light else R.string.theme_dark),
+            )
+        }, onClick = onTheme)
+        RoundButton({ Icon(Icons.Default.Add, stringResource(R.string.add_station)) }, Modifier.testTag("addStation"), add)
+        RoundButton({ Icon(painterResource(R.drawable.network), stringResource(R.string.network)) }, Modifier.testTag("network"), network)
+        Box {
+            RoundButton({ Icon(Icons.Default.Settings, stringResource(R.string.language)) }, Modifier.testTag("language")) { open = true }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                val choices = listOf("" to stringResource(R.string.system), "ru" to "Русский", "en" to "English", "de" to "Deutsch")
+                choices.forEach { (tag, label) ->
+                    DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onLanguage(tag) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun QueryBox(state: RadioState, onQuery: (String) -> Unit, search: () -> Unit) {
+    OutlinedTextField(
+        value = state.filters.query,
+        onValueChange = onQuery,
+        modifier = Modifier.fillMaxWidth().testTag("query"),
+        placeholder = { OneLine(stringResource(R.string.hint)) },
+        shape = Pill,
+        singleLine = true,
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { search() }),
+        trailingIcon = {
+            Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (state.filters.query.isNotEmpty() || state.online) {
+                    IconButton(onClick = { onQuery("") }) { Icon(Icons.Default.Clear, stringResource(R.string.clear)) }
+                }
+                FilledIconButton(onClick = search, enabled = !state.searching) {
+                    Icon(Icons.Default.Search, stringResource(R.string.search_online))
+                }
+            }
+        },
+    )
+}
+
+/** Two-way switch drawn as one pill; the chosen side is filled with the accent colour. */
+@Composable
+internal fun Segments(left: String, right: String, rightChosen: Boolean, tags: Pair<String, String>? = null, choose: (Boolean) -> Unit) {
+    Row(Modifier.clip(Pill).background(MaterialTheme.colorScheme.surface).padding(4.dp)) {
+        listOf(left to false, right to true).forEach { (label, value) ->
+            val chosen = value == rightChosen
+            val colours = MaterialTheme.colorScheme
+            Surface(
+                onClick = { choose(value) },
+                shape = Pill,
+                color = if (chosen) colours.primary else Color.Transparent,
+                contentColor = if (chosen) colours.onPrimary else colours.onSurfaceVariant,
+                modifier = Modifier.heightIn(min = 40.dp).then(
+                    if (tags == null) Modifier else Modifier.testTag(if (value) tags.second else tags.first),
+                ),
+            ) {
+                Box(Modifier.padding(horizontal = 14.dp), Alignment.Center) {
+                    Text(
+                        label, maxLines = 1, softWrap = false, fontSize = 13.sp,
+                        fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val Sort.label get() = when (this) {
+    Sort.RELEVANCE -> R.string.sort_relevance
+    Sort.NAME -> R.string.sort_name
+    Sort.POPULARITY -> R.string.sort_popularity
+    Sort.BITRATE -> R.string.sort_bitrate
+    Sort.CHECKED -> R.string.sort_checked
+}
+
+/** Tabs and tools are two groups: on a narrow screen the tools move below as a whole instead of breaking labels. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ListControls(state: RadioState, showFavorites: (Boolean) -> Unit, setSort: (Sort) -> Unit, openFilters: () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Segments(stringResource(R.string.directory), stringResource(R.string.favorites), state.favoritesOnly, choose = showFavorites)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SortMenu(state.sort, setSort)
+            val filtered = state.filters.conditions().isNotEmpty()
+            OutlinedButton(
+                onClick = openFilters,
+                modifier = Modifier.heightIn(min = 44.dp).testTag("filters"),
+                border = BorderStroke(1.dp, if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                ),
+            ) {
+                Icon(painterResource(R.drawable.tune), null, Modifier.size(18.dp))
+                OneLine(stringResource(R.string.filter_button), Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SortMenu(sort: Sort, choose: (Sort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val active = sort != Sort.RELEVANCE
+    Box {
+        OutlinedIconButton(
+            onClick = { open = true },
+            modifier = Modifier.size(44.dp).testTag("sort"),
+            border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+            colors = IconButtonDefaults.outlinedIconButtonColors(
+                contentColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            ),
+        ) {
+            val label = stringResource(R.string.sort) + if (active) ": " + stringResource(sort.label) else ""
+            Icon(painterResource(R.drawable.sort), label, Modifier.size(20.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Sort.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(option.label)) },
+                    onClick = { open = false; choose(option) },
+                    trailingIcon = { if (option == sort) Icon(Icons.Default.Check, null) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ActiveConditions(filters: Filters, update: (Filters) -> Unit) {
+    val conditions = filters.conditions()
+    if (conditions.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        conditions.forEach { condition ->
+            InputChip(
+                selected = true,
+                onClick = { update(condition.without) },
+                label = { OneLine(condition.label) },
+                trailingIcon = {
+                    Icon(Icons.Default.Clear, stringResource(R.string.remove_condition, condition.label), Modifier.size(18.dp))
+                },
+            )
+        }
+        if (conditions.size > 1) {
+            TextButton(onClick = { update(filters.cleared()) }) { Text(stringResource(R.string.reset)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun RecentSearches(recents: Recents, search: (String) -> Unit, clear: () -> Unit) {
+    if (recents.items.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.Center) {
+        recents.items.forEach { query ->
+            SuggestionChip(
+                onClick = { search(query) },
+                label = { OneLine(query) },
+                modifier = Modifier.testTag("recent-$query"),
+            )
+        }
+        TextButton(onClick = clear, modifier = Modifier.testTag("clearRecents")) {
+            Text(stringResource(R.string.clear_recents))
+        }
+    }
+}
+
+@Composable
+internal fun Notice(message: Int, error: Boolean = false) {
+    Text(
+        stringResource(message), Modifier.padding(vertical = 12.dp),
+        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** What others listen to, or what resembles the listener's favorites; both lists scroll sideways. */
+@Composable
+internal fun Recommendations(
+    stations: List<Station>,
+    personal: Boolean,
+    onPersonal: (Boolean) -> Unit,
+    onSelect: (Station) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.recommendation), style = MaterialTheme.typography.titleMedium)
+            Segments(
+                stringResource(R.string.others_like), stringResource(R.string.for_you), personal,
+                tags = "recommend-others" to "recommend-personal", choose = onPersonal,
+            )
+            if (stations.isEmpty()) Notice(R.string.for_you_empty)
+        }
+        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(stations, key = { it.id }) { station -> PickTile(station) { onSelect(station) } }
+        }
+    }
+}
+
+@Composable
+private fun PickTile(station: Station, onSelect: () -> Unit) {
+    val colours = tintOf(station)
+    val description = stringResource(R.string.play_station, station.name)
+    Column(
+        Modifier.size(132.dp).clip(RoundedCornerShape(24.dp)).background(colours.container)
+            .clickable(onClick = onSelect).testTag("pick-${station.id}")
+            // The list below names the station; the tile speaks as one action so screen readers do not hear it twice.
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                onClick { onSelect(); true }
+            }
+            .padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        if (station.logo.isEmpty()) {
+            Text(monogram(station.name), color = colours.content, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+        } else {
+            StationAvatar(station, 48.dp, RoundedCornerShape(14.dp))
+        }
+        Column {
+            Text(
+                station.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                listOfNotNull(station.tags.firstOrNull(), station.bestKbps?.let { stringResource(R.string.bitrate, it) })
+                    .joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = .8f),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun StationRow(
+    station: Station,
+    saved: Boolean,
+    current: Boolean,
+    onSave: () -> Unit,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.clip(RoundedCornerShape(20.dp))
+            .background(if (current) colors.secondaryContainer else Color.Transparent)
+            .clickable(onClickLabel = stringResource(R.string.play), onClick = onSelect)
+            .heightIn(min = 68.dp).padding(start = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StationAvatar(station, 48.dp, RoundedCornerShape(16.dp))
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+            Text(station.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val details = if (station.streams.size == 1) streamLabel(station.streams.single()) else variantsLabel(station)
+            Text(
+                listOf(station.country, details).filter(String::isNotBlank).joinToString("  ·  "),
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        FavoriteStar(saved, stringResource(if (saved) R.string.remove else R.string.save, station.name), onSave)
+    }
+}
+
+/** Several streams in one line: the codecs on offer and the best listed bitrate. */
+@Composable
+private fun variantsLabel(station: Station): String = listOfNotNull(
+    station.streams.map { it.codec }.filter(String::isNotBlank).distinct().joinToString(" / ").ifEmpty { null },
+    station.bestKbps?.let { stringResource(R.string.up_to, stringResource(R.string.bitrate, it)) },
+).joinToString(" · ")
+
+@Composable
+internal fun streamLabel(stream: Stream): String = listOfNotNull(
+    stream.codec.ifBlank { "—" },
+    stream.kbps?.let { stringResource(R.string.bitrate, it) } ?: stringResource(R.string.unknown_rate),
+    stream.megabytesPerHour?.let { stringResource(R.string.traffic, it) },
+).joinToString(" · ")
+

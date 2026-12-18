@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,7 +37,11 @@ private fun Context.searchWeb(track: Track) {
     }
 }
 
-/** Current song with the actions that need no audio file: save the title or look it up. */
+private fun Context.copy(text: String) {
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Sputnik", text))
+}
+
+/** Current song with the actions that need no audio file: save the title, copy it or look it up. */
 @Composable
 internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
     val context = LocalContext.current
@@ -47,6 +52,9 @@ internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
                 if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                 stringResource(if (saved) R.string.remove_song else R.string.save_song, track.label),
             )
+        }
+        IconButton(onClick = { context.copy(track.label) }, modifier = Modifier.testTag("copySong")) {
+            Icon(painterResource(R.drawable.copy), stringResource(R.string.copy_song, track.label))
         }
         IconButton(onClick = { context.searchWeb(track) }) {
             Icon(Icons.Default.Search, stringResource(R.string.find_song, track.label))
@@ -124,8 +132,7 @@ internal fun DiagnosticsDialog(playback: Playback, dismiss: () -> Unit) {
         confirmButton = {
             Button(
                 onClick = {
-                    val clipboard = context.getSystemService(ClipboardManager::class.java)
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Sputnik", text))
+                    context.copy(text)
                     dismiss()
                 },
                 modifier = Modifier.testTag("copyDiagnostics"),
