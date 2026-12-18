@@ -62,6 +62,12 @@ fun mergeVariants(stations: List<Station>): List<Station> {
     return broadcasts.map { it.station }
 }
 
+/** Saved stations follow the directory: a known id takes over its current addresses, logo and details. */
+fun refreshSaved(saved: List<Station>, directory: List<Station>): List<Station> {
+    val current = directory.associateBy { it.id }
+    return saved.map { current[it.id] ?: it }
+}
+
 private val Station.described: Boolean get() = streams.any { it.kbps != null && it.codec.isNotBlank() }
 
 private const val LONGEST_PLAIN_NAME = 60

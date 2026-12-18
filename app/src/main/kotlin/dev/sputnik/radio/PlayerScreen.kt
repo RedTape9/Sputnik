@@ -2,6 +2,7 @@ package dev.sputnik.radio
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -54,9 +55,10 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
                     .clickable(onClickLabel = stringResource(R.string.open_player), onClick = expand),
                 verticalArrangement = Arrangement.Center,
             ) {
+                // A title longer than the bar scrolls through instead of being cut off.
                 Text(
                     playback.track?.label ?: playback.title,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Modifier.basicMarquee(), fontWeight = FontWeight.SemiBold, maxLines = 1,
                 )
                 val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
                 Text(

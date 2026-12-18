@@ -41,11 +41,23 @@ class RedesignScreenTest {
         val model = model()
         show(model)
         assertNull(model.state.value.dark)
-        compose.onNodeWithContentDescription("Switch to dark mode").performClick()
-        compose.onNodeWithContentDescription("Switch to light mode").assertIsDisplayed()
+        compose.onNodeWithTag("settings").performClick()
+        compose.onNodeWithText("Switch to dark mode").performClick()
         assertEquals(true, model().state.value.dark)
-        compose.onNodeWithContentDescription("Switch to light mode").performClick()
+        compose.onNodeWithTag("settings").performClick()
+        compose.onNodeWithText("Switch to light mode").performClick()
         assertEquals(false, model().state.value.dark)
+    }
+
+    @Test fun appNameSharesTheHeaderWithASingleSettingsButton() {
+        show(model())
+        compose.onNodeWithText("Sputnik").assertIsDisplayed()
+        compose.onNodeWithTag("addStation").assertDoesNotExist()
+        compose.onNodeWithTag("network").assertDoesNotExist()
+        compose.onNodeWithTag("settings").performClick()
+        for (entry in listOf("Add station by address", "Network profiles", "Switch to dark mode", "Deutsch", "English", "Русский")) {
+            compose.onNodeWithText(entry).assertExists()
+        }
     }
 
     @Test fun othersLikeShowsTheMostListenedStationsAndStartsOneWithATap() {

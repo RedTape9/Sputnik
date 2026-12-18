@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,7 +47,10 @@ private fun Context.copy(text: String) {
 internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(track.label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
+        Text(
+            track.label, Modifier.weight(1f, fill = false).basicMarquee(),
+            style = MaterialTheme.typography.titleMedium, maxLines = 1,
+        )
         IconButton(onClick = { command(Command.SaveSong(track)) }, modifier = Modifier.testTag("saveSong")) {
             Icon(
                 if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,

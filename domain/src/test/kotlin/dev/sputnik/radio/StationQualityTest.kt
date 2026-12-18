@@ -65,4 +65,14 @@ class StationQualityTest {
         val vague = station("3", "C", stream("https://c.example", null))
         assertEquals(listOf("2", "3", "1"), rankByQuality(listOf(stuffed, plain, vague)).map { it.id })
     }
+
+    @Test fun savedStationsTakeOverFreshDirectoryDataButStayWhenTheDirectoryForgetsThem() {
+        val old = station("1", "SWR3", stream("https://old.example/swr3"))
+        val gone = station("2", "Gone FM", stream("https://gone.example/live"))
+        val custom = station("custom:https://my.example/live", "Mine", stream("https://my.example/live"))
+        val fresh = station("1", "SWR3", stream("https://new.example/swr3", 192), clicks = 7).copy(logo = "https://new.example/logo.png")
+        val updated = refreshSaved(listOf(old, gone, custom), listOf(fresh, station("9", "Other", stream("https://o.example"))))
+        assertEquals(listOf(fresh, gone, custom), updated)
+        assertSame(old, refreshSaved(listOf(old), emptyList()).single())
+    }
 }

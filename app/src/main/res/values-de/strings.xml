@@ -124,4 +124,5 @@
     <string name="widget_name">Sputnik-Player</string>
     <string name="widget_description">Zeigt Sender und Titel mit Wiedergabe, Pause und Senderwechsel.</string>
     <string name="widget_idle">Tippen, um einen Sender zu wählen</string>
+    <string name="settings">Einstellungen</string>
 </resources>

@@ -62,7 +62,7 @@ class RadioScreenTest {
         compose.setContent {
             RadioScreen(model, Playback(), { _, _ -> }, {}, {}, { tag = it })
         }
-        compose.onNodeWithTag("language").performClick()
+        compose.onNodeWithTag("settings").performClick()
         compose.onNodeWithText("Deutsch").performClick()
         compose.runOnIdle {
             assertEquals("de", tag)
@@ -115,6 +115,7 @@ class RadioScreenTest {
         compose.setContent {
             RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}, { command = it })
         }
+        compose.onNodeWithTag("settings").performClick()
         compose.onNodeWithTag("network").performClick()
         compose.onNodeWithTag("mobile-128").performScrollTo().performClick()
         compose.onNodeWithTag("saveNetwork").performClick()

@@ -110,8 +110,17 @@ class RadioModel(
             stations.also { if (it.isNotEmpty()) cache.save(it) }
         }
         if (fresh.isEmpty()) return@launch
+        refreshFavorites(fresh)
         home = fresh
         current.update { if (it.online || it.searching) it else it.copy(stations = fresh) }
+    }
+
+    /** Favorites saved long ago gain logos and new stream addresses whenever the directory shows them again. */
+    private fun refreshFavorites(directory: List<Station>) {
+        val updated = refreshSaved(current.value.saved, directory)
+        if (updated == current.value.saved) return
+        favorites.save(updated)
+        current.update { it.copy(saved = updated) }
     }
 
     private fun popularOrNothing(region: String?): List<Station> =
@@ -159,6 +168,7 @@ class RadioModel(
         request = viewModelScope.launch {
             try {
                 val results = withContext(dispatcher) { catalog.search(query) }
+                refreshFavorites(results)
                 current.update { it.copy(stations = results, online = true, searching = false) }
             } catch (_: IOException) {
                 current.update { it.copy(failed = true, searching = false) }
