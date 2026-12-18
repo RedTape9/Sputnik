@@ -15,6 +15,7 @@ data class Station(
     val place: String = "",
     val popularity: Int? = null,
     val checkedAt: Long? = null,
+    val logo: String = "",
 ) {
     val languages: List<String> get() = language.split(',').map(String::trim).filter(String::isNotEmpty)
     val bestKbps: Int? get() = streams.mapNotNull { it.kbps }.maxOrNull()

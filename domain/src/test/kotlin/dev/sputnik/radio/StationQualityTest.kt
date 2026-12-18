@@ -38,6 +38,8 @@ class StationQualityTest {
         assertEquals(192, merged.streams.first().kbps)
         assertEquals(3, merged.streams.size)
         assertEquals(500, merged.popularity)
+        val withLogo = mergeVariants(listOf(official, community.copy(logo = "https://cdn.example/logo.png"))).single()
+        assertEquals("https://cdn.example/logo.png", withLogo.logo)
     }
 
     @Test fun theSameAddressOrIdIsNeverListedTwice() {

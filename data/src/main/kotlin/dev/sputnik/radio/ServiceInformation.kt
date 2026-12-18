@@ -42,8 +42,17 @@ private fun Element.toStation(feed: Feed, language: String): Station? {
     val streams = descendants("bearer").mapNotNull { it.toStream() }
     if (streams.isEmpty()) return null
     val tags = descendants("genre").map { it.textContent.trim().lowercase() }.filter(String::isNotEmpty).distinct()
-    return Station(OFFICIAL + key(feed, name), name, feed.country.uppercase(), language, streams, tags)
+    return Station(OFFICIAL + key(feed, name), name, feed.country.uppercase(), language, streams, tags, logo = logo())
 }
+
+private const val LIST_LOGO = 128
+
+/** The square picture closest to the size shown in lists, from a secure address. */
+private fun Element.logo(): String =
+    descendants("multimedia")
+        .filter { isSecureStream(it.getAttribute("url")) && it.getAttribute("width") == it.getAttribute("height") }
+        .minByOrNull { kotlin.math.abs((it.getAttribute("width").toIntOrNull() ?: 0) - LIST_LOGO) }
+        ?.getAttribute("url").orEmpty()
 
 /** The RadioDNS identifier is stable across renames; without one the feed host and name identify the service. */
 private fun Element.key(feed: Feed, name: String): String {
