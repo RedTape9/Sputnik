@@ -12,8 +12,8 @@ android {
         applicationId = "dev.sputnik.radio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 6
+        versionName = "0.5.0"
     }
     // The release key never lives in the repository: CI passes it in through the environment.
     val keystore = System.getenv("SIGNING_KEYSTORE_FILE")

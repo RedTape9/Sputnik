@@ -35,6 +35,9 @@ fun RadioScreen(
     var addOpen by remember { mutableStateOf(false) }
     var chooseStream by remember { mutableStateOf<Station?>(null) }
     var personal by rememberSaveable { mutableStateOf(false) }
+    var historyOpen by remember { mutableStateOf(false) }
+    val heard = playback.listened.stations
+    LaunchedEffect(heard) { model.setListened(heard) }
     val focus = LocalFocusManager.current
     val dark = state.dark ?: isSystemInDarkTheme()
     val select: (Station) -> Unit = { station ->
@@ -66,7 +69,7 @@ fun RadioScreen(
                     ) {
                         Header(
                             dark = dark, onTheme = { model.setDark(!dark) }, onLanguage = onLanguage,
-                            add = { addOpen = true }, network = { networkOpen = true },
+                            add = { addOpen = true }, network = { networkOpen = true }, history = { historyOpen = true },
                         )
                         QueryBox(state, model::setQuery) {
                             focus.clearFocus()
@@ -81,6 +84,11 @@ fun RadioScreen(
                             RecentSearches(state.recents, model::setQuery, model::clearRecents)
                         }
                         if (!playback.connected) Notice(R.string.unavailable, true)
+                    }
+                }
+                if (state.recommending && heard.isNotEmpty()) {
+                    item {
+                        RecentlyHeard(heard, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp))
                     }
                 }
                 if (state.recommending && state.othersLike.isNotEmpty()) {
@@ -137,6 +145,7 @@ fun RadioScreen(
         if (expanded && playback.station != null) {
             PlayerScreen(playback, command, onToggle, onStop, onDismiss = { expanded = false })
         }
+        if (historyOpen) HistoryDialog(playback.listened, command) { historyOpen = false }
         if (addOpen) {
             AddStationDialog(state.adding, model::addStation) {
                 addOpen = false

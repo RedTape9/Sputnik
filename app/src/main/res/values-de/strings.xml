@@ -125,4 +125,9 @@
     <string name="widget_description">Zeigt Sender und Titel mit Wiedergabe, Pause und Senderwechsel.</string>
     <string name="widget_idle">Tippen, um einen Sender zu wählen</string>
     <string name="settings">Einstellungen</string>
+    <string name="history">Hörverlauf</string>
+    <string name="recently_heard">Zuletzt gehört</string>
+    <string name="record_history">Aufzeichnen, was ich höre</string>
+    <string name="history_info">Wird nur auf diesem Gerät gespeichert. Hilft beim Weiterhören und bei Vorschlägen.</string>
+    <string name="forget_station">%1$s aus dem Verlauf entfernen</string>
 </resources>

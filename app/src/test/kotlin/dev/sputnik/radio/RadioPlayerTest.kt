@@ -29,7 +29,7 @@ class RadioPlayerTest {
 
     @Before fun init() {
         player = ExoPlayer.Builder(context).build()
-        radio = RadioPlayer(player, ListeningPreferences(context), LocalTracks(context)) { now }
+        radio = RadioPlayer(player, ListeningPreferences(context), LocalTracks(context), LocalListening(context)) { now }
         radio.connectionChanged(wifi)
     }
 

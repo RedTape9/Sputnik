@@ -57,7 +57,7 @@ class PlayerRecoveryTest {
     @Before fun init() {
         exo = ExoPlayer.Builder(context).build()
         player = Counting(exo)
-        radio = RadioPlayer(player, ListeningPreferences(context), LocalTracks(context), { 1_000_000 + now }) { now }
+        radio = RadioPlayer(player, ListeningPreferences(context), LocalTracks(context), LocalListening(context), { 1_000_000 + now }) { now }
         radio.connectionChanged(wifi)
     }
 
@@ -169,7 +169,7 @@ class PlayerRecoveryTest {
         radio.onMetadata(title("Miles Davis - So What"))
         radio.command(Command.SaveSong(song))
         assertTrue(radio.state.value.songs.contains(song))
-        val restarted = RadioPlayer(player, ListeningPreferences(context), LocalTracks(context)) { now }
+        val restarted = RadioPlayer(player, ListeningPreferences(context), LocalTracks(context), LocalListening(context)) { now }
         assertEquals(listOf(song), restarted.state.value.songs.items)
         assertEquals(1, restarted.state.value.history.entries.size)
         restarted.command(Command.SaveSong(song))
