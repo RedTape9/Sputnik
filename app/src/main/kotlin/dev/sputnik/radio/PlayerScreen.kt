@@ -31,36 +31,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val Failure.explanation get() = when (this) {
-    Failure.OFFLINE -> R.string.offline
-    Failure.TIMEOUT -> R.string.failure_timeout
-    Failure.CERTIFICATE -> R.string.failure_certificate
-    Failure.UNSUPPORTED -> R.string.failure_unsupported
-    Failure.REFUSED -> R.string.failure_refused
-    Failure.REGION -> R.string.failure_region
-    Failure.UNKNOWN -> R.string.error
-}
-
-private val Playback.failed get() = blocked != null || failure != null || error
-
 @Composable
-private fun statusText(playback: Playback): String = with(playback) {
-    val message = when (blocked) {
-        Block.OFFLINE -> R.string.offline
-        Block.WIFI_ONLY -> R.string.blocked_wifi
-        Block.ROAMING -> R.string.blocked_roaming
-        Block.LIMIT -> R.string.blocked_limit
-        Block.MANUAL -> R.string.blocked_manual
-        null -> when {
-            retry != null -> return stringResource(R.string.reconnecting, retry)
-            failure != null -> failure.explanation
-            error -> R.string.error
-            !active -> R.string.paused
-            buffering -> R.string.buffering
-            else -> R.string.live
-        }
-    }
-    stringResource(message)
+private fun statusText(playback: Playback): String = playback.status.let { status ->
+    if (status.argument == null) stringResource(status.text) else stringResource(status.text, status.argument)
 }
 
 /** Floating bar above the system navigation; it stays visible while the lists scroll underneath. */

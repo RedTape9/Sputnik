@@ -1,0 +1,38 @@
+package dev.sputnik.radio
+
+import android.content.Context
+
+/** One line that says what the player is doing, as a string resource and its optional number. */
+data class Status(val text: Int, val argument: Int? = null)
+
+private val Failure.explanation get() = when (this) {
+    Failure.OFFLINE -> R.string.offline
+    Failure.TIMEOUT -> R.string.failure_timeout
+    Failure.CERTIFICATE -> R.string.failure_certificate
+    Failure.UNSUPPORTED -> R.string.failure_unsupported
+    Failure.REFUSED -> R.string.failure_refused
+    Failure.REGION -> R.string.failure_region
+    Failure.UNKNOWN -> R.string.error
+}
+
+internal val Playback.failed get() = blocked != null || failure != null || error
+
+internal val Playback.status: Status
+    get() = when (blocked) {
+        Block.OFFLINE -> Status(R.string.offline)
+        Block.WIFI_ONLY -> Status(R.string.blocked_wifi)
+        Block.ROAMING -> Status(R.string.blocked_roaming)
+        Block.LIMIT -> Status(R.string.blocked_limit)
+        Block.MANUAL -> Status(R.string.blocked_manual)
+        null -> when {
+            retry != null -> Status(R.string.reconnecting, retry)
+            failure != null -> Status(failure.explanation)
+            error -> Status(R.string.error)
+            !active -> Status(R.string.paused)
+            buffering -> Status(R.string.buffering)
+            else -> Status(R.string.live)
+        }
+    }
+
+internal fun Status.text(context: Context): String =
+    if (argument == null) context.getString(text) else context.getString(text, argument)

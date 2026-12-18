@@ -121,4 +121,7 @@
     <string name="now_playing">Läuft gerade</string>
     <plurals name="station_count"><item quantity="one">%1$d Sender</item><item quantity="other">%1$d Sender</item></plurals>
     <string name="copy_song">%1$s kopieren</string>
+    <string name="widget_name">Sputnik-Player</string>
+    <string name="widget_description">Zeigt Sender und Titel mit Wiedergabe, Pause und Senderwechsel.</string>
+    <string name="widget_idle">Tippen, um einen Sender zu wählen</string>
 </resources>
