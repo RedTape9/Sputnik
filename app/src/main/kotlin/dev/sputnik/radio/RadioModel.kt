@@ -17,6 +17,16 @@ interface Favorites {
     fun save(stations: List<Station>)
 }
 
+interface RecentQueries {
+    fun load(): List<String>
+    fun save(queries: List<String>)
+}
+
+private object ForgottenQueries : RecentQueries {
+    override fun load() = emptyList<String>()
+    override fun save(queries: List<String>) = Unit
+}
+
 data class RadioState(
     val stations: List<Station>,
     val saved: List<Station>,
@@ -25,8 +35,12 @@ data class RadioState(
     val searching: Boolean = false,
     val online: Boolean = false,
     val failed: Boolean = false,
+    val sort: Sort = Sort.RELEVANCE,
+    val recents: Recents = Recents(),
 ) {
-    val visible = selectStations(if (favoritesOnly) saved else stations, filters)
+    private val source = if (favoritesOnly) saved else stations
+    val facets = facets(source)
+    val visible = sortStations(selectStations(source, filters), sort)
 }
 
 class RadioModel(
@@ -34,8 +48,11 @@ class RadioModel(
     private val favorites: Favorites,
     private val seed: List<Station>,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val queries: RecentQueries = ForgottenQueries,
 ) : ViewModel() {
-    private val current = MutableStateFlow(RadioState(seed, favorites.load()))
+    private val current = MutableStateFlow(
+        RadioState(seed, favorites.load(), recents = Recents(queries.load())),
+    )
     val state = current.asStateFlow()
     private var request: Job? = null
 
@@ -53,9 +70,21 @@ class RadioModel(
         current.update { it.copy(filters = filters) }
     }
 
+    fun setSort(sort: Sort) {
+        current.update { it.copy(sort = sort) }
+    }
+
+    fun clearRecents() = remember(state.value.recents.clear())
+
+    private fun remember(recents: Recents) {
+        queries.save(recents.items)
+        current.update { it.copy(recents = recents) }
+    }
+
     fun findOnline() {
         request?.cancel()
         val query = state.value.filters.query
+        remember(state.value.recents.add(query))
         current.update { it.copy(searching = true, failed = false, favoritesOnly = false) }
         request = viewModelScope.launch {
             try {

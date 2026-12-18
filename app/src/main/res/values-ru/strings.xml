@@ -67,4 +67,17 @@
     <string name="listed">По каталогу</string>
     <string name="detected">В потоке</string>
     <string name="unknown_rate">Битрейт неизвестен</string>
+    <string name="delivery">Способ вещания</string>
+    <string name="direct">Прямой поток</string>
+    <string name="filter_country">Страна</string>
+    <string name="filter_language">Язык вещания</string>
+    <string name="filter_genre">Жанр</string>
+    <string name="sort">Сортировка</string>
+    <string name="sort_relevance">Как в каталоге</string>
+    <string name="sort_name">Название</string>
+    <string name="sort_popularity">Популярность</string>
+    <string name="sort_bitrate">Битрейт</string>
+    <string name="sort_checked">Последняя проверка</string>
+    <string name="remove_condition">Убрать условие %1$s</string>
+    <string name="clear_recents">Очистить недавние запросы</string>
 </resources>

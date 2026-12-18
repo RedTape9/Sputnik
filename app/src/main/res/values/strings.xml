@@ -69,4 +69,17 @@
     <string name="listed">Listed</string>
     <string name="detected">Detected</string>
     <string name="unknown_rate">Unknown bitrate</string>
+    <string name="delivery">Delivery</string>
+    <string name="direct">Direct stream</string>
+    <string name="filter_country">Country</string>
+    <string name="filter_language">Broadcast language</string>
+    <string name="filter_genre">Genre</string>
+    <string name="sort">Sort</string>
+    <string name="sort_relevance">As listed</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_popularity">Popularity</string>
+    <string name="sort_bitrate">Bitrate</string>
+    <string name="sort_checked">Last check</string>
+    <string name="remove_condition">Remove condition %1$s</string>
+    <string name="clear_recents">Clear recent searches</string>
 </resources>

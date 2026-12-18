@@ -67,4 +67,17 @@
     <string name="listed">Angegeben</string>
     <string name="detected">Erkannt</string>
     <string name="unknown_rate">Bitrate unbekannt</string>
+    <string name="delivery">Übertragung</string>
+    <string name="direct">Direkter Stream</string>
+    <string name="filter_country">Land</string>
+    <string name="filter_language">Sendesprache</string>
+    <string name="filter_genre">Genre</string>
+    <string name="sort">Sortieren</string>
+    <string name="sort_relevance">Wie geliefert</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_popularity">Beliebtheit</string>
+    <string name="sort_bitrate">Bitrate</string>
+    <string name="sort_checked">Letzte Prüfung</string>
+    <string name="remove_condition">Bedingung %1$s entfernen</string>
+    <string name="clear_recents">Letzte Suchen löschen</string>
 </resources>

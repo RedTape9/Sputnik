@@ -13,10 +13,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 internal val rates = listOf(64, 96, 128, 192, 256, 320)
-private val codecs = listOf("MP3", "AAC", "AAC+", "OPUS", "FLAC", "OGG")
+private val knownCodecs = listOf("MP3", "AAC", "AAC+", "OPUS", "FLAC", "OGG")
 
 @Composable
-fun FilterDialog(initial: Filters, onApply: (Filters) -> Unit, onDismiss: () -> Unit) {
+fun FilterDialog(initial: Filters, facets: Facets, onApply: (Filters) -> Unit, onDismiss: () -> Unit) {
     var draft by remember { mutableStateOf(initial) }
     val valid = (draft.minimum ?: 0) <= (draft.maximum ?: Int.MAX_VALUE)
     AlertDialog(
@@ -35,7 +35,20 @@ fun FilterDialog(initial: Filters, onApply: (Filters) -> Unit, onDismiss: () -> 
                     Checkbox(draft.includeUnknown, onCheckedChange = null)
                     Text(stringResource(R.string.unknown), Modifier.padding(start = 12.dp))
                 }
-                Options(R.string.codec, "codec", codecs, draft.codec) { draft = draft.copy(codec = it) }
+                val codecs = (knownCodecs + facets.codecs).distinct()
+                Choices(R.string.codec, "codec", codecs, draft.codecs) { draft = draft.copy(codecs = it) }
+                Options(R.string.delivery, "hls", listOf(false, true), draft.hls, label = { deliveryLabel(it) }) {
+                    draft = draft.copy(hls = it)
+                }
+                Choices(R.string.filter_country, "country", facets.countries, draft.countries) {
+                    draft = draft.copy(countries = it)
+                }
+                Choices(R.string.filter_language, "language", facets.languages, draft.languages) {
+                    draft = draft.copy(languages = it)
+                }
+                Choices(R.string.filter_genre, "genre", facets.tags.take(MAX_GENRES), draft.tags) {
+                    draft = draft.copy(tags = it)
+                }
             }
         },
         confirmButton = {
@@ -46,7 +59,7 @@ fun FilterDialog(initial: Filters, onApply: (Filters) -> Unit, onDismiss: () -> 
             ) { Text(stringResource(R.string.apply)) }
         },
         dismissButton = {
-            TextButton(onClick = { onApply(Filters(query = initial.query)) }) {
+            TextButton(onClick = { onApply(initial.cleared()) }) {
                 Text(stringResource(R.string.reset))
             }
         },
@@ -55,14 +68,45 @@ fun FilterDialog(initial: Filters, onApply: (Filters) -> Unit, onDismiss: () -> 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun <T : Any> Options(title: Int, key: String, values: List<T>, selected: T?, emptyLabel: Int = R.string.any, choose: (T?) -> Unit) {
+internal fun <T : Any> Options(
+    title: Int,
+    key: String,
+    values: List<T>,
+    selected: T?,
+    emptyLabel: Int = R.string.any,
+    label: @Composable (T) -> String = { it.toString() },
+    choose: (T?) -> Unit,
+) {
     Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         (listOf(null) + values).forEach { value ->
             FilterChip(
                 selected = value == selected,
                 onClick = { choose(value) },
-                label = { Text(value?.toString() ?: stringResource(emptyLabel)) },
+                label = { Text(value?.let { label(it) } ?: stringResource(emptyLabel)) },
+                modifier = Modifier.testTag("$key-$value"),
+            )
+        }
+    }
+}
+
+private const val MAX_GENRES = 40
+
+@Composable
+private fun deliveryLabel(hls: Boolean) = if (hls) "HLS" else stringResource(R.string.direct)
+
+/** Several values of one group may be selected. A group without provider data is not shown. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Choices(title: Int, key: String, values: List<String>, selected: Set<String>, choose: (Set<String>) -> Unit) {
+    if (values.isEmpty()) return
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        values.forEach { value ->
+            FilterChip(
+                selected = value in selected,
+                onClick = { choose(if (value in selected) selected - value else selected + value) },
+                label = { Text(value) },
                 modifier = Modifier.testTag("$key-$value"),
             )
         }

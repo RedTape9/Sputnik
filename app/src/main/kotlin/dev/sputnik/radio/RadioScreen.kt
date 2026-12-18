@@ -98,13 +98,18 @@ fun RadioScreen(
                                 TabText(R.string.favorites, state.favoritesOnly)
                             }
                             Spacer(Modifier.weight(1f))
-                            val filtered = state.filters.copy(query = "") != Filters()
+                            val filtered = state.filters.conditions().isNotEmpty()
+                            SortMenu(state.sort, model::setSort)
                             FilterChip(
                                 selected = filtered,
                                 onClick = { focus.clearFocus(); filtersOpen = true },
                                 label = { Text(stringResource(R.string.quality)) },
                                 modifier = Modifier.testTag("filters"),
                             )
+                        }
+                        ActiveConditions(state.filters, model::setFilters)
+                        if (state.filters.query.isEmpty()) {
+                            RecentSearches(state.recents, model::setQuery, model::clearRecents)
                         }
                         if (!state.favoritesOnly) {
                             if (state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -147,7 +152,7 @@ fun RadioScreen(
             PlayerScreen(playback, command, onToggle, onStop, onDismiss = { expanded = false })
         }
         if (filtersOpen) {
-            FilterDialog(state.filters, { model.setFilters(it); filtersOpen = false }, { filtersOpen = false })
+            FilterDialog(state.filters, state.facets, { model.setFilters(it); filtersOpen = false }, { filtersOpen = false })
         }
         chooseStream?.let { station ->
             AlertDialog(
@@ -224,6 +229,75 @@ private fun QueryBox(state: RadioState, onQuery: (String) -> Unit, search: () ->
             }
         },
     )
+}
+
+private val Sort.label get() = when (this) {
+    Sort.RELEVANCE -> R.string.sort_relevance
+    Sort.NAME -> R.string.sort_name
+    Sort.POPULARITY -> R.string.sort_popularity
+    Sort.BITRATE -> R.string.sort_bitrate
+    Sort.CHECKED -> R.string.sort_checked
+}
+
+@Composable
+private fun SortMenu(sort: Sort, choose: (Sort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.padding(end = 6.dp)) {
+        FilterChip(
+            selected = sort != Sort.RELEVANCE,
+            onClick = { open = true },
+            label = { Text(stringResource(if (sort == Sort.RELEVANCE) R.string.sort else sort.label)) },
+            modifier = Modifier.testTag("sort"),
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Sort.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(option.label)) },
+                    onClick = { open = false; choose(option) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ActiveConditions(filters: Filters, update: (Filters) -> Unit) {
+    val conditions = filters.conditions()
+    if (conditions.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        conditions.forEach { condition ->
+            InputChip(
+                selected = true,
+                onClick = { update(condition.without) },
+                label = { Text(condition.label) },
+                trailingIcon = {
+                    Icon(Icons.Default.Clear, stringResource(R.string.remove_condition, condition.label), Modifier.size(18.dp))
+                },
+            )
+        }
+        if (conditions.size > 1) {
+            TextButton(onClick = { update(filters.cleared()) }) { Text(stringResource(R.string.reset)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecentSearches(recents: Recents, search: (String) -> Unit, clear: () -> Unit) {
+    if (recents.items.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.Center) {
+        recents.items.forEach { query ->
+            SuggestionChip(
+                onClick = { search(query) },
+                label = { Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.testTag("recent-$query"),
+            )
+        }
+        TextButton(onClick = clear, modifier = Modifier.testTag("clearRecents")) {
+            Text(stringResource(R.string.clear_recents))
+        }
+    }
 }
 
 @Composable
