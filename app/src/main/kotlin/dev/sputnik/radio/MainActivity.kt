@@ -18,15 +18,20 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     private val model by viewModels<RadioModel> {
         viewModelFactory {
             initializer {
+                val directory = RadioBrowser()
                 RadioModel(
-                    RadioBrowser(), LocalFavorites(applicationContext), featuredStations,
+                    directory, LocalFavorites(applicationContext), featuredStations,
                     queries = LocalRecents(applicationContext),
                     resolve = ResolveStream(HttpStreamProbe())::resolve,
+                    popular = directory,
+                    cache = LocalCatalog(applicationContext),
+                    country = Locale.getDefault().country,
                 )
             }
         }

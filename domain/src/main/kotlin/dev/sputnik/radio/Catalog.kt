@@ -23,3 +23,8 @@ data class Station(
 fun interface StationCatalog {
     fun search(query: String): List<Station>
 }
+
+/** Most listened stations of a country, or of the whole world when no country is given. */
+fun interface PopularStations {
+    fun popular(country: String?): List<Station>
+}

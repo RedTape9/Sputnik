@@ -34,7 +34,7 @@ data class Filters(
 /** One active condition and the filters that remain after removing it. */
 data class Condition(val label: String, val without: Filters)
 
-/** Filter values present in the given stations. An empty list means the provider sent no such data. */
+/** Filter values present in the given stations, genres most common first. An empty list means the provider sent none. */
 data class Facets(
     val countries: List<String>,
     val languages: List<String>,
@@ -48,7 +48,9 @@ fun facets(stations: List<Station>): Facets {
     return Facets(
         countries = values { listOf(it.country.uppercase()) },
         languages = values { station -> station.languages.map(String::lowercase) },
-        tags = values { station -> station.tags.map(String::lowercase) },
+        tags = stations.flatMap { station -> station.tags.map(String::lowercase).distinct() }
+            .filter(String::isNotBlank).groupingBy { it }.eachCount().entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).map { it.key },
         codecs = values { station -> station.streams.map { it.codec.uppercase() } },
     )
 }
