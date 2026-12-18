@@ -123,4 +123,7 @@
     <string name="now_playing">Now playing</string>
     <plurals name="station_count"><item quantity="one">%1$d station</item><item quantity="other">%1$d stations</item></plurals>
     <string name="copy_song">Copy %1$s</string>
+    <string name="widget_name">Sputnik player</string>
+    <string name="widget_description">Shows the current station and song with play, pause and skip.</string>
+    <string name="widget_idle">Tap to choose a station</string>
 </resources>

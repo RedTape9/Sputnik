@@ -121,4 +121,7 @@
     <string name="now_playing">Сейчас в эфире</string>
     <plurals name="station_count"><item quantity="one">%1$d станция</item><item quantity="few">%1$d станции</item><item quantity="many">%1$d станций</item><item quantity="other">%1$d станции</item></plurals>
     <string name="copy_song">Скопировать %1$s</string>
+    <string name="widget_name">Плеер Sputnik</string>
+    <string name="widget_description">Показывает станцию и песню с кнопками воспроизведения, паузы и переключения.</string>
+    <string name="widget_idle">Нажмите, чтобы выбрать станцию</string>
 </resources>

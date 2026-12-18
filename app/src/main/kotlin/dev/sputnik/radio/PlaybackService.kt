@@ -74,6 +74,7 @@ class PlaybackService : MediaSessionService() {
     private val ticker = object : Runnable {
         override fun run() {
             radio.tick()
+            PlayerWidget.show(this@PlaybackService, radio.state.value.toWidgetView())
             handler.postDelayed(this, if ((radio.state.value.remainingMs ?: Long.MAX_VALUE) <= 15_000) 250 else 1000)
         }
     }
@@ -106,6 +107,7 @@ class PlaybackService : MediaSessionService() {
         connectivity = getSystemService(ConnectivityManager::class.java)
         connectivity.registerDefaultNetworkCallback(networkCallback, handler)
         refreshNetwork()
+        PlaybackLink.commands = radio::command
         handler.post(ticker)
     }
 
@@ -117,6 +119,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         connectivity.unregisterNetworkCallback(networkCallback)
         handler.removeCallbacksAndMessages(null)
+        PlaybackLink.commands = null
+        PlayerWidget.show(this, null)
         radio.release()
         removeSession(session)
         session.player.release()
