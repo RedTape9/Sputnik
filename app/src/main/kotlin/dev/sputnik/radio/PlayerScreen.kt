@@ -25,20 +25,37 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val Playback.status: Int
-    get() = when (blocked) {
+private val Failure.explanation get() = when (this) {
+    Failure.OFFLINE -> R.string.offline
+    Failure.TIMEOUT -> R.string.failure_timeout
+    Failure.CERTIFICATE -> R.string.failure_certificate
+    Failure.UNSUPPORTED -> R.string.failure_unsupported
+    Failure.REFUSED -> R.string.failure_refused
+    Failure.REGION -> R.string.failure_region
+    Failure.UNKNOWN -> R.string.error
+}
+
+private val Playback.failed get() = blocked != null || failure != null || error
+
+@Composable
+private fun statusText(playback: Playback): String = with(playback) {
+    val message = when (blocked) {
         Block.OFFLINE -> R.string.offline
         Block.WIFI_ONLY -> R.string.blocked_wifi
         Block.ROAMING -> R.string.blocked_roaming
         Block.LIMIT -> R.string.blocked_limit
         Block.MANUAL -> R.string.blocked_manual
         null -> when {
+            retry != null -> return stringResource(R.string.reconnecting, retry)
+            failure != null -> failure.explanation
             error -> R.string.error
             !active -> R.string.paused
             buffering -> R.string.buffering
             else -> R.string.live
         }
     }
+    stringResource(message)
+}
 
 @Composable
 internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit, expand: () -> Unit) {
@@ -54,10 +71,13 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
             ) {
                 val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
                 Text(
-                    stringResource(playback.status) + timer, color = Color(0xFF67F3CB),
+                    statusText(playback) + timer, color = Color(0xFF67F3CB),
                     style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                Text(playback.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    playback.track?.label ?: playback.title,
+                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
             if (playback.blocked == null) PlayButton(playback, toggle)
             else IconButton(onClick = expand) { Icon(painterResource(R.drawable.network), stringResource(R.string.network)) }
@@ -85,6 +105,8 @@ internal fun PlayerScreen(
     val station = playback.station ?: return
     var timer by remember { mutableStateOf(false) }
     var network by remember { mutableStateOf(false) }
+    var tracks by remember { mutableStateOf(false) }
+    var diagnostics by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
@@ -109,10 +131,10 @@ internal fun PlayerScreen(
                     station.name, style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
                 )
+                playback.track?.let { SongRow(it, playback.songs.contains(it), command) }
                 Text(
-                    stringResource(playback.status),
-                    color = if (playback.blocked != null || playback.error) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.primary,
+                    statusText(playback),
+                    color = if (playback.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
                 )
                 PlaybackControls(playback, command, toggle)
@@ -125,9 +147,21 @@ internal fun PlayerScreen(
                     }
                 }
                 StreamChoices(playback, station, command)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TextButton(onClick = { tracks = true }, modifier = Modifier.testTag("tracks")) {
+                        Text(stringResource(R.string.tracks))
+                    }
+                    if (playback.failed) {
+                        TextButton(onClick = { diagnostics = true }, modifier = Modifier.testTag("diagnostics")) {
+                            Text(stringResource(R.string.diagnostics))
+                        }
+                    }
+                }
             }
         }
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
+        if (tracks) TracksDialog(playback, command) { tracks = false }
+        if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
         if (network) NetworkDialog(playback.profiles, {
             command(Command.Network(it))
             network = false

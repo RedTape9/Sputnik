@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
                 RadioModel(
                     RadioBrowser(), LocalFavorites(applicationContext), featuredStations,
                     queries = LocalRecents(applicationContext),
+                    resolve = ResolveStream(HttpStreamProbe())::resolve,
                 )
             }
         }

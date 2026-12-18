@@ -27,6 +27,13 @@ private object ForgottenQueries : RecentQueries {
     override fun save(queries: List<String>) = Unit
 }
 
+sealed interface Adding {
+    data object Idle : Adding
+    data object Checking : Adding
+    data object Done : Adding
+    data class Failed(val reason: Rejection) : Adding
+}
+
 data class RadioState(
     val stations: List<Station>,
     val saved: List<Station>,
@@ -37,6 +44,7 @@ data class RadioState(
     val failed: Boolean = false,
     val sort: Sort = Sort.RELEVANCE,
     val recents: Recents = Recents(),
+    val adding: Adding = Adding.Idle,
 ) {
     private val source = if (favoritesOnly) saved else stations
     val facets = facets(source)
@@ -49,6 +57,7 @@ class RadioModel(
     private val seed: List<Station>,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val queries: RecentQueries = ForgottenQueries,
+    private val resolve: (String) -> Resolution = { Resolution.Rejected(Rejection.UNREACHABLE) },
 ) : ViewModel() {
     private val current = MutableStateFlow(
         RadioState(seed, favorites.load(), recents = Recents(queries.load())),
@@ -106,6 +115,26 @@ class RadioModel(
         }
         favorites.save(updated)
         current.value = state.copy(saved = updated)
+    }
+
+    /** Checks the address off the main thread and saves the stream as a station of its own. */
+    fun addStation(address: String) {
+        current.update { it.copy(adding = Adding.Checking) }
+        viewModelScope.launch {
+            when (val result = withContext(dispatcher) { resolve(address) }) {
+                is Resolution.Rejected -> current.update { it.copy(adding = Adding.Failed(result.reason)) }
+                is Resolution.Audio -> {
+                    val station = customStation(result)
+                    val updated = current.value.saved.filterNot { it.id == station.id } + station
+                    favorites.save(updated)
+                    current.update { it.copy(saved = updated, favoritesOnly = true, adding = Adding.Done) }
+                }
+            }
+        }
+    }
+
+    fun finishAdding() {
+        current.update { it.copy(adding = Adding.Idle) }
     }
 
     fun showFavorites(only: Boolean) {

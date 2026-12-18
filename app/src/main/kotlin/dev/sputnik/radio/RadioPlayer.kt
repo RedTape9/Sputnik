@@ -3,6 +3,7 @@ package dev.sputnik.radio
 import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -20,6 +21,7 @@ sealed interface Command {
 }
 
 /** Service-owned controller. All commands, player events and network updates run on the main thread. */
+@androidx.annotation.OptIn(UnstableApi::class)
 class RadioPlayer(
     private val player: Player,
     private val preferences: ListeningPreferences,

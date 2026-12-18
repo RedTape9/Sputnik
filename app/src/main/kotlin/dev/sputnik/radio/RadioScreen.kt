@@ -61,6 +61,7 @@ fun RadioScreen(
     var networkOpen by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     var filtersOpen by remember { mutableStateOf(false) }
+    var addOpen by remember { mutableStateOf(false) }
     var chooseStream by remember { mutableStateOf<Station?>(null) }
     val focus = LocalFocusManager.current
     LaunchedEffect(playback.stationId) {
@@ -82,7 +83,7 @@ fun RadioScreen(
             ) {
                 item {
                     Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
-                        Header(onLanguage) { networkOpen = true }
+                        Header(onLanguage, add = { addOpen = true }) { networkOpen = true }
                         QueryBox(state, model::setQuery) {
                             focus.clearFocus()
                             model.findOnline()
@@ -151,6 +152,12 @@ fun RadioScreen(
         if (expanded && playback.station != null) {
             PlayerScreen(playback, command, onToggle, onStop, onDismiss = { expanded = false })
         }
+        if (addOpen) {
+            AddStationDialog(state.adding, model::addStation) {
+                addOpen = false
+                model.finishAdding()
+            }
+        }
         if (filtersOpen) {
             FilterDialog(state.filters, state.facets, { model.setFilters(it); filtersOpen = false }, { filtersOpen = false })
         }
@@ -179,7 +186,7 @@ fun RadioScreen(
 }
 
 @Composable
-private fun Header(onLanguage: (String) -> Unit, network: () -> Unit) {
+private fun Header(onLanguage: (String) -> Unit, add: () -> Unit, network: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_radio), null, Modifier.size(44.dp), tint = Color.Unspecified)
@@ -188,6 +195,9 @@ private fun Header(onLanguage: (String) -> Unit, network: () -> Unit) {
             Modifier.padding(start = 10.dp).weight(1f),
             fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp,
         )
+        IconButton(onClick = add, modifier = Modifier.testTag("addStation")) {
+            Icon(Icons.Default.Add, stringResource(R.string.add_station))
+        }
         IconButton(onClick = network, modifier = Modifier.testTag("network")) {
             Icon(painterResource(R.drawable.network), stringResource(R.string.network))
         }
