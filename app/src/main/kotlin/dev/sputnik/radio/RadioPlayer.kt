@@ -14,6 +14,9 @@ sealed interface Command {
     data class Sleep(val durationMs: Long) : Command
     data class SaveSong(val track: Track) : Command
     data object ClearTracks : Command
+    data class ForgetStation(val id: String) : Command
+    data class RecordStations(val enabled: Boolean) : Command
+    data object ClearStations : Command
     data object Toggle : Command
     data object Stop : Command
     data object CancelSleep : Command
@@ -26,6 +29,7 @@ class RadioPlayer(
     private val player: Player,
     private val preferences: ListeningPreferences,
     private val library: TrackLibrary,
+    private val log: StationLog,
     private val wallClock: () -> Long = System::currentTimeMillis,
     private val now: () -> Long,
 ) : Player.Listener {
@@ -34,6 +38,7 @@ class RadioPlayer(
     private var nowPlaying = NowPlaying()
     private var history = library.history
     private var songs = library.songs
+    private var listened = log.history
     private var adaptation = Adaptation()
     private var queue = emptyList<Station>()
     private var station: Station? = null
@@ -46,7 +51,7 @@ class RadioPlayer(
     private var started = false
     private var pinned: String? = null
 
-    private val current = MutableStateFlow(Playback(profiles = profiles, history = history, songs = songs))
+    private val current = MutableStateFlow(Playback(profiles = profiles, history = history, songs = songs, listened = listened))
     val state = current.asStateFlow()
     val canSkip get() = queue.size > 1
 
@@ -64,6 +69,7 @@ class RadioPlayer(
         station = target
         pinned = preferences.pin(target.id)
         requested = true
+        remember(listened.record(target, wallClock()))
         reconnect.cancel()
         reconcile(force = true)
     }
@@ -99,6 +105,9 @@ class RadioPlayer(
                 songs = songs.toggle(command.track)
                 library.songs = songs
             }
+            is Command.ForgetStation -> remember(listened.forget(command.id))
+            is Command.RecordStations -> remember(listened.recording(command.enabled))
+            Command.ClearStations -> remember(listened.clear())
             Command.ClearTracks -> {
                 history = history.clear()
                 library.history = history
@@ -112,6 +121,12 @@ class RadioPlayer(
         this.connection = connection
         reconcile()
         if (connection != null && reconnect.networkAvailable()) retry()
+    }
+
+    private fun remember(history: ListeningHistory) {
+        if (history == listened) return
+        listened = history
+        log.history = history
     }
 
     private fun retry() {
@@ -268,6 +283,7 @@ class RadioPlayer(
             track = nowPlaying.track,
             history = history,
             songs = songs,
+            listened = listened,
         )
     }
 

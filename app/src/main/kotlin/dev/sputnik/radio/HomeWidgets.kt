@@ -50,7 +50,14 @@ private fun RoundButton(icon: @Composable () -> Unit, modifier: Modifier = Modif
 
 /** The app name keeps its room: every tool sits behind the one settings button. */
 @Composable
-internal fun Header(dark: Boolean, onTheme: () -> Unit, onLanguage: (String) -> Unit, add: () -> Unit, network: () -> Unit) {
+internal fun Header(
+    dark: Boolean,
+    onTheme: () -> Unit,
+    onLanguage: (String) -> Unit,
+    add: () -> Unit,
+    network: () -> Unit,
+    history: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     fun close(action: () -> Unit): () -> Unit = { open = false; action() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -76,6 +83,11 @@ internal fun Header(dark: Boolean, onTheme: () -> Unit, onLanguage: (String) -> 
                     text = { Text(stringResource(R.string.network)) },
                     leadingIcon = { Icon(painterResource(R.drawable.network), null) },
                     onClick = close(network), modifier = Modifier.testTag("network"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.history)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.history), null) },
+                    onClick = close(history), modifier = Modifier.testTag("history"),
                 )
                 HorizontalDivider()
                 Text(
@@ -280,18 +292,34 @@ internal fun Recommendations(
             if (stations.isEmpty()) Notice(R.string.for_you_empty)
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(stations, key = { it.id }) { station -> PickTile(station) { onSelect(station) } }
+            items(stations, key = { it.id }) { station -> PickTile(station, "pick") { onSelect(station) } }
         }
     }
 }
 
+/** Stations heard before, the last one first, so listening continues with one tap. */
 @Composable
-private fun PickTile(station: Station, onSelect: () -> Unit) {
+internal fun RecentlyHeard(stations: List<Station>, onSelect: (Station) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            stringResource(R.string.recently_heard), Modifier.padding(horizontal = 20.dp),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(stations.take(RECENT_TILES), key = { it.id }) { station -> PickTile(station, "continue") { onSelect(station) } }
+        }
+    }
+}
+
+private const val RECENT_TILES = 10
+
+@Composable
+private fun PickTile(station: Station, group: String, onSelect: () -> Unit) {
     val colours = tintOf(station)
     val description = stringResource(R.string.play_station, station.name)
     Column(
         Modifier.size(132.dp).clip(RoundedCornerShape(24.dp)).background(colours.container)
-            .clickable(onClick = onSelect).testTag("pick-${station.id}")
+            .clickable(onClick = onSelect).testTag("$group-${station.id}")
             // The list below names the station; the tile speaks as one action so screen readers do not hear it twice.
             .clearAndSetSemantics {
                 contentDescription = description

@@ -130,4 +130,16 @@ class RadioBrowserTest {
         val tampered = StationStorage.encode(saved).replace("https://a.example/logo.png", "file:///sdcard/secret.png")
         assertEquals("", StationStorage.decode(tampered).first().logo)
     }
+
+    @Test fun listeningHistorySurvivesARestartWithItsSwitchAndDropsDamagedEntries() {
+        val station = Station("1", "Москва", "RU", "ru", listOf(Stream("https://example.org/a", "AAC", 96)), logo = "https://example.org/l.png")
+        val other = station.copy(id = "2", name = "Other")
+        val history = ListeningHistory().record(station, 5).record(other, 9).recording(false)
+        assertEquals(history, HistoryStorage.decode(HistoryStorage.encode(history)))
+        assertEquals(ListeningHistory(), HistoryStorage.decode("{broken"))
+        assertEquals(ListeningHistory(), HistoryStorage.decode("null"))
+        val damaged = HistoryStorage.encode(history).replace("https://example.org/a", "http://example.org/a", false)
+        assertTrue(HistoryStorage.decode(damaged).entries.isEmpty())
+        assertFalse(HistoryStorage.decode(damaged).enabled)
+    }
 }

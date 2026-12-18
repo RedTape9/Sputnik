@@ -66,6 +66,7 @@ data class RadioState(
     val recents: Recents = Recents(),
     val adding: Adding = Adding.Idle,
     val dark: Boolean? = null,
+    val listened: List<Station> = emptyList(),
 ) {
     private val source = if (favoritesOnly) saved else stations
     val facets = facets(source)
@@ -74,7 +75,7 @@ data class RadioState(
     /** Recommendations belong to the start list; they step aside for a search and for the favorites. */
     val recommending = !favoritesOnly && !online && filters.query.isBlank()
     val othersLike = if (recommending) mostListened(stations, PICKS) else emptyList()
-    val forYou = if (recommending) recommend(stations, saved, PICKS) else emptyList()
+    val forYou = if (recommending) recommend(stations, saved + listened, PICKS) else emptyList()
 }
 
 private const val PICKS = 12
@@ -142,6 +143,11 @@ class RadioModel(
 
     fun setFilters(filters: Filters) {
         current.update { it.copy(filters = filters) }
+    }
+
+    /** What was heard counts as taste next to the favorites. */
+    fun setListened(stations: List<Station>) {
+        current.update { if (it.listened == stations) it else it.copy(listened = stations) }
     }
 
     fun setDark(dark: Boolean) {

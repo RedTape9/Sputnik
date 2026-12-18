@@ -9,6 +9,19 @@ interface TrackLibrary {
     var songs: Songs
 }
 
+/** Stations the listener tuned in to. */
+interface StationLog {
+    var history: ListeningHistory
+}
+
+class LocalListening(context: Context) : StationLog {
+    private val preferences = context.getSharedPreferences("listening-history", Context.MODE_PRIVATE)
+
+    override var history: ListeningHistory
+        get() = HistoryStorage.decode(preferences.getString("stations", null) ?: "null")
+        set(value) = preferences.edit { putString("stations", HistoryStorage.encode(value)) }
+}
+
 class LocalTracks(context: Context) : TrackLibrary {
     private val preferences = context.getSharedPreferences("tracks", Context.MODE_PRIVATE)
 

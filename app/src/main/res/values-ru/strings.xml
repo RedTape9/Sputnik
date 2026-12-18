@@ -125,4 +125,9 @@
     <string name="widget_description">Показывает станцию и песню с кнопками воспроизведения, паузы и переключения.</string>
     <string name="widget_idle">Нажмите, чтобы выбрать станцию</string>
     <string name="settings">Настройки</string>
+    <string name="history">История прослушивания</string>
+    <string name="recently_heard">Недавно слушали</string>
+    <string name="record_history">Записывать, что я слушаю</string>
+    <string name="history_info">Хранится только на этом устройстве. Помогает продолжить прослушивание и подбирать станции.</string>
+    <string name="forget_station">Убрать %1$s из истории</string>
 </resources>
