@@ -16,11 +16,31 @@ function checkTag(tag, gradle) {
   return name
 }
 
-module.exports = { readVersion, checkTag }
+/** A pushed tag always publishes; a push to main publishes only a version that has no tag yet. */
+function planRelease({ refType, refName, gradle, tags }) {
+  if (refType === 'tag') {
+    const version = checkTag(refName, gradle)
+    return { tag: refName, version, publish: true }
+  }
+  const version = readVersion(gradle).name
+  const tag = 'v' + version
+  return { tag, version, publish: !tags.includes(tag) }
+}
+
+module.exports = { readVersion, checkTag, planRelease }
 
 if (require.main === module) {
   try {
-    console.log(checkTag(process.argv[2] ?? '', fs.readFileSync('app/build.gradle.kts', 'utf8')))
+    const gradle = fs.readFileSync('app/build.gradle.kts', 'utf8')
+    if (process.argv[2] === 'plan') {
+      const tags = require('node:child_process').execSync('git tag --list', { encoding: 'utf8' }).split('\n')
+      const plan = planRelease({
+        refType: process.env.GITHUB_REF_TYPE, refName: process.env.GITHUB_REF_NAME, gradle, tags,
+      })
+      console.log(Object.entries(plan).map(([key, value]) => `${key}=${value}`).join('\n'))
+    } else {
+      console.log(checkTag(process.argv[2] ?? '', gradle))
+    }
   } catch (error) {
     console.error(error.message)
     process.exit(1)

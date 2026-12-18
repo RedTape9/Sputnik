@@ -43,3 +43,21 @@ test('test reports are added up into one summary line per module', () => {
   ].join('\n'))
   assert.match(summarize({}), /No test reports/)
 })
+
+const { planRelease } = require('./version.cjs')
+
+test('a version on main that has no tag yet is published under v + versionName', () => {
+  const plan = planRelease({ refType: 'branch', refName: 'main', gradle, tags: ['v1.3.0', 'v1.4.0-rc.1'] })
+  assert.deepStrictEqual(plan, { tag: 'v1.4.0', version: '1.4.0', publish: true })
+})
+
+test('a push to main that keeps an already released version publishes nothing', () => {
+  const plan = planRelease({ refType: 'branch', refName: 'main', gradle, tags: ['v1.4.0'] })
+  assert.deepStrictEqual(plan, { tag: 'v1.4.0', version: '1.4.0', publish: false })
+})
+
+test('a pushed tag is published when it matches and rejected when it does not', () => {
+  const pushed = planRelease({ refType: 'tag', refName: 'v1.4.0', gradle, tags: ['v1.4.0'] })
+  assert.deepStrictEqual(pushed, { tag: 'v1.4.0', version: '1.4.0', publish: true })
+  assert.throws(() => planRelease({ refType: 'tag', refName: 'v1.5.0', gradle, tags: [] }), /does not match/)
+})
