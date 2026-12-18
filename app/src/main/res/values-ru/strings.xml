@@ -124,4 +124,5 @@
     <string name="widget_name">Плеер Sputnik</string>
     <string name="widget_description">Показывает станцию и песню с кнопками воспроизведения, паузы и переключения.</string>
     <string name="widget_idle">Нажмите, чтобы выбрать станцию</string>
+    <string name="settings">Настройки</string>
 </resources>

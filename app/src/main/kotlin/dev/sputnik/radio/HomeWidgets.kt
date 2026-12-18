@@ -48,29 +48,43 @@ private fun RoundButton(icon: @Composable () -> Unit, modifier: Modifier = Modif
     ) { icon() }
 }
 
+/** The app name keeps its room: every tool sits behind the one settings button. */
 @Composable
 internal fun Header(dark: Boolean, onTheme: () -> Unit, onLanguage: (String) -> Unit, add: () -> Unit, network: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    fun close(action: () -> Unit): () -> Unit = { open = false; action() }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_radio), null, Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)), tint = Color.Unspecified)
         Text(
-            stringResource(R.string.app_name), Modifier.padding(start = 4.dp).weight(1f),
+            stringResource(R.string.app_name), Modifier.padding(start = 10.dp).weight(1f),
             style = MaterialTheme.typography.headlineSmall, maxLines = 1,
         )
-        RoundButton({
-            Icon(
-                painterResource(if (dark) R.drawable.light_mode else R.drawable.dark_mode),
-                stringResource(if (dark) R.string.theme_light else R.string.theme_dark),
-            )
-        }, onClick = onTheme)
-        RoundButton({ Icon(Icons.Default.Add, stringResource(R.string.add_station)) }, Modifier.testTag("addStation"), add)
-        RoundButton({ Icon(painterResource(R.drawable.network), stringResource(R.string.network)) }, Modifier.testTag("network"), network)
         Box {
-            RoundButton({ Icon(Icons.Default.Settings, stringResource(R.string.language)) }, Modifier.testTag("language")) { open = true }
+            RoundButton({ Icon(Icons.Default.Settings, stringResource(R.string.settings)) }, Modifier.testTag("settings")) { open = true }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (dark) R.string.theme_light else R.string.theme_dark)) },
+                    leadingIcon = { Icon(painterResource(if (dark) R.drawable.light_mode else R.drawable.dark_mode), null) },
+                    onClick = close(onTheme),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.add_station)) },
+                    leadingIcon = { Icon(Icons.Default.Add, null) },
+                    onClick = close(add), modifier = Modifier.testTag("addStation"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.network)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.network), null) },
+                    onClick = close(network), modifier = Modifier.testTag("network"),
+                )
+                HorizontalDivider()
+                Text(
+                    stringResource(R.string.language), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 val choices = listOf("" to stringResource(R.string.system), "ru" to "Русский", "en" to "English", "de" to "Deutsch")
                 choices.forEach { (tag, label) ->
-                    DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onLanguage(tag) })
+                    DropdownMenuItem(text = { Text(label) }, onClick = close { onLanguage(tag) })
                 }
             }
         }

@@ -126,4 +126,5 @@
     <string name="widget_name">Sputnik player</string>
     <string name="widget_description">Shows the current station and song with play, pause and skip.</string>
     <string name="widget_idle">Tap to choose a station</string>
+    <string name="settings">Settings</string>
 </resources>

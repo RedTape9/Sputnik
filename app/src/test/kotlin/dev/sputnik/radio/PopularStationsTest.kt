@@ -72,4 +72,21 @@ class PopularStationsTest {
         context.filesDir.resolve("catalog.json").writeText("{broken")
         assertTrue(LocalCatalog(context).load().isEmpty())
     }
+
+    @Test fun favoritesSavedEarlierReceiveLogosAndNewAddressesFromTheDirectory() {
+        LocalFavorites(context).save(listOf(station("local")))
+        val withLogo = PopularStations { country ->
+            if (country == "DE") listOf(station("local").copy(logo = "https://example.org/logo.png")) else emptyList()
+        }
+        val model = model(popular = withLogo)
+        assertEquals("https://example.org/logo.png", model.state.value.saved.single().logo)
+        assertEquals("https://example.org/logo.png", LocalFavorites(context).load().single().logo)
+    }
+
+    @Test fun searchResultsAlsoBringSavedStationsUpToDate() {
+        LocalFavorites(context).save(listOf(station("found")))
+        val model = model(popular = { emptyList() }, search = { listOf(station("found").copy(logo = "https://example.org/f.png")) })
+        model.findOnline()
+        assertEquals("https://example.org/f.png", LocalFavorites(context).load().single().logo)
+    }
 }
