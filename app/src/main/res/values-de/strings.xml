@@ -130,4 +130,15 @@
     <string name="record_history">Aufzeichnen, was ich höre</string>
     <string name="history_info">Wird nur auf diesem Gerät gespeichert. Hilft beim Weiterhören und bei Vorschlägen.</string>
     <string name="forget_station">%1$s aus dem Verlauf entfernen</string>
+    <string name="privacy">Datenschutz und Daten</string>
+    <string name="privacy_local">Sputnik funktioniert ohne Konto und ohne eigene Werbung. Favoriten, Verläufe und Einstellungen bleiben auf diesem Gerät.</string>
+    <string name="privacy_network_title">Server, die die App anspricht</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\nJeder dieser Server sieht deine IP-Adresse. An Sputnik wird nichts gesendet.</string>
+    <string name="privacy_delete_title">Gespeicherte Daten löschen</string>
+    <string name="clear_catalog">Gespeicherte Senderliste löschen</string>
+    <string name="clear_listening">Hörverlauf löschen</string>
+    <string name="clear_songs">Titelverlauf löschen</string>
+    <string name="clear_favorites">Alle Favoriten löschen</string>
+    <string name="clear_favorites_warning">Alle gespeicherten Sender werden entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <string name="delete">Löschen</string>
 </resources>

@@ -132,4 +132,15 @@
     <string name="record_history">Record what I listen to</string>
     <string name="history_info">Stored on this device only. It helps to continue listening and to suggest stations.</string>
     <string name="forget_station">Remove %1$s from history</string>
+    <string name="privacy">Privacy and data</string>
+    <string name="privacy_local">Sputnik works with no account and without advertising of its own. Favorites, history and settings stay on this device.</string>
+    <string name="privacy_network_title">Servers the app contacts</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): station list and search.\n• Broadcasters of your country and, when you search, all listed broadcasters: their own station files.\n• The server of the station you play, and servers that host station logos.\n• Addresses you enter yourself are checked directly.\nEach of them sees your IP address. Nothing is sent to Sputnik.</string>
+    <string name="privacy_delete_title">Delete stored data</string>
+    <string name="clear_catalog">Delete saved station list</string>
+    <string name="clear_listening">Clear listening history</string>
+    <string name="clear_songs">Clear song history</string>
+    <string name="clear_favorites">Delete all favorites</string>
+    <string name="clear_favorites_warning">All saved stations will be removed. This cannot be undone.</string>
+    <string name="delete">Delete</string>
 </resources>

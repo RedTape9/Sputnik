@@ -161,6 +161,14 @@ class RadioModel(
 
     fun clearRecents() = remember(state.value.recents.clear())
 
+    /** Removes the stored copy of the start list; the list on screen stays until the next start. */
+    fun clearCache() = cache.save(emptyList())
+
+    fun clearFavorites() {
+        favorites.save(emptyList())
+        current.update { it.copy(saved = emptyList()) }
+    }
+
     private fun remember(recents: Recents) {
         queries.save(recents.items)
         current.update { it.copy(recents = recents) }

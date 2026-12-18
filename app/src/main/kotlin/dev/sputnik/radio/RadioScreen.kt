@@ -36,6 +36,7 @@ fun RadioScreen(
     var chooseStream by remember { mutableStateOf<Station?>(null) }
     var personal by rememberSaveable { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
+    var privacyOpen by remember { mutableStateOf(false) }
     val heard = playback.listened.stations
     LaunchedEffect(heard) { model.setListened(heard) }
     val focus = LocalFocusManager.current
@@ -70,6 +71,7 @@ fun RadioScreen(
                         Header(
                             dark = dark, onTheme = { model.setDark(!dark) }, onLanguage = onLanguage,
                             add = { addOpen = true }, network = { networkOpen = true }, history = { historyOpen = true },
+                            privacy = { privacyOpen = true },
                         )
                         QueryBox(state, model::setQuery) {
                             focus.clearFocus()
@@ -146,6 +148,12 @@ fun RadioScreen(
             PlayerScreen(playback, command, onToggle, onStop, onDismiss = { expanded = false })
         }
         if (historyOpen) HistoryDialog(playback.listened, command) { historyOpen = false }
+        if (privacyOpen) {
+            PrivacyDialog(
+                clearSearches = model::clearRecents, clearCatalog = model::clearCache,
+                clearFavorites = model::clearFavorites, command = command,
+            ) { privacyOpen = false }
+        }
         if (addOpen) {
             AddStationDialog(state.adding, model::addStation) {
                 addOpen = false
