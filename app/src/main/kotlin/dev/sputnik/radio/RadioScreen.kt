@@ -88,25 +88,30 @@ fun RadioScreen(
                             focus.clearFocus()
                             model.findOnline()
                         }
-                        Row(
+                        // Tabs and chips are two groups: on a narrow screen the chips move below as a whole
+                        // instead of breaking their labels in the middle of a word.
+                        FlowRow(
                             Modifier.fillMaxWidth().padding(top = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
-                            TextButton(onClick = { model.showFavorites(false) }) {
-                                TabText(R.string.directory, !state.favoritesOnly)
+                            Row {
+                                TextButton(onClick = { model.showFavorites(false) }) {
+                                    TabText(R.string.directory, !state.favoritesOnly)
+                                }
+                                TextButton(onClick = { model.showFavorites(true) }) {
+                                    TabText(R.string.favorites, state.favoritesOnly)
+                                }
                             }
-                            TextButton(onClick = { model.showFavorites(true) }) {
-                                TabText(R.string.favorites, state.favoritesOnly)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SortMenu(state.sort, model::setSort)
+                                FilterChip(
+                                    selected = state.filters.conditions().isNotEmpty(),
+                                    onClick = { focus.clearFocus(); filtersOpen = true },
+                                    label = { OneLine(stringResource(R.string.quality)) },
+                                    modifier = Modifier.testTag("filters"),
+                                )
                             }
-                            Spacer(Modifier.weight(1f))
-                            val filtered = state.filters.conditions().isNotEmpty()
-                            SortMenu(state.sort, model::setSort)
-                            FilterChip(
-                                selected = filtered,
-                                onClick = { focus.clearFocus(); filtersOpen = true },
-                                label = { Text(stringResource(R.string.quality)) },
-                                modifier = Modifier.testTag("filters"),
-                            )
                         }
                         ActiveConditions(state.filters, model::setFilters)
                         if (state.filters.query.isEmpty()) {
@@ -256,7 +261,7 @@ private fun SortMenu(sort: Sort, choose: (Sort) -> Unit) {
         FilterChip(
             selected = sort != Sort.RELEVANCE,
             onClick = { open = true },
-            label = { Text(stringResource(if (sort == Sort.RELEVANCE) R.string.sort else sort.label)) },
+            label = { OneLine(stringResource(if (sort == Sort.RELEVANCE) R.string.sort else sort.label)) },
             modifier = Modifier.testTag("sort"),
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -280,7 +285,7 @@ private fun ActiveConditions(filters: Filters, update: (Filters) -> Unit) {
             InputChip(
                 selected = true,
                 onClick = { update(condition.without) },
-                label = { Text(condition.label) },
+                label = { OneLine(condition.label) },
                 trailingIcon = {
                     Icon(Icons.Default.Clear, stringResource(R.string.remove_condition, condition.label), Modifier.size(18.dp))
                 },
@@ -310,10 +315,14 @@ private fun RecentSearches(recents: Recents, search: (String) -> Unit, clear: ()
     }
 }
 
+/** Labels never break into a second line; text that does not fit ends in an ellipsis. */
+@Composable
+private fun OneLine(text: String) = Text(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+
 @Composable
 private fun TabText(label: Int, active: Boolean) {
     Text(
-        stringResource(label),
+        stringResource(label), maxLines = 1, softWrap = false,
         color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
     )
@@ -347,24 +356,25 @@ private fun StationRow(station: Station, saved: Boolean, current: Boolean, onSav
                 Icon(Icons.Default.PlayArrow, null, tint = if (current) colors.onPrimary else colors.primary)
             }
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                Text(station.name, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val details = if (station.streams.size == 1) streamLabel(station.streams.single())
-                else station.streams.joinToString(" / ") { it.codec }
+                Text(station.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val details = if (station.streams.size == 1) streamLabel(station.streams.single()) else variantsLabel(station)
                 Text(
                     listOf(station.country, details).filter(String::isNotBlank).joinToString("  ·  "),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onSave) {
-                Icon(
-                    if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    stringResource(if (saved) R.string.remove else R.string.save, station.name),
-                    tint = if (saved) Color(0xFFEA5966) else colors.onSurfaceVariant,
-                )
-            }
+            FavoriteStar(saved, stringResource(if (saved) R.string.remove else R.string.save, station.name), onSave)
         }
     }
 }
+
+/** Several streams in one line: the codecs on offer and the best listed bitrate. */
+@Composable
+private fun variantsLabel(station: Station): String = listOfNotNull(
+    station.streams.map { it.codec }.filter(String::isNotBlank).distinct().joinToString(" / ").ifEmpty { null },
+    station.bestKbps?.let { stringResource(R.string.up_to, stringResource(R.string.bitrate, it)) },
+).joinToString(" · ")
 
 @Composable
 internal fun streamLabel(stream: Stream): String = listOfNotNull(

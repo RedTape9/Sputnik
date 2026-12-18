@@ -114,4 +114,9 @@ class RadioBrowserTest {
         RadioBrowser { url -> requests += url; "[]" }.search("jazz")
         assertTrue(requests.single().contains("is_https=true"))
     }
+
+    @Test fun placeholderCodecFromTheDirectoryIsTreatedAsUnknown() {
+        val json = """[{"stationuuid":"u","name":"Mystery","url":"https://m.example/live","codec":"UNKNOWN","bitrate":128}]"""
+        assertEquals(Stream("https://m.example/live", "", 128), RadioBrowser { json }.search("").single().streams.single())
+    }
 }

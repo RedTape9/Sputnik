@@ -20,7 +20,7 @@
     <string name="clear">Clear</string>
     <string name="connection_error">Directory unavailable. Try again or play a saved station.</string>
     <string name="no_results">No matches. Change the name or filters.</string>
-    <string name="no_saved">Tap the heart to save a station here.</string>
+    <string name="no_saved">Tap the star to save a station here.</string>
     <string name="save">Save %1$s</string>
     <string name="remove">Remove %1$s from favorites</string>
     <string name="play">Play</string>
@@ -111,4 +111,5 @@
     <string name="add_error_unreachable">The server did not deliver a stream.</string>
     <string name="add_error_format">No supported audio stream found at this address.</string>
     <string name="add_error_loop">The address leads in circles or through too many redirects.</string>
+    <string name="up_to">up to %1$s</string>
 </resources>

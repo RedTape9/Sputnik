@@ -12,7 +12,7 @@ import java.time.Instant
 
 private const val MOST_LISTENED = "hidebroken=true&is_https=true&order=clickcount&reverse=true"
 
-class RadioBrowser(private val load: (String) -> String = ::fetch) : StationCatalog, PopularStations {
+class RadioBrowser(private val load: (String) -> String = ::fetch) : StationDirectory {
     private val hosts = listOf("de1", "de2", "fi1").shuffled()
 
     override fun search(query: String): List<Station> =
@@ -54,7 +54,8 @@ private fun JsonObject.toStation(): Station? {
     if (id.isEmpty() || name.isEmpty()) return null
     val url = listOf(text("url_resolved"), text("url")).firstOrNull(::isSecureStream) ?: return null
     val rate = text("bitrate").toIntOrNull()?.takeIf { it > 0 }
-    val stream = Stream(url, text("codec").uppercase(), rate, hls = text("hls") == "1")
+    val codec = text("codec").uppercase().takeUnless { it == "UNKNOWN" }.orEmpty()
+    val stream = Stream(url, codec, rate, hls = text("hls") == "1")
     return Station(
         id, name, text("countrycode").uppercase(), text("languagecodes"), listOf(stream),
         tags = text("tags").split(',').map { it.trim().lowercase() }.filter(String::isNotEmpty).distinct(),
@@ -69,7 +70,7 @@ internal fun isSecureStream(url: String): Boolean {
     return uri.scheme.equals("https", true) && uri.host != null && uri.userInfo == null
 }
 
-private fun fetch(address: String): String {
+internal fun fetch(address: String): String {
     val connection = URL(address).openConnection() as HttpURLConnection
     return try {
         connection.connectTimeout = 4000

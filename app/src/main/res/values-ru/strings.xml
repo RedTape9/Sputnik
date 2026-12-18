@@ -19,7 +19,7 @@
     <string name="clear">Очистить</string>
     <string name="connection_error">Каталог недоступен. Повторите поиск или включите сохранённую станцию.</string>
     <string name="no_results">Ничего не найдено. Измените запрос или фильтры.</string>
-    <string name="no_saved">Нажмите на сердце рядом со станцией, чтобы сохранить её.</string>
+    <string name="no_saved">Нажмите на звезду рядом со станцией, чтобы сохранить её.</string>
     <string name="save">Сохранить %1$s</string>
     <string name="remove">Удалить %1$s из избранного</string>
     <string name="play">Слушать</string>
@@ -109,4 +109,5 @@
     <string name="add_error_unreachable">Сервер не передал поток.</string>
     <string name="add_error_format">По этому адресу нет поддерживаемого аудиопотока.</string>
     <string name="add_error_loop">Адрес зациклен или содержит слишком много перенаправлений.</string>
+    <string name="up_to">до %1$s</string>
 </resources>

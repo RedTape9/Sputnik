@@ -74,6 +74,22 @@ class CatalogScreenTest {
         compose.runOnIdle { assertEquals(listOf("2", "1", "3"), model.state.value.visible.map { it.id }) }
     }
 
+    @Test fun starSavesAStationAndShowsThatItIsSaved() {
+        val model = model()
+        show(model)
+        compose.onNodeWithContentDescription("Save Zulu Radio").performClick()
+        compose.onNodeWithContentDescription("Remove Zulu Radio from favorites").assertIsDisplayed()
+        assertEquals(listOf("1"), LocalFavorites(context).load().map { it.id })
+        compose.onNodeWithContentDescription("Remove Zulu Radio from favorites").performClick()
+        compose.onNodeWithContentDescription("Save Zulu Radio").assertIsDisplayed()
+    }
+
+    @Test fun stationWithSeveralStreamsIsSummarizedInOneShortLine() {
+        val streams = listOf(mp3, Stream("https://example.org/c", "AAC+", 64), mp3.copy(url = "https://example.org/d", kbps = 192), Stream("https://example.org/e", "", null))
+        show(model(listOf(zulu.copy(streams = streams))))
+        compose.onNodeWithText("DE  ·  MP3 / AAC+ · up to 192 kbit/s").assertIsDisplayed()
+    }
+
     @Test fun recentQueriesSurviveARestartAndCanBeReusedOrCleared() {
         val first = model()
         first.setQuery("zulu")
