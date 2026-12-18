@@ -1,0 +1,65 @@
+package dev.sputnik.radio
+
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URLEncoder
+import java.net.URL
+
+class RadioBrowser(private val load: (String) -> String = ::fetch) : StationCatalog {
+    private val hosts = listOf("de1", "de2", "fi1").shuffled()
+
+    override fun search(query: String): List<Station> {
+        val name = URLEncoder.encode(query.trim(), "UTF-8")
+        val params = "name=$name&hidebroken=true&order=clickcount&reverse=true&limit=100"
+        var failure: IOException? = null
+        for (host in hosts) {
+            try {
+                val json = load("https://$host.api.radio-browser.info/json/stations/search?$params")
+                val rows = JsonParser.parseString(json)
+                if (!rows.isJsonArray) throw IOException("Invalid station list")
+                return rows.asJsonArray.mapNotNull { row ->
+                    if (row.isJsonObject) row.asJsonObject.toStation() else null
+                }.distinctBy { it.id }
+            } catch (e: JsonParseException) {
+                failure = IOException(e)
+            } catch (e: IOException) {
+                failure = e
+            }
+        }
+        throw IOException("No available directory mirror", failure)
+    }
+}
+
+private fun JsonObject.text(key: String) =
+    get(key)?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
+
+private fun JsonObject.toStation(): Station? {
+    val id = text("stationuuid")
+    val name = text("name")
+    if (id.isEmpty() || name.isEmpty()) return null
+    val url = listOf(text("url_resolved"), text("url")).firstOrNull(::isSecureStream) ?: return null
+    val rate = text("bitrate").toIntOrNull()?.takeIf { it > 0 }
+    val stream = Stream(url, text("codec").uppercase(), rate, hls = text("hls") == "1")
+    return Station(id, name, text("countrycode").uppercase(), text("languagecodes"), listOf(stream))
+}
+
+internal fun isSecureStream(url: String): Boolean {
+    val uri = runCatching { URI(url) }.getOrNull() ?: return false
+    return uri.scheme.equals("https", true) && uri.host != null && uri.userInfo == null
+}
+
+private fun fetch(address: String): String {
+    val connection = URL(address).openConnection() as HttpURLConnection
+    return try {
+        connection.connectTimeout = 4000
+        connection.readTimeout = 6000
+        connection.setRequestProperty("User-Agent", "SputnikAndroid/0.1 (https://github.com/RedTape9/Sputnik)")
+        connection.inputStream.bufferedReader().use { it.readText() }
+    } finally {
+        connection.disconnect()
+    }
+}
