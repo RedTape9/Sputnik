@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import androidx.compose.ui.platform.LocalConfiguration
 import java.time.LocalDate
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -74,8 +75,9 @@ private val limits = listOf(500, 1000, 2000, 5000)
 @Composable
 private fun megabytes(bytes: Long): String {
     val mb = bytes / (1024.0 * 1024.0)
-    return if (mb >= 1000) stringResource(R.string.gigabytes, String.format(Locale.getDefault(), "%.1f", mb / 1024))
-    else stringResource(R.string.megabytes, String.format(Locale.getDefault(), "%.0f", mb))
+    val locale = LocalConfiguration.current.locales[0]
+    return if (mb >= 1000) stringResource(R.string.gigabytes, String.format(locale, "%.1f", mb / 1024))
+    else stringResource(R.string.megabytes, String.format(locale, "%.0f", mb))
 }
 
 @Composable
