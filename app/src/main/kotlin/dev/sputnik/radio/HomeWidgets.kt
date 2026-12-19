@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -169,15 +170,17 @@ internal fun QueryBox(state: RadioState, onQuery: (String) -> Unit, search: () -
 /** Two-way switch drawn as one pill; the chosen side is filled with the accent colour. */
 @Composable
 internal fun Segments(left: String, right: String, rightChosen: Boolean, tags: Pair<String, String>? = null, choose: (Boolean) -> Unit) =
-    PillSwitch(listOf(left to tags?.first, right to tags?.second), if (rightChosen) 1 else 0) { choose(it == 1) }
+    PillSwitch(listOf(left to tags?.first, right to tags?.second), if (rightChosen) 1 else 0, null) { choose(it == 1) }
 
 /** One choice out of a few, drawn as one pill. Each option is a label and, for tests, a tag. */
 @Composable
-internal fun PillSwitch(options: List<Pair<String, String?>>, chosenIndex: Int, choose: (Int) -> Unit) {
-    // On a narrow screen or with large type the switch scrolls sideways instead of cutting a label off.
+internal fun PillSwitch(options: List<Pair<String, String?>>, chosenIndex: Int, modifier: Modifier? = null, choose: (Int) -> Unit) {
+    // Given a width, the options share it equally and long labels shrink to fit.
+    // Left to itself, the switch is as wide as its labels and scrolls sideways when the screen is narrower.
+    val fill = modifier != null
     Row(
-        Modifier.clip(Pill).background(MaterialTheme.colorScheme.surface)
-            .horizontalScroll(rememberScrollState()).padding(4.dp),
+        (modifier ?: Modifier).clip(Pill).background(MaterialTheme.colorScheme.surface)
+            .then(if (fill) Modifier else Modifier.horizontalScroll(rememberScrollState())).padding(4.dp),
     ) {
         options.forEachIndexed { index, (label, tag) ->
             val chosen = index == chosenIndex
@@ -187,11 +190,13 @@ internal fun PillSwitch(options: List<Pair<String, String?>>, chosenIndex: Int, 
                 shape = Pill,
                 color = if (chosen) colours.primary else Color.Transparent,
                 contentColor = if (chosen) colours.onPrimary else colours.onSurfaceVariant,
-                modifier = Modifier.heightIn(min = 40.dp).then(if (tag == null) Modifier else Modifier.testTag(tag)),
+                modifier = Modifier.heightIn(min = 40.dp).then(if (fill) Modifier.weight(1f) else Modifier)
+                    .then(if (tag == null) Modifier else Modifier.testTag(tag)),
             ) {
-                Box(Modifier.padding(horizontal = 14.dp), Alignment.Center) {
+                Box(Modifier.padding(horizontal = if (fill) 8.dp else 14.dp), Alignment.Center) {
                     Text(
-                        label, maxLines = 1, softWrap = false, fontSize = 13.sp,
+                        label, maxLines = 1, softWrap = false, fontSize = 13.sp, overflow = TextOverflow.Ellipsis,
+                        autoSize = if (fill) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp) else null,
                         fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
                     )
                 }
@@ -212,28 +217,23 @@ private val Sort.label get() = when (this) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ListControls(state: RadioState, showFavorites: (Boolean) -> Unit, setSort: (Sort) -> Unit, openFilters: () -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Segments(stringResource(R.string.directory), stringResource(R.string.favorites), state.favoritesOnly, choose = showFavorites)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SortMenu(state.sort, setSort)
-            val filtered = state.filters.conditions().isNotEmpty()
-            OutlinedButton(
-                onClick = openFilters,
-                modifier = Modifier.heightIn(min = 44.dp).testTag("filters"),
-                border = BorderStroke(1.dp, if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                ),
-            ) {
-                Icon(painterResource(R.drawable.tune), null, Modifier.size(18.dp))
-                OneLine(stringResource(R.string.filter_button), Modifier.padding(start = 8.dp))
-            }
+    // Always one row, on every screen and in every language: the switch takes the room that is left and
+    // shrinks its lettering if it must; sorting and filter are round buttons of a fixed size.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PillSwitch(
+            listOf(stringResource(R.string.directory) to "showDirectory", stringResource(R.string.favorites) to "showFavorites"),
+            if (state.favoritesOnly) 1 else 0, Modifier.weight(1f).testTag("listSwitch"),
+        ) { showFavorites(it == 1) }
+        SortMenu(state.sort, setSort)
+        val filtered = state.filters.conditions().isNotEmpty()
+        val colours = MaterialTheme.colorScheme
+        OutlinedIconButton(
+            onClick = openFilters,
+            modifier = Modifier.size(48.dp).testTag("filters"),
+            border = BorderStroke(1.dp, if (filtered) colours.primary else colours.outlineVariant),
+            colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = if (filtered) colours.primary else colours.onSurface),
+        ) {
+            Icon(painterResource(R.drawable.tune), stringResource(R.string.filter_button), Modifier.size(20.dp))
         }
     }
 }
@@ -245,7 +245,7 @@ private fun SortMenu(sort: Sort, choose: (Sort) -> Unit) {
     Box {
         OutlinedIconButton(
             onClick = { open = true },
-            modifier = Modifier.size(44.dp).testTag("sort"),
+            modifier = Modifier.size(48.dp).testTag("sort"),
             border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
             colors = IconButtonDefaults.outlinedIconButtonColors(
                 contentColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -372,7 +372,7 @@ internal fun Recommendations(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.recommendation), style = MaterialTheme.typography.titleMedium)
-            PillSwitch(kinds.map { stringResource(it.label) to it.tag }, kinds.indexOf(shown)) { onPick(kinds[it]) }
+            PillSwitch(kinds.map { stringResource(it.label) to it.tag }, kinds.indexOf(shown), null) { onPick(kinds[it]) }
             if (shown == Pick.Random) {
                 TextButton(onClick = onShuffle, modifier = Modifier.testTag("shuffle")) { Text(stringResource(R.string.shuffle)) }
             }
