@@ -134,6 +134,34 @@ class ListeningHistoryPlayerTest {
         compose.runOnIdle { assertEquals(rock, played) }
     }
 
+    @Test fun holdingARecentlyHeardStationOffersToRemoveItFromThatList() {
+        var played: Station? = null
+        val commands = mutableListOf<Command>()
+        val heard = ListeningHistory().record(jazz, 1).record(rock, 2)
+        compose.setContent {
+            RadioScreen(model(), Playback(listened = heard), { station, _ -> played = station }, {}, {}, {}, { commands += it })
+        }
+        compose.onNodeWithTag("forgetRecent").assertDoesNotExist()
+        compose.onNodeWithTag("continue-b").performTouchInput { longClick() }
+        compose.onNodeWithTag("forgetRecent").assertTextEquals("Remove from this list").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf<Command>(Command.ForgetStation("b")), commands)
+            assertNull(played)
+        }
+        compose.onNodeWithTag("forgetRecent").assertDoesNotExist()
+    }
+
+    @Test fun suggestedStationsOfferNoRemoval() {
+        val model = RadioModel(
+            StationCatalog { emptyList() }, LocalFavorites(context),
+            listOf(jazz.copy(popularity = 9), rock.copy(popularity = 5)), Dispatchers.Unconfined,
+        )
+        compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("recommend-others"))
+        compose.onNodeWithTag("pick-a").performTouchInput { longClick() }
+        compose.onNodeWithTag("forgetRecent").assertDoesNotExist()
+    }
+
     @Test fun whatWasHeardShapesTheSuggestionsEvenWithoutFavorites() {
         val model = model()
         compose.setContent { RadioScreen(model, Playback(listened = ListeningHistory().record(jazz, 1)), { _, _ -> }, {}, {}, {}) }
