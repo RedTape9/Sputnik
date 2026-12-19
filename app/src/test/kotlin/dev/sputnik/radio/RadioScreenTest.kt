@@ -134,7 +134,7 @@ class RadioScreenTest {
             RadioScreen(model, state, { _, _ -> }, {}, {}, {}, commands::add)
         }
         compose.onNodeWithTag("expandPlayer").performClick()
-        compose.onNodeWithTag("next").performClick()
+        compose.onNodeWithTag("next").performScrollTo().performClick()
         compose.onNodeWithTag("timer").performScrollTo().performClick()
         compose.onNodeWithTag("sleep-30").performClick()
         compose.runOnIdle {
