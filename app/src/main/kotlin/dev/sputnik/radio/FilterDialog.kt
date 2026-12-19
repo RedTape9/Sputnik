@@ -3,6 +3,7 @@ package dev.sputnik.radio
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -10,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 internal val rates = listOf(64, 96, 128, 192, 256, 320)
@@ -25,7 +27,9 @@ fun FilterDialog(initial: Filters, facets: Facets, onApply: (Filters) -> Unit, o
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Options(R.string.minimum, "min", rates, draft.minimum) { draft = draft.copy(minimum = it) }
+                OwnRate("min-custom", draft.minimum) { draft = draft.copy(minimum = it) }
                 Options(R.string.maximum, "max", rates, draft.maximum) { draft = draft.copy(maximum = it) }
+                OwnRate("max-custom", draft.maximum) { draft = draft.copy(maximum = it) }
                 if (!valid) Text(stringResource(R.string.range_error), color = MaterialTheme.colorScheme.error)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -63,6 +67,21 @@ fun FilterDialog(initial: Filters, facets: Facets, onApply: (Filters) -> Unit, o
                 Text(stringResource(R.string.reset))
             }
         },
+    )
+}
+
+private const val HIGHEST_RATE = 9999
+
+/** Any bound between the quick values; the field stays empty while one of the chips is chosen. */
+@Composable
+private fun OwnRate(tag: String, value: Int?, choose: (Int?) -> Unit) {
+    OutlinedTextField(
+        value = value?.takeUnless { it in rates }?.toString().orEmpty(),
+        onValueChange = { text -> if (text.all(Char::isDigit)) choose(text.toIntOrNull()?.coerceAtMost(HIGHEST_RATE)) },
+        label = { Text(stringResource(R.string.own_rate)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.padding(bottom = 8.dp).testTag(tag),
     )
 }
 

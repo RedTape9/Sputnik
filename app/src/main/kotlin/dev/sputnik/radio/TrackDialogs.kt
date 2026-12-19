@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,6 +39,12 @@ private fun Context.searchWeb(track: Track) {
     }
 }
 
+/** Hands plain text to whichever app the listener picks; nothing is sent by Sputnik itself. */
+internal fun Context.shareText(text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
 private fun Context.copy(text: String) {
     getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Sputnik", text))
 }
@@ -59,6 +66,9 @@ internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
         }
         IconButton(onClick = { context.copy(track.label) }, modifier = Modifier.testTag("copySong")) {
             Icon(painterResource(R.drawable.copy), stringResource(R.string.copy_song, track.label))
+        }
+        IconButton(onClick = { context.shareText(track.label) }, modifier = Modifier.testTag("shareSong")) {
+            Icon(Icons.Default.Share, stringResource(R.string.share_song, track.label))
         }
         IconButton(onClick = { context.searchWeb(track) }) {
             Icon(Icons.Default.Search, stringResource(R.string.find_song, track.label))

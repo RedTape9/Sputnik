@@ -382,6 +382,7 @@ internal fun StationRow(
     onSave: () -> Unit,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
+    onRename: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -401,8 +402,33 @@ internal fun StationRow(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        if (station.isCustom && saved) {
+            IconButton(onClick = onRename) { Icon(Icons.Default.Edit, stringResource(R.string.rename_station, station.name)) }
+        }
         FavoriteStar(saved, stringResource(if (saved) R.string.remove else R.string.save, station.name), onSave)
     }
+}
+
+@Composable
+internal fun RenameDialog(current: String, rename: (String) -> Unit, dismiss: () -> Unit) {
+    var name by remember { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.rename)) },
+        text = {
+            OutlinedTextField(
+                value = name, onValueChange = { name = it }, singleLine = true,
+                label = { Text(stringResource(R.string.station_name)) },
+                modifier = Modifier.fillMaxWidth().testTag("stationName"),
+            )
+        },
+        confirmButton = {
+            Button(onClick = { rename(name) }, enabled = name.isNotBlank(), modifier = Modifier.testTag("confirmRename")) {
+                Text(stringResource(R.string.apply))
+            }
+        },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** Several streams in one line: the codecs on offer and the best listed bitrate. */

@@ -175,4 +175,9 @@
     <string name="backup_replace">Replace</string>
     <string name="backup_restored">Backup restored.</string>
     <plurals name="import_new"><item quantity="one">%1$d new station</item><item quantity="other">%1$d new stations</item></plurals>
+    <string name="share_song">Share %1$s</string>
+    <string name="rename">Rename station</string>
+    <string name="rename_station">Rename %1$s</string>
+    <string name="station_name">Name</string>
+    <string name="own_rate">Other value, kbit/s</string>
 </resources>

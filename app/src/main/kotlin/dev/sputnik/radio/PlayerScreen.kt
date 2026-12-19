@@ -91,6 +91,8 @@ internal fun PlayerScreen(
     command: (Command) -> Unit,
     toggle: () -> Unit,
     stop: () -> Unit,
+    favorite: Boolean,
+    onFavorite: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val station = playback.station ?: return
@@ -127,10 +129,15 @@ internal fun PlayerScreen(
                         StationAvatar(station, 112.dp, RoundedCornerShape(36.dp), MaterialTheme.typography.headlineMedium)
                     }
                 }
-                Text(
-                    station.name, style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        station.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                    Box(Modifier.testTag("playerFavorite")) {
+                        FavoriteStar(favorite, stringResource(if (favorite) R.string.remove else R.string.save, station.name), onFavorite)
+                    }
+                }
                 playback.track?.let { SongRow(it, playback.songs.contains(it), command) }
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -155,7 +162,7 @@ internal fun PlayerScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val context = LocalContext.current
                     shareText(station)?.let { text ->
-                        TextButton(onClick = { context.share(text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("shareStation")) {
+                        TextButton(onClick = { context.shareText(text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("shareStation")) {
                             Text(stringResource(R.string.share_station))
                         }
                     }
@@ -175,12 +182,6 @@ internal fun PlayerScreen(
             network = false
         }, { network = false })
     }
-}
-
-/** Hands plain text to whichever app the listener picks; nothing is sent by Sputnik itself. */
-private fun Context.share(text: String) {
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 @Composable
