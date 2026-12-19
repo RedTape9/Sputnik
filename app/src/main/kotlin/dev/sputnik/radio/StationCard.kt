@@ -60,7 +60,7 @@ internal fun StationCard(
                 Text(stringResource(R.string.streams), fontWeight = FontWeight.Bold)
                 station.streams.forEach {
                     val plain = if (isPlainAddress(it.url)) " · " + stringResource(R.string.unencrypted) else ""
-                    Text(streamLabel(it) + plain, Modifier.testTag("cardStream"), style = MaterialTheme.typography.bodyMedium)
+                    Text((streamLabel(it) + plain).unbroken(), Modifier.testTag("cardStream"), style = MaterialTheme.typography.bodyMedium)
                 }
                 // A shortcut starts a station from the favorites, so it is offered for those only.
                 if (saved && StationShortcuts.canPin(context)) {

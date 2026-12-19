@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -35,6 +36,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -140,7 +144,9 @@ internal fun PlayerScreen(
                     Text(
                         stringResource(R.string.now_playing).uppercase(), Modifier.weight(1f),
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
-                        color = colors.onSurfaceVariant, letterSpacing = 1.5.sp, maxLines = 1,
+                        color = colors.onSurfaceVariant, letterSpacing = 1.5.sp, maxLines = 1, softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = TextAutoSize.StepBased(minFontSize = shrinkFloor(), maxFontSize = 12.sp, stepSize = 0.5.sp),
                     )
                     CastButton()
                     FilledTonalIconButton(onClick = { stop(); onDismiss() }) {
@@ -150,7 +156,8 @@ internal fun PlayerScreen(
             }
             val disc: @Composable (Dp) -> Unit = { size ->
                 Box(
-                    Modifier.size(size).onAir(playback.onAir, colors.primary)
+                    // The rings travel 15 % beyond the disc; the padding keeps them off the header and the name.
+                    Modifier.padding(vertical = size * 0.05f).size(size).onAir(playback.onAir, colors.primary, reach = 1.15f)
                         .border(1.dp, colors.outlineVariant, CircleShape).background(colors.surface, CircleShape),
                     Alignment.Center,
                 ) {
@@ -191,12 +198,14 @@ internal fun PlayerScreen(
                     RecognizeButton(recognizer)
                 }
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    // A fixed corner, so a five-line explanation stays a block instead of swelling into an oval that clips its text.
+                    shape = RoundedCornerShape(22.dp),
                     color = if (playback.failed) colors.errorContainer else colors.secondaryContainer,
                     contentColor = if (playback.failed) colors.onErrorContainer else colors.onSecondaryContainer,
+                    modifier = Modifier.widthIn(max = 540.dp).testTag("playerStatus").semantics { liveRegion = LiveRegionMode.Polite },
                 ) {
                     Text(
-                        statusText(playback), Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        statusText(playback), Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                         style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
                     )
                 }
@@ -268,7 +277,8 @@ private fun ActionTile(label: String, icon: Int, modifier: Modifier = Modifier, 
         ) {
             Icon(painterResource(icon), null, Modifier.size(20.dp))
             Text(
-                label, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                label, style = MaterialTheme.typography.labelMedium,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

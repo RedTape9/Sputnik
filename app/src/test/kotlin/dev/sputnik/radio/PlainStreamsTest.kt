@@ -94,8 +94,8 @@ class PlainStreamsTest {
         val model = model(RememberedPolicy(plain = true))
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
         model.showCard(both)
-        compose.onAllNodesWithTag("cardStream")[0].assertTextEquals("MP3 · 128 kbit/s · ≈ 57.6 MB/h")
-        compose.onAllNodesWithTag("cardStream")[1].assertTextContains("not encrypted", substring = true)
+        compose.onAllNodesWithTag("cardStream")[0].assertTextEquals("MP3 · 128 kbit/s · ≈ 57.6 MB/h".unbroken())
+        compose.onAllNodesWithTag("cardStream")[1].assertTextContains("not encrypted".unbroken(), substring = true)
     }
 }
 

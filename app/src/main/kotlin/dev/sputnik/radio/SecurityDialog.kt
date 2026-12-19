@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +31,7 @@ fun SecurityDialog(plain: Boolean, onPlain: (Boolean) -> Unit, onDismiss: () -> 
                     Modifier.fillMaxWidth().toggleable(plain, role = Role.Switch, onValueChange = onPlain).testTag("plainStreams"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.plain_streams), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.plain_streams), Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
                     Switch(checked = plain, onCheckedChange = null)
                 }
                 Text(
