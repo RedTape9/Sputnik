@@ -309,4 +309,5 @@
     <string name="hint_unsave">Remove song</string>
     <string name="hint_copy">Copy</string>
     <string name="hint_web">Search the web</string>
+    <string name="view_wallpaper">Colors from the wallpaper</string>
 </resources>

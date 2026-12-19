@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -33,6 +34,10 @@ internal fun ViewDialog(view: ViewOptions, change: (ViewOptions) -> Unit, dismis
                 Choice(R.string.view_picks_first, "view-picks", view.picksFirst) { change(view.copy(picksFirst = it)) }
                 Choice(R.string.view_black, "view-black", view.black) { change(view.copy(black = it)) }
                 Choice(R.string.view_calm, "view-calm", view.calm) { change(view.copy(calm = it)) }
+                // Offered only where the system can do it; older phones keep Sputnik's own colours without a dead switch.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    Choice(R.string.view_wallpaper, "view-wallpaper", view.wallpaper) { change(view.copy(wallpaper = it)) }
+                }
                 Text(stringResource(R.string.view_info), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
             }
         },

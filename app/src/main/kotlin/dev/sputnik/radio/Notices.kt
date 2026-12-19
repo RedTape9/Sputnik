@@ -14,7 +14,8 @@ import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,23 +70,18 @@ internal fun NoticeBar(notices: Notices, modifier: Modifier = Modifier) {
         delay(if (notice.action == null) READ_MS else DECIDE_MS)
         notices.clear(notice)
     }
-    Surface(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 6.dp).widthIn(max = 540.dp).fillMaxWidth()
+    // Material's own snackbar, so it looks and reads like every other confirmation on the phone.
+    Snackbar(
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 6.dp).widthIn(max = 540.dp)
             .testTag("notice").semantics { liveRegion = LiveRegionMode.Polite },
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shadowElevation = 6.dp,
-    ) {
-        Row(Modifier.heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(notice.text, Modifier.weight(1f).padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            if (notice.action != null) {
+        action = notice.action?.let { label ->
+            {
                 TextButton(onClick = { notices.clear(notice); notice.onAction() }, modifier = Modifier.testTag("noticeAction")) {
-                    Text(notice.action, color = MaterialTheme.colorScheme.inversePrimary, fontWeight = FontWeight.SemiBold)
+                    Text(label, color = SnackbarDefaults.actionColor)
                 }
             }
-        }
-    }
+        },
+    ) { Text(notice.text, maxLines = 3, overflow = TextOverflow.Ellipsis) }
 }
 
 /**

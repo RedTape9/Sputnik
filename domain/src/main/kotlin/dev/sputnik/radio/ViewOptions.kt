@@ -9,6 +9,8 @@ data class ViewOptions(
     val picksFirst: Boolean = false,
     val black: Boolean = false,
     val calm: Boolean = false,
+    /** Colours taken from the wallpaper where the system offers them; Sputnik's own colours otherwise. */
+    val wallpaper: Boolean = false,
 )
 
 /** Stations laid out as rows of tiles; the last row may be shorter. */

@@ -307,4 +307,5 @@
     <string name="hint_unsave">Убрать песню</string>
     <string name="hint_copy">Скопировать</string>
     <string name="hint_web">Найти в интернете</string>
+    <string name="view_wallpaper">Цвета по обоям</string>
 </resources>
