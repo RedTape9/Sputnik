@@ -48,7 +48,9 @@ class AccessibilityTest {
         val minimum = with(compose.density) { 48.dp.roundToPx() }
         val controls = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
         assertTrue("$screen has no controls", controls.isNotEmpty())
-        val small = controls.map { it to it.touchBoundsInRoot }
+        // A control scrolled partly out of view reports only its visible part, so it is measured when fully shown.
+        val shown = controls.filter { it.boundsInRoot.height >= it.size.height && it.boundsInRoot.width >= it.size.width }
+        val small = shown.map { it to it.touchBoundsInRoot }
             .filter { (_, touch) -> touch.width < minimum || touch.height < minimum }
             .map { (node, touch) -> "${node.name().ifEmpty { "?" }} ${touch.width.toInt()}x${touch.height.toInt()}px" }
         assertEquals("$screen: touch targets below 48 dp ($minimum px)", emptyList<String>(), small)

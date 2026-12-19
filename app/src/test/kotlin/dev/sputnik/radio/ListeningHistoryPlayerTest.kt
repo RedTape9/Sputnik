@@ -101,7 +101,7 @@ class ListeningHistoryPlayerTest {
         compose.onNodeWithTag("history").performClick()
         compose.onNodeWithContentDescription("Remove Jazz One from history").performClick()
         compose.onNodeWithTag("recordHistory").performClick()
-        compose.onNodeWithTag("clearHistory").performClick()
+        compose.onNodeWithTag("clearHistory").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(listOf(Command.ForgetStation("a"), Command.RecordStations(false), Command.ClearStations), commands)
         }
