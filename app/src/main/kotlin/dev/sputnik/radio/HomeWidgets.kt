@@ -259,9 +259,11 @@ private fun SortMenu(sort: Sort, choose: (Sort) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ActiveConditions(filters: Filters, update: (Filters) -> Unit) {
+internal fun ActiveConditions(filters: Filters, update: (Filters) -> Unit, save: (String) -> Unit = {}) {
     val conditions = filters.conditions()
     if (conditions.isEmpty()) return
+    var naming by remember { mutableStateOf(false) }
+    if (naming) RenameDialog(filters.suggestedName(), { save(it); naming = false }, R.string.save_search) { naming = false }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         conditions.forEach { condition ->
             InputChip(
@@ -275,6 +277,31 @@ internal fun ActiveConditions(filters: Filters, update: (Filters) -> Unit) {
         }
         if (conditions.size > 1) {
             TextButton(onClick = { update(filters.cleared()) }) { Text(stringResource(R.string.reset)) }
+        }
+        TextButton(onClick = { naming = true }, modifier = Modifier.testTag("saveSearch")) { Text(stringResource(R.string.save_search)) }
+    }
+}
+
+/** Saved searches: a tap applies one, the cross forgets it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SavedSearchChips(searches: SavedSearches, apply: (SavedSearch) -> Unit, remove: (String) -> Unit) {
+    if (searches.items.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        searches.items.forEach { search ->
+            InputChip(
+                selected = false,
+                onClick = { apply(search) },
+                label = { OneLine(search.name) },
+                trailingIcon = {
+                    // The cross is small to look at but as large to touch as any other control.
+                    Box(
+                        Modifier.minimumInteractiveComponentSize().clickable { remove(search.name) }.testTag("removeSearch-${search.name}"),
+                        Alignment.Center,
+                    ) { Icon(Icons.Default.Clear, stringResource(R.string.remove_search, search.name), Modifier.size(18.dp)) }
+                },
+                modifier = Modifier.testTag("search-${search.name}"),
+            )
         }
     }
 }

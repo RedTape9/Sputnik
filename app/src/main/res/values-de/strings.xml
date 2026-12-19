@@ -248,4 +248,6 @@
     <string name="shared_missing">Dieser Link führt zu keinem Sender, den das Verzeichnis kennt.</string>
     <string name="troubled">Ließ sich hier zuletzt nicht abspielen</string>
     <string name="checked_only">Nur Sender mit bestandener letzter Prüfung</string>
+    <string name="save_search">Suche speichern</string>
+    <string name="remove_search">Suche %1$s vergessen</string>
 </resources>
