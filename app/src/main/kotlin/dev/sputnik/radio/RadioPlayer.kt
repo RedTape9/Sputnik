@@ -63,6 +63,7 @@ class RadioPlayer(
     private var buffer = preferences.buffer
     private var stalls = 0
     private var switched: SwitchReason? = null
+    private var wake: Pair<Long, Int>? = null
 
     private val current = MutableStateFlow(
         Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer)),
@@ -76,6 +77,7 @@ class RadioPlayer(
     }
 
     fun start(queue: List<Station>, station: Station, selected: Stream?) {
+        wake = null
         this.queue = queue.toList()
         if (station.streams.size > 1) preferences.setPin(station.id, selected?.url)
         tune(station)
@@ -85,6 +87,14 @@ class RadioPlayer(
     fun resume(queue: List<Station>, station: Station) {
         this.queue = queue.toList()
         tune(station)
+    }
+
+    /** Starts a station for an alarm: quiet at first, and off again after the scheduled time if one is set. */
+    fun wake(queue: List<Station>, station: Station, rampSeconds: Int, stopAfterMinutes: Int?) {
+        wake = now() to rampSeconds
+        resume(queue, station)
+        if (stopAfterMinutes != null) timer.start(now(), stopAfterMinutes * 60_000L) else timer.cancel()
+        tick()
     }
 
     private fun tune(target: Station) {
@@ -295,7 +305,9 @@ class RadioPlayer(
         val countdown = timer.read(now())
         if (countdown?.expired == true) stop()
         remaining = countdown?.takeUnless { it.expired }?.remainingMs
-        val volume = if (remaining == null) 1f else countdown?.volume ?: 1f
+        val rising = wake?.let { (since, seconds) -> rampVolume(now() - since, seconds) } ?: 1f
+        if (rising >= 1f) wake = null
+        val volume = rising * if (remaining == null) 1f else countdown?.volume ?: 1f
         if (player.volume != volume) player.volume = volume
         if (player.isPlaying) adapt(stall = false)
         if (reconnect.due(now())) retry()
@@ -304,6 +316,7 @@ class RadioPlayer(
 
     private fun stop() {
         measure(audible = false)
+        wake = null
         requested = false
         station = null
         stream = null

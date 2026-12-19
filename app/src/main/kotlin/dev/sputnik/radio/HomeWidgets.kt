@@ -62,6 +62,7 @@ internal fun Header(
     privacy: () -> Unit,
     help: () -> Unit,
     transfer: () -> Unit,
+    alarms: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
     fun close(action: () -> Unit): () -> Unit = { open = false; action() }
@@ -88,6 +89,11 @@ internal fun Header(
                     text = { Text(stringResource(R.string.network)) },
                     leadingIcon = { Icon(painterResource(R.drawable.network), null) },
                     onClick = close(network), modifier = Modifier.testTag("network"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.alarms)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.alarm), null) },
+                    onClick = close(alarms), modifier = Modifier.testTag("alarms"),
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.history)) },

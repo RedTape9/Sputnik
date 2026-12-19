@@ -191,4 +191,26 @@
     <string name="buffer_unstable">Нестабильная сеть</string>
     <string name="buffering_info">Большой буфер сглаживает обрывы в слабой сети, но станция включается на несколько секунд позже, сильнее отстаёт от прямого эфира и загружает до двух минут вперёд — при частой смене станций расходуется больше данных.</string>
     <string name="top_genres">Чаще всего: %1$s</string>
+    <string name="alarms">Будильники</string>
+    <string name="alarm">Будильник</string>
+    <string name="no_alarms">Будильников пока нет.</string>
+    <string name="add_alarm">Добавить будильник</string>
+    <string name="alarm_once">Один раз</string>
+    <string name="alarm_daily">Каждый день</string>
+    <string name="alarm_last_station">Последняя станция</string>
+    <string name="alarm_next">Следующий: %1$s</string>
+    <string name="alarm_days">Повторять по</string>
+    <string name="alarm_station">Станция</string>
+    <string name="alarm_ramp">Громкость нарастает за</string>
+    <string name="alarm_ramp_none">Сразу громко</string>
+    <string name="snooze">Отложить</string>
+    <string name="alarm_end">Выключить через</string>
+    <string name="alarm_end_none">Играть дальше</string>
+    <string name="alarm_test">Проверить сейчас</string>
+    <string name="duration_seconds">%1$d с</string>
+    <string name="keep_listening">Слушать дальше</string>
+    <string name="alarm_ringing">Будильник звонит.</string>
+    <string name="alarm_inexact">Точные будильники для Sputnik запрещены. Система может включить будильник с опозданием.</string>
+    <string name="alarm_allow_exact">Разрешить точные будильники</string>
+    <string name="alarm_limits">Радио играет на громкости мультимедиа — проверьте её перед сном. Без сети или если станция молчит, вместо неё звучит сигнал будильника телефона. При выключенном телефоне будильник не сработает, а строгий режим экономии заряда может задержать или отменить его.</string>
 </resources>
