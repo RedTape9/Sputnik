@@ -75,7 +75,8 @@ class RadioScreenTest {
         assertEquals(Uri.parse(low.url), item.localConfiguration?.uri)
         assertEquals(MimeTypes.APPLICATION_M3U8, item.localConfiguration?.mimeType)
         assertEquals("Radio One", item.mediaMetadata.title)
-        assertNull(radio.mediaItem(high).localConfiguration?.mimeType)
+        // Other streams name their audio type, which a TV or speaker needs before it can play them.
+        assertEquals(high.mediaType(), radio.mediaItem(high).localConfiguration?.mimeType)
     }
 
     @Test fun clearReturnsToFeaturedAfterAnEmptyQueryDirectorySearch() {
