@@ -24,12 +24,14 @@ internal val Playback.status: Status
         Block.ROAMING -> Status(R.string.blocked_roaming)
         Block.LIMIT -> Status(R.string.blocked_limit)
         Block.MANUAL -> Status(R.string.blocked_manual)
+        Block.DATA_LIMIT -> Status(R.string.blocked_data)
         null -> when {
             retry != null -> Status(R.string.reconnecting, retry)
             failure != null -> Status(failure.explanation)
             error -> Status(R.string.error)
             !active -> Status(R.string.paused)
             buffering -> Status(R.string.buffering)
+            dataWarning -> Status(R.string.data_limit_passed)
             else -> Status(R.string.live)
         }
     }

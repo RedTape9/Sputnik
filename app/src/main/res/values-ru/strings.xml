@@ -227,4 +227,15 @@
     <string name="folders">Коллекции</string>
     <string name="station_options">Действия для %1$s</string>
     <string name="rename_short">Переименовать</string>
+    <string name="blocked_data">Месячный лимит данных исчерпан. По Wi-Fi воспроизведение продолжится.</string>
+    <string name="data_limit_passed">Месячный лимит данных превышен</string>
+    <string name="data_use">Расход данных</string>
+    <string name="data_today">Сегодня: Wi-Fi %1$s · моб. %2$s</string>
+    <string name="data_month">За месяц: Wi-Fi %1$s · моб. %2$s</string>
+    <string name="megabytes">%1$s МБ</string>
+    <string name="gigabytes">%1$s ГБ</string>
+    <string name="data_limit">Месячный лимит мобильных данных</string>
+    <string name="data_stop">Останавливать воспроизведение при лимите</string>
+    <string name="data_reset">Сбросить счётчики</string>
+    <string name="data_info">Считается то, что приложение загрузило для воспроизведения с последнего сброса. Оператор может считать иначе. Без остановки приложение только предупреждает.</string>
 </resources>

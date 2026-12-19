@@ -20,6 +20,8 @@ sealed interface Command {
     data object ClearStations : Command
     data object ClearStatistics : Command
     data class Buffer(val profile: BufferProfile) : Command
+    data class DataLimit(val limitMb: Int?, val atLimit: AtLimit) : Command
+    data object ResetData : Command
     data class RestoreStations(val history: ListeningHistory) : Command
     data object Toggle : Command
     data object Stop : Command
@@ -28,6 +30,7 @@ sealed interface Command {
 }
 
 private const val SAVE_EVERY_MS = 60_000L
+private const val COUNT_EVERY_BYTES = 512 * 1024L
 private const val DAY_MS = 86_400_000L
 
 /** Service-owned controller. All commands, player events and network updates run on the main thread. */
@@ -64,9 +67,12 @@ class RadioPlayer(
     private var stalls = 0
     private var switched: SwitchReason? = null
     private var wake: Pair<Long, Int>? = null
+    private var data = preferences.dataUse
+    private var uncounted = 0L
+    private var uncountedMobile = false
 
     private val current = MutableStateFlow(
-        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer)),
+        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data),
     )
     val state = current.asStateFlow()
     val canSkip get() = queue.size > 1
@@ -146,6 +152,16 @@ class RadioPlayer(
             is Command.RecordStations -> remember(listened.recording(command.enabled))
             Command.ClearStations -> remember(listened.clear())
             Command.ClearStatistics -> remember(listened.clearStats())
+            is Command.DataLimit -> {
+                count()
+                keep(data.copy(limitMb = command.limitMb, atLimit = command.atLimit))
+                reconcile()
+            }
+            Command.ResetData -> {
+                uncounted = 0
+                keep(data.reset())
+                reconcile()
+            }
             is Command.Buffer -> {
                 preferences.buffer = command.profile
                 buffer = command.profile
@@ -182,6 +198,30 @@ class RadioPlayer(
         val target = station
         if (target != null && unsaved > 0) remember(listened.heard(target, today(), unsaved))
         unsaved = 0
+    }
+
+    /** Bytes the player loaded since the last call; they belong to the network that is active right now. */
+    fun transferred(bytes: Long) {
+        val network = connection ?: return
+        if (bytes <= 0) return
+        if (uncounted > 0 && uncountedMobile != network.counted) count()
+        uncountedMobile = network.counted
+        uncounted += bytes
+        if (uncounted >= COUNT_EVERY_BYTES) count()
+    }
+
+    private fun count() {
+        if (uncounted <= 0) return
+        keep(data.add(today(), uncounted, uncountedMobile))
+        uncounted = 0
+        // Crossing the limit takes effect at once when the listener chose to stop there.
+        if (blocked != Block.DATA_LIMIT && data.blocks(today(), connection)) reconcile()
+    }
+
+    private fun keep(use: DataUse) {
+        if (use == data) return
+        data = use
+        preferences.dataUse = use
     }
 
     private fun today(): Long = wallClock().let { (it + TimeZone.getDefault().getOffset(it)).floorDiv(DAY_MS) }
@@ -226,8 +266,9 @@ class RadioPlayer(
         val target = station
         if (target != null) {
             val decision = profiles.select(target.streams, connection, pinned)
-            blocked = decision.blocked
-            val selected = decision.stream
+            val overLimit = decision.stream != null && data.blocks(today(), connection)
+            blocked = if (overLimit) Block.DATA_LIMIT else decision.blocked
+            val selected = decision.stream.takeUnless { overLimit }
             when {
                 selected == null -> {
                     stream = null
@@ -316,6 +357,7 @@ class RadioPlayer(
 
     private fun stop() {
         measure(audible = false)
+        count()
         wake = null
         requested = false
         station = null
@@ -357,11 +399,14 @@ class RadioPlayer(
             history = history,
             songs = songs,
             listened = listened,
+            data = data,
+            dataWarning = station != null && data.warns(today(), connection),
         ).let { it.copy(technical = it.technical.copy(stalls = stalls.takeIf { station != null }, lastSwitch = switched, buffer = buffer)) }
     }
 
     fun release() {
         measure(audible = false)
+        count()
         player.removeListener(this)
     }
 }

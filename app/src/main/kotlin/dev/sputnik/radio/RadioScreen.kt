@@ -151,11 +151,11 @@ fun RadioScreen(
             }
         }
         if (networkOpen) {
-            NetworkDialog(playback.profiles, playback.technical.buffer ?: BufferProfile.Normal, { profiles, buffer ->
+            NetworkDialog(playback.profiles, playback.technical.buffer ?: BufferProfile.Normal, data = playback.data, command = command, save = { profiles, buffer ->
                 command(Command.Network(profiles))
                 command(Command.Buffer(buffer))
                 networkOpen = false
-            }, { networkOpen = false })
+            }, dismiss = { networkOpen = false })
         }
         if (expanded && playback.station != null) {
             val station = playback.station

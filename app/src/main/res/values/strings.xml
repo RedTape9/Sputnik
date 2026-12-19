@@ -229,4 +229,15 @@
     <string name="folders">Collections</string>
     <string name="station_options">Options for %1$s</string>
     <string name="rename_short">Rename</string>
+    <string name="blocked_data">Monthly data limit reached. Playing continues on Wi-Fi.</string>
+    <string name="data_limit_passed">Monthly data limit passed</string>
+    <string name="data_use">Data use</string>
+    <string name="data_today">Today: Wi-Fi %1$s · mobile %2$s</string>
+    <string name="data_month">This month: Wi-Fi %1$s · mobile %2$s</string>
+    <string name="megabytes">%1$s MB</string>
+    <string name="gigabytes">%1$s GB</string>
+    <string name="data_limit">Monthly limit for mobile data</string>
+    <string name="data_stop">Stop playing at the limit</string>
+    <string name="data_reset">Reset counters</string>
+    <string name="data_info">Counts what this app loads for playing since the counters were last reset. Your provider may count differently. Without “stop”, the app only warns.</string>
 </resources>
