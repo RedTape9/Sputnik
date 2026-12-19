@@ -36,6 +36,7 @@ class MainActivity : AppCompatActivity() {
                     appearance = LocalAppearance(applicationContext),
                     shelves = LocalShelves(applicationContext),
                     lookup = RadioBrowser(),
+                    searches = LocalSearches(applicationContext),
                 )
             }
         }

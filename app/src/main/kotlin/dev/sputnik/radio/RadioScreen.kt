@@ -87,7 +87,8 @@ fun RadioScreen(
                             focus.clearFocus()
                             filtersOpen = true
                         }
-                        ActiveConditions(state.filters, model::setFilters)
+                        ActiveConditions(state.filters, model::setFilters, model::saveSearch)
+                        if (state.filters == Filters()) SavedSearchChips(state.searches, model::applySearch, model::removeSearch)
                         if (state.filters.query.isEmpty()) {
                             RecentSearches(state.recents, model::setQuery, model::clearRecents)
                         }

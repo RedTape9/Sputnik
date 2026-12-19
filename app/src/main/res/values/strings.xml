@@ -250,4 +250,6 @@
     <string name="shared_missing">This link does not lead to a station the directory knows.</string>
     <string name="troubled">Could not be played here last time</string>
     <string name="checked_only">Only stations that passed their last check</string>
+    <string name="save_search">Save search</string>
+    <string name="remove_search">Forget search %1$s</string>
 </resources>

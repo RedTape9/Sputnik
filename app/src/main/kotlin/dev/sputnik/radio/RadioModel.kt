@@ -28,6 +28,17 @@ private class RememberedShelves : ShelfBook {
     override fun save(shelves: Shelves) { kept = shelves }
 }
 
+interface SearchBook {
+    fun load(): SavedSearches
+    fun save(searches: SavedSearches)
+}
+
+private class RememberedSearches : SearchBook {
+    private var kept = SavedSearches()
+    override fun load() = kept
+    override fun save(searches: SavedSearches) { kept = searches }
+}
+
 interface RecentQueries {
     fun load(): List<String>
     fun save(queries: List<String>)
@@ -83,6 +94,7 @@ data class RadioState(
     val card: Station? = null,
     val sharedMissing: Boolean = false,
     val troubled: Set<String> = emptySet(),
+    val searches: SavedSearches = SavedSearches(),
 ) {
     private val source = if (favoritesOnly) shelves.arrange(saved, folder) else stations
     val facets = facets(source)
@@ -109,10 +121,11 @@ class RadioModel(
     private val appearance: Appearance = SystemAppearance,
     private val shelves: ShelfBook = RememberedShelves(),
     private val lookup: StationLookup = StationLookup { null },
+    private val searches: SearchBook = RememberedSearches(),
 ) : ViewModel() {
     private var home = cache.load().ifEmpty { seed }
     private val current = MutableStateFlow(
-        RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark, shelves = shelves.load()),
+        RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark, shelves = shelves.load(), searches = searches.load()),
     )
     val state = current.asStateFlow()
     private var request: Job? = null
@@ -161,6 +174,24 @@ class RadioModel(
 
     fun setFilters(filters: Filters) {
         current.update { it.copy(filters = filters) }
+    }
+
+    private fun keepSearches(changed: SavedSearches) {
+        if (changed == current.value.searches) return
+        searches.save(changed)
+        current.update { it.copy(searches = changed) }
+    }
+
+    /** Keeps the conditions on screen under a name. */
+    fun saveSearch(name: String) = keepSearches(current.value.searches.save(name, current.value.filters))
+
+    fun removeSearch(name: String) = keepSearches(current.value.searches.remove(name))
+
+    /** One tap brings the conditions back; a saved query is also asked from the directory again. */
+    fun applySearch(search: SavedSearch) {
+        setQuery(search.filters.query)
+        setFilters(search.filters)
+        if (search.filters.query.isNotBlank()) findOnline()
     }
 
     /** What was heard counts as taste next to the favorites. */

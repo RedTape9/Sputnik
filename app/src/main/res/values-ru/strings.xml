@@ -248,4 +248,6 @@
     <string name="shared_missing">Эта ссылка не ведёт к станции, известной каталогу.</string>
     <string name="troubled">В прошлый раз здесь не воспроизводилась</string>
     <string name="checked_only">Только станции, прошедшие последнюю проверку</string>
+    <string name="save_search">Сохранить поиск</string>
+    <string name="remove_search">Забыть поиск %1$s</string>
 </resources>
