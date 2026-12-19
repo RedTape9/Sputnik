@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -388,7 +389,8 @@ internal fun StationRow(
     onSave: () -> Unit,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
-    onRename: () -> Unit = {},
+    pinned: Boolean = false,
+    actions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -408,19 +410,26 @@ internal fun StationRow(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        if (station.isCustom && saved) {
-            IconButton(onClick = onRename) { Icon(Icons.Default.Edit, stringResource(R.string.rename_station, station.name)) }
+        if (pinned) Icon(painterResource(R.drawable.push_pin), stringResource(R.string.pinned), Modifier.size(18.dp), tint = colors.primary)
+        if (actions != null) {
+            var open by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { open = true }, modifier = Modifier.testTag("more-${station.id}")) {
+                    Icon(Icons.Default.MoreVert, stringResource(R.string.station_options, station.name))
+                }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) { actions { open = false } }
+            }
         }
         FavoriteStar(saved, stringResource(if (saved) R.string.remove else R.string.save, station.name), onSave)
     }
 }
 
 @Composable
-internal fun RenameDialog(current: String, rename: (String) -> Unit, dismiss: () -> Unit) {
+internal fun RenameDialog(current: String, rename: (String) -> Unit, title: Int = R.string.rename, dismiss: () -> Unit) {
     var name by remember { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(stringResource(R.string.rename)) },
+        title = { Text(stringResource(title)) },
         text = {
             OutlinedTextField(
                 value = name, onValueChange = { name = it }, singleLine = true,

@@ -213,4 +213,18 @@
     <string name="alarm_inexact">Точные будильники для Sputnik запрещены. Система может включить будильник с опозданием.</string>
     <string name="alarm_allow_exact">Разрешить точные будильники</string>
     <string name="alarm_limits">Радио играет на громкости мультимедиа — проверьте её перед сном. Без сети или если станция молчит, вместо неё звучит сигнал будильника телефона. При выключенном телефоне будильник не сработает, а строгий режим экономии заряда может задержать или отменить его.</string>
+    <string name="all_favorites">Все</string>
+    <string name="new_folder">Новая коллекция</string>
+    <string name="rename_folder">Переименовать коллекцию</string>
+    <string name="delete_folder">Удалить коллекцию</string>
+    <string name="move_earlier">Раньше</string>
+    <string name="move_later">Позже</string>
+    <string name="pin">Закрепить сверху</string>
+    <string name="unpin">Открепить</string>
+    <string name="pinned">Закреплено</string>
+    <string name="move_up">Выше</string>
+    <string name="move_down">Ниже</string>
+    <string name="folders">Коллекции</string>
+    <string name="station_options">Действия для %1$s</string>
+    <string name="rename_short">Переименовать</string>
 </resources>

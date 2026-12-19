@@ -17,6 +17,17 @@ interface Favorites {
     fun save(stations: List<Station>)
 }
 
+interface ShelfBook {
+    fun load(): Shelves
+    fun save(shelves: Shelves)
+}
+
+private class RememberedShelves : ShelfBook {
+    private var kept = Shelves()
+    override fun load() = kept
+    override fun save(shelves: Shelves) { kept = shelves }
+}
+
 interface RecentQueries {
     fun load(): List<String>
     fun save(queries: List<String>)
@@ -67,8 +78,10 @@ data class RadioState(
     val adding: Adding = Adding.Idle,
     val dark: Boolean? = null,
     val listened: List<Station> = emptyList(),
+    val shelves: Shelves = Shelves(),
+    val folder: Int? = null,
 ) {
-    private val source = if (favoritesOnly) saved else stations
+    private val source = if (favoritesOnly) shelves.arrange(saved, folder) else stations
     val facets = facets(source)
     val visible = sortStations(selectStations(source, filters), sort)
 
@@ -91,10 +104,11 @@ class RadioModel(
     private val cache: CatalogCache = NoCache,
     private val country: String = "",
     private val appearance: Appearance = SystemAppearance,
+    private val shelves: ShelfBook = RememberedShelves(),
 ) : ViewModel() {
     private var home = cache.load().ifEmpty { seed }
     private val current = MutableStateFlow(
-        RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark),
+        RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark, shelves = shelves.load()),
     )
     val state = current.asStateFlow()
     private var request: Job? = null
@@ -188,11 +202,33 @@ class RadioModel(
     private fun saveFavorites(stations: List<Station>) {
         favorites.save(stations)
         current.update { it.copy(saved = stations) }
+        arrange { it.prune(stations) }
+    }
+
+    private fun arrange(change: (Shelves) -> Shelves) {
+        val changed = change(current.value.shelves)
+        if (changed == current.value.shelves) return
+        shelves.save(changed)
+        current.update { state -> state.copy(shelves = changed, folder = state.folder?.takeIf { id -> changed.folders.any { it.id == id } }) }
+    }
+
+    fun showFolder(id: Int?) = current.update { it.copy(folder = id) }
+    fun createFolder(name: String) = arrange { it.create(name) }
+    fun renameFolder(id: Int, name: String) = arrange { it.rename(id, name) }
+    fun deleteFolder(id: Int) = arrange { it.delete(id) }
+    fun moveFolder(id: Int, by: Int) = arrange { it.moveFolder(id, by) }
+    fun toggleInFolder(folderId: Int, stationId: String) = arrange { it.toggle(folderId, stationId) }
+    fun pin(stationId: String) = arrange { it.pin(stationId) }
+
+    /** Pinned stations move among the pinned ones, the others among themselves. */
+    fun moveFavorite(stationId: String, by: Int) {
+        val state = current.value
+        if (stationId in state.shelves.pinned) arrange { it.movePinned(stationId, by) }
+        else saveFavorites(moveStation(state.saved, state.shelves.pinned, stationId, by))
     }
 
     fun clearFavorites() {
-        favorites.save(emptyList())
-        current.update { it.copy(saved = emptyList()) }
+        saveFavorites(emptyList())
     }
 
     private fun remember(recents: Recents) {
@@ -224,8 +260,7 @@ class RadioModel(
             // Save the complete station even when only one variant matches the filter.
             state.saved + (state.stations.firstOrNull { it.id == station.id } ?: station)
         }
-        favorites.save(updated)
-        current.value = state.copy(saved = updated)
+        saveFavorites(updated)
     }
 
     /** Checks the address off the main thread and saves the stream as a station of its own. */

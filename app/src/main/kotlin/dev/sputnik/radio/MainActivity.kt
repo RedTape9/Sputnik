@@ -34,6 +34,7 @@ class MainActivity : AppCompatActivity() {
                     cache = LocalCatalog(applicationContext),
                     country = Locale.getDefault().country,
                     appearance = LocalAppearance(applicationContext),
+                    shelves = LocalShelves(applicationContext),
                 )
             }
         }

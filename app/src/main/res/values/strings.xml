@@ -215,4 +215,18 @@
     <string name="alarm_inexact">Exact alarms are not allowed for Sputnik. The system may ring this alarm late.</string>
     <string name="alarm_allow_exact">Allow exact alarms</string>
     <string name="alarm_limits">The radio plays at the media volume, so check it before you go to sleep. Without a network or when the station stays silent, the alarm sound of the phone rings instead. The alarm cannot ring while the phone is switched off, and a strict battery saver may delay or prevent it.</string>
+    <string name="all_favorites">All</string>
+    <string name="new_folder">New collection</string>
+    <string name="rename_folder">Rename collection</string>
+    <string name="delete_folder">Delete collection</string>
+    <string name="move_earlier">Earlier</string>
+    <string name="move_later">Later</string>
+    <string name="pin">Pin to top</string>
+    <string name="unpin">Unpin</string>
+    <string name="pinned">Pinned</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="folders">Collections</string>
+    <string name="station_options">Options for %1$s</string>
+    <string name="rename_short">Rename</string>
 </resources>
