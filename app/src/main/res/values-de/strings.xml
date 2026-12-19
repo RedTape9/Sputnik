@@ -279,4 +279,5 @@
     <string name="song_options">Optionen für den Song</string>
     <string name="like">Liken</string>
     <string name="unlike">Like entfernen</string>
+    <string name="forget_recent">Aus dieser Liste entfernen</string>
 </resources>

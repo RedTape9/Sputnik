@@ -279,4 +279,5 @@
     <string name="song_options">Действия с песней</string>
     <string name="like">Лайкнуть</string>
     <string name="unlike">Убрать лайк</string>
+    <string name="forget_recent">Убрать из этого списка</string>
 </resources>

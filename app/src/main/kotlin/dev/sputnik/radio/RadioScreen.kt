@@ -122,7 +122,10 @@ fun RadioScreen(
                 val heardBlock: LazyListScope.() -> Unit = {
                     if (state.recommending && heard.isNotEmpty()) {
                         item {
-                            RecentlyHeard(heard, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp))
+                            RecentlyHeard(
+                                heard, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp),
+                                onForget = { command(Command.ForgetStation(it.id)) },
+                            )
                         }
                     }
                 }

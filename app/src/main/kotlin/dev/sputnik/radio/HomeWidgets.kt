@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
@@ -386,14 +387,21 @@ internal fun Recommendations(
 
 /** Stations heard before, the last one first, so listening continues with one tap. */
 @Composable
-internal fun RecentlyHeard(stations: List<Station>, onSelect: (Station) -> Unit, modifier: Modifier = Modifier) {
+internal fun RecentlyHeard(
+    stations: List<Station>,
+    onSelect: (Station) -> Unit,
+    modifier: Modifier = Modifier,
+    onForget: (Station) -> Unit = {},
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             stringResource(R.string.recently_heard), Modifier.padding(horizontal = 20.dp),
             style = MaterialTheme.typography.titleMedium,
         )
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(stations.take(RECENT_TILES), key = { it.id }) { station -> PickTile(station, "continue") { onSelect(station) } }
+            items(stations.take(RECENT_TILES), key = { it.id }) { station ->
+                PickTile(station, "continue", onForget = { onForget(station) }) { onSelect(station) }
+            }
         }
     }
 }
@@ -401,18 +409,31 @@ internal fun RecentlyHeard(stations: List<Station>, onSelect: (Station) -> Unit,
 private const val RECENT_TILES = 10
 
 @Composable
-private fun PickTile(station: Station, group: String, onSelect: () -> Unit) {
+private fun PickTile(station: Station, group: String, onForget: (() -> Unit)? = null, onSelect: () -> Unit) {
     val colours = tintOf(station)
     val description = stringResource(R.string.play_station, station.name)
+    val forgetLabel = stringResource(R.string.forget_recent)
+    var menu by remember { mutableStateOf(false) }
+    // Holding a recently heard station offers to take it out of that list.
+    if (onForget != null) {
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(forgetLabel) },
+                onClick = { menu = false; onForget() }, modifier = Modifier.testTag("forgetRecent"),
+            )
+        }
+    }
     Column(
         // Wide enough for a name, and growing in height with the listener's font size.
         Modifier.width(132.dp).heightIn(min = 132.dp).clip(RoundedCornerShape(24.dp)).background(colours.container)
-            .clickable(onClick = onSelect).testTag("$group-${station.id}")
+            .combinedClickable(onClick = onSelect, onLongClick = if (onForget == null) null else ({ menu = true }))
+            .testTag("$group-${station.id}")
             // The list below names the station; the tile speaks as one action so screen readers do not hear it twice.
             .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
                 onClick { onSelect(); true }
+                if (onForget != null) onLongClick(forgetLabel) { menu = true; true }
             }
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
