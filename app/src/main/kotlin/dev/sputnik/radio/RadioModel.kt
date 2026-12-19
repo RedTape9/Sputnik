@@ -80,6 +80,8 @@ data class RadioState(
     val listened: List<Station> = emptyList(),
     val shelves: Shelves = Shelves(),
     val folder: Int? = null,
+    val card: Station? = null,
+    val sharedMissing: Boolean = false,
 ) {
     private val source = if (favoritesOnly) shelves.arrange(saved, folder) else stations
     val facets = facets(source)
@@ -105,6 +107,7 @@ class RadioModel(
     private val country: String = "",
     private val appearance: Appearance = SystemAppearance,
     private val shelves: ShelfBook = RememberedShelves(),
+    private val lookup: StationLookup = StationLookup { null },
 ) : ViewModel() {
     private var home = cache.load().ifEmpty { seed }
     private val current = MutableStateFlow(
@@ -210,6 +213,21 @@ class RadioModel(
         if (changed == current.value.shelves) return
         shelves.save(changed)
         current.update { state -> state.copy(shelves = changed, folder = state.folder?.takeIf { id -> changed.folders.any { it.id == id } }) }
+    }
+
+    fun showCard(station: Station) = current.update { it.copy(card = station) }
+
+    fun closeCard() = current.update { it.copy(card = null, sharedMissing = false) }
+
+    /** Opens the card of a station from a shared text. Known stations open at once, others are asked from the directory. */
+    fun openShared(text: String) {
+        val id = sharedStationId(text) ?: return current.update { it.copy(sharedMissing = true) }
+        val known = with(current.value) { (saved + stations).find { it.id == id } }
+        if (known != null) return showCard(known)
+        viewModelScope.launch {
+            val found = withContext(dispatcher) { runCatching { lookup.byId(id) }.getOrNull() }
+            current.update { if (found != null) it.copy(card = found) else it.copy(sharedMissing = true) }
+        }
     }
 
     fun showFolder(id: Int?) = current.update { it.copy(folder = id) }

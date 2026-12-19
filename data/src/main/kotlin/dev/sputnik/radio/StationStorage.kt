@@ -28,6 +28,7 @@ private class SavedStation(
     val popularity: Int?,
     val checkedAt: Long?,
     val logo: String?,
+    val homepage: String?,
 ) {
     fun toStation(): Station? {
         val variants = streams.orEmpty().map { it?.toStream() ?: return null }
@@ -36,6 +37,7 @@ private class SavedStation(
             id, name, country.orEmpty(), language.orEmpty(), variants,
             tags.orEmpty().filterNotNull(), place.orEmpty(), popularity, checkedAt,
             logo?.takeIf(::isSecureStream).orEmpty(),
+            homepage?.takeIf(::isSecureStream).orEmpty(),
         )
     }
 }

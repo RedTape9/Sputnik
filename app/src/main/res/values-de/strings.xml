@@ -238,4 +238,12 @@
     <string name="data_stop">Am Limit die Wiedergabe stoppen</string>
     <string name="data_reset">Zähler zurücksetzen</string>
     <string name="data_info">Gezählt wird, was diese App seit dem letzten Zurücksetzen für die Wiedergabe lädt. Dein Anbieter kann anders zählen. Ohne „Stoppen“ warnt die App nur.</string>
+    <string name="details">Details</string>
+    <string name="last_check">Zuletzt geprüft</string>
+    <string name="open_website">Website öffnen</string>
+    <string name="streams">Streams</string>
+    <string name="card_save">Speichern</string>
+    <string name="card_remove">Aus Favoriten entfernen</string>
+    <string name="share">Teilen</string>
+    <string name="shared_missing">Dieser Link führt zu keinem Sender, den das Verzeichnis kennt.</string>
 </resources>

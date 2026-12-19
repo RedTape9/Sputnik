@@ -16,9 +16,15 @@ data class Station(
     val popularity: Int? = null,
     val checkedAt: Long? = null,
     val logo: String = "",
+    val homepage: String = "",
 ) {
     val languages: List<String> get() = language.split(',').map(String::trim).filter(String::isNotEmpty)
     val bestKbps: Int? get() = streams.mapNotNull { it.kbps }.maxOrNull()
+}
+
+/** Finds one station by the id its directory gave it. Null means the directory does not know it. */
+fun interface StationLookup {
+    fun byId(id: String): Station?
 }
 
 fun interface StationCatalog {

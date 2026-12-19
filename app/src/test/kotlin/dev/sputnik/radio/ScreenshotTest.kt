@@ -127,5 +127,9 @@ class ScreenshotTest {
         model.showFolder(null)
     }, act = { compose.onNodeWithTag("folder-1").performClick() })
 
+    @Test fun stationCardGerman() = shoot("station-card-light-de", "de", false, prepare = { model ->
+        model.showCard(antenne.copy(tags = listOf("pop", "hits", "bayern"), place = "Bayern", checkedAt = 1_766_000_000_000, homepage = "https://www.antenne.de/"))
+    })
+
     @Test fun settingsMenuGerman() = shoot("settings-dark-de", "de", true) { compose.onNodeWithTag("settings").performClick() }
 }

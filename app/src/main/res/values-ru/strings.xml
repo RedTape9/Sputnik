@@ -238,4 +238,12 @@
     <string name="data_stop">Останавливать воспроизведение при лимите</string>
     <string name="data_reset">Сбросить счётчики</string>
     <string name="data_info">Считается то, что приложение загрузило для воспроизведения с последнего сброса. Оператор может считать иначе. Без остановки приложение только предупреждает.</string>
+    <string name="details">Подробнее</string>
+    <string name="last_check">Последняя проверка</string>
+    <string name="open_website">Открыть сайт</string>
+    <string name="streams">Потоки</string>
+    <string name="card_save">Сохранить</string>
+    <string name="card_remove">Убрать из избранного</string>
+    <string name="share">Поделиться</string>
+    <string name="shared_missing">Эта ссылка не ведёт к станции, известной каталогу.</string>
 </resources>
