@@ -270,6 +270,7 @@ fun RadioScreen(
                 favorite = state.saved.any { it.id == station.id },
                 onFavorite = { model.toggleFavorite(station) },
                 recognizer = recognizer,
+                onDetails = { model.showCard(station) },
                 onDismiss = { expanded = false },
             )
         }

@@ -70,6 +70,7 @@ internal fun Header(
     view: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
+    var languages by remember { mutableStateOf(false) }
     fun close(action: () -> Unit): () -> Unit = { open = false; action() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_radio), null, Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)), tint = Color.Unspecified)
@@ -80,30 +81,23 @@ internal fun Header(
         Box {
             RoundButton({ Icon(Icons.Default.Settings, stringResource(R.string.settings)) }, Modifier.testTag("settings")) { open = true }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(if (dark) R.string.theme_light else R.string.theme_dark)) },
-                    leadingIcon = { Icon(painterResource(if (dark) R.drawable.light_mode else R.drawable.dark_mode), null) },
-                    onClick = close(onTheme),
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.add_station)) },
-                    leadingIcon = { Icon(Icons.Default.Add, null) },
-                    onClick = close(add), modifier = Modifier.testTag("addStation"),
-                )
+                // Grouped by what they are about, so the eye finds its section first.
+                MenuSection(R.string.settings_playback, first = true)
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.network)) },
                     leadingIcon = { Icon(painterResource(R.drawable.network), null) },
                     onClick = close(network), modifier = Modifier.testTag("network"),
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.view_options)) },
-                    leadingIcon = { Icon(painterResource(R.drawable.tune), null) },
-                    onClick = close(view), modifier = Modifier.testTag("viewOptions"),
-                )
-                DropdownMenuItem(
                     text = { Text(stringResource(R.string.alarms)) },
                     leadingIcon = { Icon(painterResource(R.drawable.alarm), null) },
                     onClick = close(alarms), modifier = Modifier.testTag("alarms"),
+                )
+                MenuSection(R.string.settings_stations)
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.add_station)) },
+                    leadingIcon = { Icon(Icons.Default.Add, null) },
+                    onClick = close(add), modifier = Modifier.testTag("addStation"),
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.history)) },
@@ -111,32 +105,67 @@ internal fun Header(
                     onClick = close(history), modifier = Modifier.testTag("history"),
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.privacy)) },
-                    leadingIcon = { Icon(painterResource(R.drawable.shield), null) },
-                    onClick = close(privacy), modifier = Modifier.testTag("privacy"),
-                )
-                DropdownMenuItem(
                     text = { Text(stringResource(R.string.transfer)) },
                     leadingIcon = { Icon(painterResource(R.drawable.transfer), null) },
                     onClick = close(transfer), modifier = Modifier.testTag("transfer"),
+                )
+                MenuSection(R.string.settings_look)
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (dark) R.string.theme_light else R.string.theme_dark)) },
+                    leadingIcon = { Icon(painterResource(if (dark) R.drawable.light_mode else R.drawable.dark_mode), null) },
+                    onClick = close(onTheme),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.view_options)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.tune), null) },
+                    onClick = close(view), modifier = Modifier.testTag("viewOptions"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.language)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.language), null) },
+                    onClick = close({ languages = true }), modifier = Modifier.testTag("language"),
+                )
+                MenuSection(R.string.settings_about)
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.privacy)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.shield), null) },
+                    onClick = close(privacy), modifier = Modifier.testTag("privacy"),
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.help)) },
                     leadingIcon = { Icon(Icons.Default.Info, null) },
                     onClick = close(help), modifier = Modifier.testTag("help"),
                 )
-                HorizontalDivider()
-                Text(
-                    stringResource(R.string.language), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val choices = listOf("" to stringResource(R.string.system), "ru" to "Русский", "en" to "English", "de" to "Deutsch")
-                choices.forEach { (tag, label) ->
-                    DropdownMenuItem(text = { Text(label) }, onClick = close { onLanguage(tag) })
-                }
             }
         }
     }
+    if (languages) {
+        val choices = listOf("" to stringResource(R.string.system), "ru" to "Русский", "en" to "English", "de" to "Deutsch")
+        AlertDialog(
+            onDismissRequest = { languages = false },
+            title = { Text(stringResource(R.string.language)) },
+            text = {
+                Column {
+                    choices.forEach { (tag, label) ->
+                        TextButton(
+                            onClick = { languages = false; onLanguage(tag) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("language-$tag"),
+                        ) { Text(label, Modifier.fillMaxWidth()) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { languages = false }) { Text(stringResource(R.string.close)) } },
+        )
+    }
+}
+
+@Composable
+private fun MenuSection(title: Int, first: Boolean = false) {
+    if (!first) HorizontalDivider()
+    Text(
+        stringResource(title), Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable

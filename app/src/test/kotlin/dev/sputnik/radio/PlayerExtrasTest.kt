@@ -55,13 +55,36 @@ class PlayerExtrasTest {
         compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
         compose.onNodeWithTag("shareSong").performScrollTo().performClick()
+        compose.onNodeWithTag("openIn-Spotify").assertDoesNotExist()
+        compose.onNodeWithTag("findInApp").assertTextEquals("Find in a music app").performClick()
         compose.onNodeWithTag("openIn-Deezer").assertDoesNotExist()
-        compose.onNodeWithText("Find in YouTube").assertExists()
+        compose.onNodeWithText("YouTube").assertExists()
         compose.onNodeWithTag("openIn-Spotify").performClick()
         val opened = shadowOf(context as Application).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, opened.action)
         assertEquals("com.spotify.music", opened.`package`)
         assertEquals("https://open.spotify.com/search/Miles%20Davis%20So%20What", opened.dataString)
+    }
+
+    @Test fun inThePlayerTheStationIsASmallLineTheSongALargeOneAndNetworkProfilesAreGone() {
+        var cardFor: Station? = null
+        val model = model()
+        compose.setContent { RadioScreen(model, playing, { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("expandPlayer").performClick()
+        fun fontSize(tag: String): Float {
+            val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            compose.onNodeWithTag(tag).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layout)
+            return layout.first().layoutInput.style.fontSize.value
+        }
+        assertTrue("station ${fontSize("playerStation")}, song ${fontSize("playerSong")}", fontSize("playerStation") < fontSize("playerSong"))
+        val song = compose.onNodeWithTag("playerSong").fetchSemanticsNode().boundsInRoot
+        val actions = compose.onNodeWithTag("saveSong").fetchSemanticsNode().boundsInRoot
+        assertTrue(song.bottom <= actions.top + 1f)
+        compose.onNodeWithText("Network profiles").assertDoesNotExist()
+        compose.onNodeWithTag("aboutStation").performScrollTo().performClick()
+        compose.runOnIdle { cardFor = model.state.value.card }
+        assertEquals(one, cardFor)
+        compose.onNodeWithTag("cardName").assertExists()
     }
 
     @Test fun ownStationIsRenamedFromTheFavorites() {

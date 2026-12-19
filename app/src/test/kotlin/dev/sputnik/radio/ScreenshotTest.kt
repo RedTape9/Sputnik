@@ -80,7 +80,7 @@ class ScreenshotTest {
     }
     private fun menu(entry: String, then: () -> Unit = {}): () -> Unit = {
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag(entry).performClick()
+        compose.onNodeWithTag(entry).performScrollTo().performClick()
         then()
     }
 

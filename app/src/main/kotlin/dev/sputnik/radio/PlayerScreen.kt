@@ -96,11 +96,11 @@ internal fun PlayerScreen(
     favorite: Boolean,
     onFavorite: () -> Unit,
     recognizer: Recognizer,
+    onDetails: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val station = playback.station ?: return
     var timer by remember { mutableStateOf(false) }
-    var network by remember { mutableStateOf(false) }
     var tracks by remember { mutableStateOf(false) }
     var diagnostics by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -134,9 +134,11 @@ internal fun PlayerScreen(
             }
             val details: @Composable ColumnScope.() -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The station stays on one modest line, so the song below it has the room.
                     Text(
-                        station.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineSmall,
-                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        station.name, Modifier.weight(1f, fill = false).testTag("playerStation"),
+                        style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Box(Modifier.testTag("playerFavorite")) {
                         FavoriteStar(favorite, stringResource(if (favorite) R.string.remove else R.string.save, station.name), onFavorite)
@@ -149,7 +151,7 @@ internal fun PlayerScreen(
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                playback.track?.let { SongRow(it, playback.songs.contains(it), command) }
+                playback.track?.let { SongRow(it, playback.songs.contains(it), command, stacked = true) }
                 // Offered only while the station names no song and the recognition app is there to ask.
                 if (playback.track == null && playback.active && !playback.buffering && recognizer.available) {
                     RecognizeButton(recognizer)
@@ -170,7 +172,7 @@ internal fun PlayerScreen(
                         playback.remainingMs?.let(::countdownLabel) ?: stringResource(R.string.sleep),
                         R.drawable.dark_mode, Modifier.weight(1f).testTag("timer"),
                     ) { timer = true }
-                    ActionTile(stringResource(R.string.network), R.drawable.network, Modifier.weight(1f)) { network = true }
+                    ActionTile(stringResource(R.string.about_station), R.drawable.info, Modifier.weight(1f).testTag("aboutStation"), onDetails)
                     ActionTile(stringResource(R.string.tracks), R.drawable.history, Modifier.weight(1f).testTag("tracks")) { tracks = true }
                 }
                 StreamChoices(playback, station, command)
@@ -219,11 +221,6 @@ internal fun PlayerScreen(
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
         if (tracks) TracksDialog(playback, command) { tracks = false }
         if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
-        if (network) NetworkDialog(playback.profiles, playback.technical.buffer ?: BufferProfile.Normal, data = playback.data, command = command, save = { profiles, buffer ->
-            command(Command.Network(profiles))
-            command(Command.Buffer(buffer))
-            network = false
-        }, dismiss = { network = false })
     }
 }
 
@@ -296,15 +293,19 @@ private fun StreamChoices(playback: Playback, station: Station, command: (Comman
     }
 }
 
+private val ShazamBlue = Color(0xFF0088FF)
+
 /** Hands over to the recognition app and says how the title finds its way back. */
 @Composable
 private fun RecognizeButton(recognizer: Recognizer) {
     var started by remember { mutableStateOf(false) }
-    OutlinedButton(
+    // Shazam's own blue makes the button recognizable; its logo is theirs and is not drawn here.
+    Button(
         onClick = { recognizer.start(); started = true },
         modifier = Modifier.heightIn(min = 48.dp).testTag("recognize"),
+        colors = ButtonDefaults.buttonColors(containerColor = ShazamBlue, contentColor = Color.White),
     ) {
-        Icon(Icons.Default.Search, null, Modifier.size(18.dp))
+        Icon(painterResource(R.drawable.music_note), null, Modifier.size(18.dp))
         Text(stringResource(R.string.recognize), Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (started) {

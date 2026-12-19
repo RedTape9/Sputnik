@@ -173,7 +173,7 @@ class ListeningHistoryPlayerTest {
         val heard = ListeningHistory().record(jazz, 1).record(rock, 2)
         compose.setContent { RadioScreen(model(), Playback(listened = heard), { _, _ -> }, {}, {}, {}, commands::add) }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("history").performClick()
+        compose.onNodeWithTag("history").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Remove Jazz One from history").performClick()
         compose.onNodeWithTag("recordHistory").performClick()
         compose.onNodeWithTag("clearHistory").performScrollTo().performClick()

@@ -273,7 +273,7 @@
     <string name="limit_conflict_all">No stream of this station fits the limit of %1$d kbit/s for this network. Raise the limit to play it.</string>
     <string name="limit_conflict_some">Some streams are above the limit of %1$d kbit/s for this network.</string>
     <string name="to_top">Back to top</string>
-    <string name="recognize">Recognize with Shazam</string>
+    <string name="recognize">Shazam</string>
     <string name="recognize_opened">Shazam was opened. Share the song from there to Sputnik to keep its title.</string>
     <string name="share_as_text">Share as text</string>
     <string name="find_in">Find in %1$s</string>
@@ -284,4 +284,10 @@
     <string name="forget_recent">Remove from this list</string>
     <string name="casting">Playing on another device</string>
     <string name="casting_to">Playing on %1$s</string>
+    <string name="about_station">About the station</string>
+    <string name="find_in_app">Find in a music app</string>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_stations">Stations</string>
+    <string name="settings_look">Look</string>
+    <string name="settings_about">About</string>
 </resources>

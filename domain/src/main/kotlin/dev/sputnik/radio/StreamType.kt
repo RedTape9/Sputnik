@@ -5,7 +5,8 @@ package dev.sputnik.radio
  * The codec the directory names decides; without one, MP3 is by far the most common guess.
  */
 fun Stream.mediaType(): String = when {
-    hls -> "application/x-mpegURL"
+    // The directory does not mark every HLS stream; the address gives the rest away.
+    hls || url.substringBefore('?').substringBefore('#').endsWith(".m3u8", ignoreCase = true) -> "application/x-mpegURL"
     codec.uppercase().startsWith("AAC") -> "audio/aac"
     codec.uppercase() in setOf("OGG", "VORBIS") -> "audio/ogg"
     codec.uppercase() == "OPUS" -> "audio/ogg"

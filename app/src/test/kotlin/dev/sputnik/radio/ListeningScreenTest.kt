@@ -87,7 +87,7 @@ class ListeningScreenTest {
         val model = model { address -> Resolution.Audio(custom.copy(url = address), "My Radio") }
         show(Playback(), model)
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("addStation").performClick()
+        compose.onNodeWithTag("addStation").performScrollTo().performClick()
         compose.onNodeWithTag("address").performTextInput(custom.url)
         compose.onNodeWithTag("addConfirm").performClick()
         compose.onNodeWithTag("address").assertDoesNotExist()
@@ -99,7 +99,7 @@ class ListeningScreenTest {
         val model = model(ResolveStream({ Probe(200, "text/html") })::resolve)
         show(Playback(), model)
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("addStation").performClick()
+        compose.onNodeWithTag("addStation").performScrollTo().performClick()
         compose.onNodeWithTag("address").performTextInput("https://radio.example")
         compose.onNodeWithTag("addConfirm").performClick()
         compose.onNodeWithText("web page", substring = true).assertIsDisplayed()

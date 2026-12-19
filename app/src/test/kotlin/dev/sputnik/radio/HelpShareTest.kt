@@ -49,7 +49,7 @@ class HelpShareTest {
     @Test fun helpAnswersCommonQuestionsInTheAppLanguage() {
         compose.setContent { RadioScreen(model(), Playback(), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("help").performClick()
+        compose.onNodeWithTag("help").performScrollTo().performClick()
         compose.onNodeWithText("A station does not play", substring = true).assertExists()
         assertTrue(compose.onAllNodesWithText("mobile data", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
@@ -58,7 +58,7 @@ class HelpShareTest {
         val heard = ListeningHistory().record(official, 1).record(jazz, 2)
         compose.setContent { RadioScreen(model(), Playback(listened = heard), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("history").performClick()
+        compose.onNodeWithTag("history").performScrollTo().performClick()
         compose.onNodeWithTag("historySearch").performTextInput("jazz")
         compose.onNodeWithContentDescription("Remove Jazz Lounge from history").assertExists()
         compose.onNodeWithContentDescription("Remove Radio One from history").assertDoesNotExist()

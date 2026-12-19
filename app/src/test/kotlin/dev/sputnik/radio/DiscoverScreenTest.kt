@@ -66,7 +66,7 @@ class DiscoverScreenTest {
         assertEquals(listOf(rock), LocalDiscovery(context).hidden)
         compose.runOnIdle { model.closeCard() }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("privacy").performClick()
+        compose.onNodeWithTag("privacy").performScrollTo().performClick()
         compose.onNodeWithTag("unhide-c").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(all, model.state.value.visible) }
         assertTrue(LocalDiscovery(context).hidden.isEmpty())
@@ -78,7 +78,7 @@ class DiscoverScreenTest {
         assertEquals(bebop, model.state.value.forYou.first())
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("privacy").performClick()
+        compose.onNodeWithTag("privacy").performScrollTo().performClick()
         compose.onNodeWithTag("personalPicks").performScrollTo().performClick()
         compose.runOnIdle {
             assertTrue(model.state.value.forYou.isEmpty())
