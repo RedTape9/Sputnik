@@ -101,7 +101,8 @@ fun RadioScreen(
                         RecentlyHeard(heard, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp))
                     }
                 }
-                if (state.recommending && state.candidates.isNotEmpty()) {
+                // Suggestions need directory data; the few built-in stations of a first offline start are simply listed.
+                if (state.recommending && (state.othersLike.isNotEmpty() || state.fresh.isNotEmpty())) {
                     item {
                         Recommendations(
                             state = state, pick = pick, seed = seed,
