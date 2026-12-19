@@ -190,4 +190,5 @@
     <string name="buffer_normal">Обычный</string>
     <string name="buffer_unstable">Нестабильная сеть</string>
     <string name="buffering_info">Большой буфер сглаживает обрывы в слабой сети, но станция включается на несколько секунд позже, сильнее отстаёт от прямого эфира и загружает до двух минут вперёд — при частой смене станций расходуется больше данных.</string>
+    <string name="top_genres">Чаще всего: %1$s</string>
 </resources>

@@ -190,4 +190,5 @@
     <string name="buffer_normal">Normal</string>
     <string name="buffer_unstable">Instabiles Netz</string>
     <string name="buffering_info">Ein größerer Puffer überbrückt Lücken in einem schwachen Netz. Dafür startet der Sender einige Sekunden später, liegt weiter hinter der Live-Sendung und lädt bis zu zwei Minuten voraus – das kostet mehr Daten, wenn du oft den Sender wechselst.</string>
+    <string name="top_genres">Am meisten: %1$s</string>
 </resources>

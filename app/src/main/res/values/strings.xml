@@ -192,4 +192,5 @@
     <string name="buffer_normal">Normal</string>
     <string name="buffer_unstable">Unstable network</string>
     <string name="buffering_info">A larger buffer bridges gaps in a weak network, but the station starts a few seconds later, runs further behind the live broadcast and loads up to two minutes ahead, which uses more data when you switch stations often.</string>
+    <string name="top_genres">Mostly: %1$s</string>
 </resources>

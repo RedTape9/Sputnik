@@ -17,6 +17,15 @@ class ListeningStatsTest {
         assertEquals(listOf(StationTime("Rock Two", 30 * minute), StationTime("Jazz One", 15 * minute)), week.stations)
     }
 
+    @Test fun favouriteGenresComeFromTheFirstTagsOfTheStationsHeard() {
+        val bebop = jazz.copy(id = "c", name = "Bebop", tags = listOf("jazz", "bebop", "live", "ignored"))
+        val stats = ListeningStats()
+            .add(jazz.copy(tags = listOf("jazz")), 100, 10 * minute).add(bebop, 100, 5 * minute)
+            .add(rock.copy(tags = listOf("rock")), 100, 12 * minute)
+        val genres = stats.summary(Period.Week, 100).genres
+        assertEquals(listOf(StationTime("jazz", 15 * minute), StationTime("rock", 12 * minute), StationTime("bebop", 5 * minute), StationTime("live", 5 * minute)), genres)
+    }
+
     @Test fun weekCoversSevenDaysAndMonthThirty() {
         val stats = ListeningStats().add(jazz, 100, minute).add(jazz, 94, minute).add(jazz, 93, minute).add(jazz, 71, minute)
         assertEquals(2 * minute, stats.summary(Period.Week, 100).total)
