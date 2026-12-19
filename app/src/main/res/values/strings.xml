@@ -282,4 +282,6 @@
     <string name="like">Like</string>
     <string name="unlike">Remove like</string>
     <string name="forget_recent">Remove from this list</string>
+    <string name="casting">Playing on another device</string>
+    <string name="casting_to">Playing on %1$s</string>
 </resources>

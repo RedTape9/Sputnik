@@ -116,6 +116,7 @@ internal fun PlayerScreen(
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant, letterSpacing = 1.5.sp, maxLines = 1,
                     )
+                    CastButton()
                     FilledTonalIconButton(onClick = { stop(); onDismiss() }) {
                         Icon(Icons.Default.Close, stringResource(R.string.stop))
                     }
@@ -140,6 +141,13 @@ internal fun PlayerScreen(
                     Box(Modifier.testTag("playerFavorite")) {
                         FavoriteStar(favorite, stringResource(if (favorite) R.string.remove else R.string.save, station.name), onFavorite)
                     }
+                }
+                playback.castDevice?.let { device ->
+                    Text(
+                        if (device.isEmpty()) stringResource(R.string.casting) else stringResource(R.string.casting_to, device),
+                        Modifier.testTag("castDevice"), color = colors.primary, style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 playback.track?.let { SongRow(it, playback.songs.contains(it), command) }
                 // Offered only while the station names no song and the recognition app is there to ask.
