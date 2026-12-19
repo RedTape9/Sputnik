@@ -65,6 +65,12 @@ class RadioPlayer(
         tune(station)
     }
 
+    /** Starts a station again as it was last heard, keeping a manual stream choice. */
+    fun resume(queue: List<Station>, station: Station) {
+        this.queue = queue.toList()
+        tune(station)
+    }
+
     private fun tune(target: Station) {
         station = target
         pinned = preferences.pin(target.id)

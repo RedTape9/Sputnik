@@ -63,6 +63,18 @@ class ListeningHistoryPlayerTest {
         radio.release()
     }
 
+    @Test fun continuingFromTheWidgetKeepsAManualStreamChoice() {
+        val two = jazz.copy(streams = listOf(stream, Stream("https://a.example/low.mp3", "MP3", 64)))
+        val radio = radio()
+        radio.connectionChanged(Connection(true))
+        radio.start(listOf(two), two, two.streams.last())
+        radio.command(Command.Stop)
+        radio.resume(listOf(two), two)
+        assertEquals(two.streams.last(), radio.state.value.stream)
+        assertTrue(radio.state.value.pinned)
+        radio.release()
+    }
+
     private fun model() = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), listOf(jazz, rock, bebop), Dispatchers.Unconfined)
 
     @Test fun lastStationIsOfferedForContinuingAndStartsWithOneTap() {

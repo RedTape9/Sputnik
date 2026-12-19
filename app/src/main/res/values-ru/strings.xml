@@ -123,7 +123,7 @@
     <string name="copy_song">Скопировать %1$s</string>
     <string name="widget_name">Плеер Sputnik</string>
     <string name="widget_description">Показывает станцию и песню с кнопками воспроизведения, паузы и переключения.</string>
-    <string name="widget_idle">Нажмите, чтобы выбрать станцию</string>
+    <string name="widget_idle">Нажмите, чтобы продолжить</string>
     <string name="settings">Настройки</string>
     <string name="history">История прослушивания</string>
     <string name="recently_heard">Недавно слушали</string>
@@ -141,4 +141,6 @@
     <string name="clear_favorites">Удалить всё избранное</string>
     <string name="clear_favorites_warning">Все сохранённые станции будут удалены. Отменить это нельзя.</string>
     <string name="delete">Удалить</string>
+    <string name="widget_favorites_name">Избранное Sputnik</string>
+    <string name="widget_favorites_description">Плеер и первые четыре избранные станции, каждая в одно нажатие.</string>
 </resources>

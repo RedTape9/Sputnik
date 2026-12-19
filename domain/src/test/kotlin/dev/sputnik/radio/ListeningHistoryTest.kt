@@ -47,4 +47,21 @@ class ListeningHistoryTest {
         assertEquals(listOf("m"), history.search("mayak").map { it.station.id })
         assertEquals(3, history.search(" ").size)
     }
+
+    @Test fun widgetTapStartsTheChosenFavoriteWithTheFavoritesAsItsQueue() {
+        val history = ListeningHistory().record(c, 1)
+        assertEquals(Resume(b, listOf(a, b)), resume("b", favorites = listOf(a, b), history = history))
+    }
+
+    @Test fun withoutAChosenStationTheLastHeardOneContinues() {
+        val history = ListeningHistory().record(a, 1).record(c, 2)
+        assertEquals(Resume(c, listOf(c, a)), resume(null, favorites = listOf(b), history = history))
+        assertEquals(Resume(b, listOf(b)), resume(null, favorites = listOf(b), history = ListeningHistory()))
+    }
+
+    @Test fun aStationThatIsNoLongerKnownStartsNothing() {
+        assertNull(resume("gone", favorites = listOf(a), history = ListeningHistory().record(b, 1)))
+        assertNull(resume(null, favorites = emptyList(), history = ListeningHistory()))
+        assertEquals(Resume(b, listOf(b)), resume("b", favorites = emptyList(), history = ListeningHistory().record(b, 1)))
+    }
 }

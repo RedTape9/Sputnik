@@ -40,6 +40,15 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/player_widget_info" />
         </receiver>
+        <receiver
+            android:name=".FavoritesWidget"
+            android:exported="true"
+            android:label="@string/widget_favorites_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/favorites_widget_info" />
+        </receiver>
         <receiver android:name=".WidgetCommands" android:exported="false" />
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

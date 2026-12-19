@@ -26,3 +26,15 @@ data class ListeningHistory(
         return entries.filter { it.station.id in found }
     }
 }
+
+/** A station to start and the list that "next" and "previous" move through. */
+data class Resume(val station: Station, val queue: List<Station>)
+
+/** Picks what a tap outside the app should play: the named station, else the last one heard, else the first favorite. */
+fun resume(id: String?, favorites: List<Station>, history: ListeningHistory): Resume? {
+    val lists = listOf(favorites, history.stations)
+    if (id != null) {
+        return lists.firstNotNullOfOrNull { list -> list.find { it.id == id }?.let { Resume(it, list) } }
+    }
+    return history.last?.let { Resume(it, history.stations) } ?: favorites.firstOrNull()?.let { Resume(it, favorites) }
+}
