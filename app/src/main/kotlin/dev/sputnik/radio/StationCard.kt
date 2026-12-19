@@ -22,7 +22,14 @@ import java.util.Date
 
 /** Everything known about one station, with the three things to do with it. Facts the directory lacks are left out. */
 @Composable
-internal fun StationCard(station: Station, saved: Boolean, play: () -> Unit, save: () -> Unit, dismiss: () -> Unit) {
+internal fun StationCard(
+    station: Station,
+    saved: Boolean,
+    play: () -> Unit,
+    save: () -> Unit,
+    troubled: Boolean = false,
+    dismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val links = LocalUriHandler.current
     AlertDialog(
@@ -35,6 +42,7 @@ internal fun StationCard(station: Station, saved: Boolean, play: () -> Unit, sav
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (troubled) Text(stringResource(R.string.troubled), Modifier.testTag("cardTroubled"), color = MaterialTheme.colorScheme.error)
                 Fact(R.string.filter_country, listOf(station.country, station.place).filter(String::isNotBlank).joinToString(", "))
                 Fact(R.string.filter_language, station.languages.joinToString(", "))
                 Fact(R.string.filter_genre, station.tags.joinToString(", "))

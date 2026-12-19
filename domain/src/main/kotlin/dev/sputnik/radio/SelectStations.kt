@@ -1,9 +1,13 @@
 package dev.sputnik.radio
 
-/** Keep only matching variants so that playback cannot silently use a different stream. */
-fun selectStations(stations: List<Station>, filters: Filters): List<Station> =
+/**
+ * Keep only matching variants so that playback cannot silently use a different stream.
+ * [troubled] are stations that failed on this device; they only drop out while "passed the last check" is asked for.
+ */
+fun selectStations(stations: List<Station>, filters: Filters, troubled: Set<String> = emptySet()): List<Station> =
     stations.mapNotNull { station ->
         if (!filters.accepts(station)) return@mapNotNull null
+        if (filters.checkedOnly && (station.checkedAt == null || station.id in troubled)) return@mapNotNull null
         val matching = station.streams.filter(filters::accepts)
         if (matching.isEmpty()) null else station.copy(streams = matching)
     }

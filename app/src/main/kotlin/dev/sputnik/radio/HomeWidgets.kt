@@ -393,6 +393,7 @@ internal fun StationRow(
     pinned: Boolean = false,
     actions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
     onDetails: (() -> Unit)? = null,
+    troubled: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -410,8 +411,8 @@ internal fun StationRow(
             Text(station.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val details = if (station.streams.size == 1) streamLabel(station.streams.single()) else variantsLabel(station)
             Text(
-                listOf(station.country, details).filter(String::isNotBlank).joinToString("  ·  "),
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                if (troubled) stringResource(R.string.troubled) else listOf(station.country, details).filter(String::isNotBlank).joinToString("  ·  "),
+                style = MaterialTheme.typography.bodySmall, color = if (troubled) colors.error else colors.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

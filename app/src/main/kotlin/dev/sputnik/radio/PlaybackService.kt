@@ -60,6 +60,7 @@ data class Playback(
     val technical: Technical = Technical(),
     val data: DataUse = DataUse(),
     val dataWarning: Boolean = false,
+    val troubled: Set<String> = emptySet(),
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)

@@ -68,11 +68,12 @@ class RadioPlayer(
     private var switched: SwitchReason? = null
     private var wake: Pair<Long, Int>? = null
     private var data = preferences.dataUse
+    private var troubled = preferences.troubled
     private var uncounted = 0L
     private var uncountedMobile = false
 
     private val current = MutableStateFlow(
-        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data),
+        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data, troubled = troubled),
     )
     val state = current.asStateFlow()
     val canSkip get() = queue.size > 1
@@ -218,6 +219,13 @@ class RadioPlayer(
         if (blocked != Block.DATA_LIMIT && data.blocks(today(), connection)) reconcile()
     }
 
+    private fun mark(id: String, failed: Boolean) {
+        val marks = if (failed) troubled + id else troubled - id
+        if (marks == troubled) return
+        troubled = marks
+        preferences.troubled = marks
+    }
+
     private fun keep(use: DataUse) {
         if (use == data) return
         data = use
@@ -247,6 +255,7 @@ class RadioPlayer(
             switched = SwitchReason.Failure
             replace(target, recovery.stream)
         }
+        if (recovery is Recovery.GaveUp) mark(target.id, failed = true)
         publish()
     }
 
@@ -327,6 +336,7 @@ class RadioPlayer(
         if (isPlaying) {
             started = true
             reconnect.playing()
+            station?.let { mark(it.id, failed = false) }
             adaptation.playingSince(now())
         }
     }
@@ -400,6 +410,7 @@ class RadioPlayer(
             songs = songs,
             listened = listened,
             data = data,
+            troubled = troubled,
             dataWarning = station != null && data.warns(today(), connection),
         ).let { it.copy(technical = it.technical.copy(stalls = stalls.takeIf { station != null }, lastSwitch = switched, buffer = buffer)) }
     }

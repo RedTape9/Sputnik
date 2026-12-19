@@ -39,6 +39,14 @@ fun FilterDialog(initial: Filters, facets: Facets, onApply: (Filters) -> Unit, o
                     Checkbox(draft.includeUnknown, onCheckedChange = null)
                     Text(stringResource(R.string.unknown), Modifier.padding(start = 12.dp))
                 }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("checkedOnly")
+                        .toggleable(draft.checkedOnly) { draft = draft.copy(checkedOnly = it) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(draft.checkedOnly, onCheckedChange = null)
+                    Text(stringResource(R.string.checked_only), Modifier.padding(start = 12.dp))
+                }
                 val codecs = (knownCodecs + facets.codecs).distinct()
                 Choices(R.string.codec, "codec", codecs, draft.codecs) { draft = draft.copy(codecs = it) }
                 Options(R.string.delivery, "hls", listOf(false, true), draft.hls, label = { deliveryLabel(it) }) {

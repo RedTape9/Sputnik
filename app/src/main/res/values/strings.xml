@@ -248,4 +248,6 @@
     <string name="card_remove">Remove from favorites</string>
     <string name="share">Share</string>
     <string name="shared_missing">This link does not lead to a station the directory knows.</string>
+    <string name="troubled">Could not be played here last time</string>
+    <string name="checked_only">Only stations that passed their last check</string>
 </resources>

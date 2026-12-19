@@ -48,6 +48,7 @@ fun RadioScreen(
     var alarmsOpen by remember { mutableStateOf(false) }
     val heard = playback.listened.stations
     LaunchedEffect(heard) { model.setListened(heard) }
+    LaunchedEffect(playback.troubled) { model.setTroubled(playback.troubled) }
     val focus = LocalFocusManager.current
     val dark = state.dark ?: isSystemInDarkTheme()
     val select: (Station) -> Unit = { station ->
@@ -142,6 +143,7 @@ fun RadioScreen(
                         onSave = { model.toggleFavorite(station) },
                         onSelect = { select(station) },
                         onDetails = { model.showCard(station) },
+                        troubled = station.id in state.troubled,
                         pinned = state.favoritesOnly && station.id in state.shelves.pinned,
                         actions = if (!state.favoritesOnly) null else { close ->
                             FavoriteActions(station, state.shelves, model, rename = { renaming = station }, close = close)
@@ -203,7 +205,7 @@ fun RadioScreen(
         RingingDialog(alarms)
         state.card?.let { station ->
             StationCard(
-                station, saved = state.saved.any { it.id == station.id },
+                station, saved = state.saved.any { it.id == station.id }, troubled = station.id in state.troubled,
                 play = { model.closeCard(); select(station) }, save = { model.toggleFavorite(station) }, dismiss = model::closeCard,
             )
         }
