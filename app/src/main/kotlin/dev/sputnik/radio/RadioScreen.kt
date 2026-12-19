@@ -1,6 +1,11 @@
 package dev.sputnik.radio
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -87,8 +92,17 @@ fun RadioScreen(
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                if (playback.stationId != null) {
-                    MiniPlayer(playback, onToggle, onStop) { expanded = true }
+                // The bar grows into place when listening starts and folds away when it stops, so the list
+                // underneath is never jolted. What it showed last stays readable while it leaves.
+                val calm = state.view.calm
+                val last = remember { mutableStateOf(playback) }
+                if (playback.stationId != null) last.value = playback
+                AnimatedVisibility(
+                    visible = playback.stationId != null,
+                    enter = if (calm) EnterTransition.None else expandVertically(tween(CHANGE_MS, easing = Arrive)) + fadeIn(tween(CHANGE_MS)),
+                    exit = if (calm) ExitTransition.None else shrinkVertically(tween(CLOSE_MS)) + fadeOut(tween(CLOSE_MS)),
+                ) {
+                    MiniPlayer(last.value, onToggle, onStop) { expanded = true }
                 }
             },
         ) { padding ->
@@ -207,7 +221,9 @@ fun RadioScreen(
                                 FavoriteActions(station, state.shelves, model, rename = { renaming = station }, close = close)
                             },
                             compact = state.view.compact, streamDetails = state.view.streamDetails,
-                            modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 12.dp),
+                            // Sorting, filtering and saving move the rows that stay instead of swapping the whole list.
+                            modifier = (if (LocalCalm.current) Modifier else Modifier.animateItem())
+                                .widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 12.dp),
                         )
                     }
                 }

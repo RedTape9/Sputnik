@@ -16,6 +16,9 @@ private val Failure.explanation get() = when (this) {
     Failure.UNKNOWN -> R.string.error
 }
 
+/** Sound is really coming out: playing, not still connecting, and nothing went wrong. */
+internal val Playback.onAir get() = active && !buffering && !failed
+
 internal val Playback.failed get() = blocked != null || failure != null || error
 
 internal val Playback.status: Status

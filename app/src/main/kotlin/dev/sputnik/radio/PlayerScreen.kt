@@ -3,6 +3,14 @@ package dev.sputnik.radio
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.unit.Dp
 import android.content.Intent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -53,18 +61,23 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
         shadowElevation = 6.dp,
     ) {
         Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            playback.station?.let { StationAvatar(it, 48.dp, CircleShape) }
+            playback.station?.let {
+                Box(Modifier.onAir(playback.onAir, colors.primary, reach = 1.18f, rings = 2)) { StationAvatar(it, 48.dp, CircleShape) }
+            }
             Column(
                 Modifier.weight(1f).heightIn(min = 52.dp).padding(start = 12.dp, end = 10.dp).testTag("expandPlayer")
                     .clickable(onClickLabel = stringResource(R.string.open_player), onClick = expand),
                 verticalArrangement = Arrangement.Center,
             ) {
                 // A title longer than the bar scrolls through instead of being cut off.
-                Text(
-                    playback.track?.label ?: playback.title,
-                    if (LocalCalm.current) Modifier else Modifier.basicMarquee(),
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                val calm = LocalCalm.current
+                AnimatedContent(playback.track?.label ?: playback.title, transitionSpec = { lineChange(calm) }, label = "mini title") { line ->
+                    Text(
+                        line,
+                        if (calm) Modifier else Modifier.basicMarquee(),
+                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
                 Text(
                     statusText(playback) + timer,
@@ -82,8 +95,11 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
 @Composable
 private fun PlayButton(playback: Playback, toggle: () -> Unit, modifier: Modifier = Modifier, shape: Shape = CircleShape) {
     FilledIconButton(onClick = toggle, modifier = modifier, enabled = playback.blocked == null, shape = shape) {
-        if (playback.active) Icon(painterResource(R.drawable.pause), stringResource(R.string.pause))
-        else Icon(Icons.Default.PlayArrow, stringResource(R.string.play))
+        val calm = LocalCalm.current
+        AnimatedContent(playback.active, transitionSpec = { signSwap(calm) }, label = "play or pause") { active ->
+            if (active) Icon(painterResource(R.drawable.pause), stringResource(R.string.pause))
+            else Icon(Icons.Default.PlayArrow, stringResource(R.string.play))
+        }
     }
 }
 
@@ -103,12 +119,22 @@ internal fun PlayerScreen(
     var timer by remember { mutableStateOf(false) }
     var tracks by remember { mutableStateOf(false) }
     var diagnostics by remember { mutableStateOf(false) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // The player rises from where the small bar sits and sinks back there; leaving is quicker than arriving.
+    val calm = LocalCalm.current
+    val shown = remember { MutableTransitionState(calm).apply { targetState = true } }
+    val close = { if (calm) onDismiss() else shown.targetState = false }
+    LaunchedEffect(shown.currentState, shown.targetState) { if (!shown.currentState && !shown.targetState) onDismiss() }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        AnimatedVisibility(
+            visibleState = shown,
+            enter = slideInVertically(tween(OPEN_MS, easing = Arrive)) { it / 5 } + fadeIn(tween(OPEN_MS / 2)),
+            exit = slideOutVertically(tween(CLOSE_MS)) { it / 5 } + fadeOut(tween(CLOSE_MS)),
+        ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val colors = MaterialTheme.colorScheme
             val header: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalIconButton(onClick = onDismiss) {
+                    FilledTonalIconButton(onClick = close) {
                         Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse))
                     }
                     Text(
@@ -124,7 +150,8 @@ internal fun PlayerScreen(
             }
             val disc: @Composable (Dp) -> Unit = { size ->
                 Box(
-                    Modifier.size(size).border(1.dp, colors.outlineVariant, CircleShape).background(colors.surface, CircleShape),
+                    Modifier.size(size).onAir(playback.onAir, colors.primary)
+                        .border(1.dp, colors.outlineVariant, CircleShape).background(colors.surface, CircleShape),
                     Alignment.Center,
                 ) {
                     Box(Modifier.size(size * 0.76f).background(colors.surfaceVariant, CircleShape), Alignment.Center) {
@@ -154,7 +181,11 @@ internal fun PlayerScreen(
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                playback.track?.let { SongRow(it, playback.songs.contains(it), command, stacked = true) }
+                playback.track?.let { current ->
+                    AnimatedContent(current, transitionSpec = { lineChange(calm) }, contentKey = { it.label }, label = "song") { song ->
+                        SongRow(song, playback.songs.contains(song), command, stacked = true)
+                    }
+                }
                 // Offered only while the station names no song and the recognition app is there to ask.
                 if (playback.track == null && playback.active && !playback.buffering && recognizer.available) {
                     RecognizeButton(recognizer)
@@ -220,6 +251,7 @@ internal fun PlayerScreen(
                     }
                 }
             }
+        }
         }
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
         if (tracks) TracksDialog(playback, command) { tracks = false }
