@@ -258,4 +258,12 @@
     <string name="unhide_station">Wieder anzeigen</string>
     <string name="hidden_stations">Ausgeblendete Sender</string>
     <string name="personal_picks">Vorschläge aus meinen Favoriten und meinem Hören</string>
+    <string name="view_options">Ansicht</string>
+    <string name="view_grid">Kacheln statt Liste</string>
+    <string name="view_compact">Kompakte Zeilen</string>
+    <string name="view_details">Codec, Bitrate und Datenverbrauch zeigen</string>
+    <string name="view_picks_first">Empfehlungen über „Zuletzt gehört“</string>
+    <string name="view_black">Reines Schwarz im dunklen Thema</string>
+    <string name="view_calm">Weniger Bewegung</string>
+    <string name="view_info">Kacheln gelten für das Senderverzeichnis; Favoriten bleiben eine Liste. „Weniger Bewegung“ hält Lauftexte und das Funkeln des Sterns an.</string>
 </resources>

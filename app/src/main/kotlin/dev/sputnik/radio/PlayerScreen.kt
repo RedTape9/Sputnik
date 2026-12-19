@@ -62,7 +62,8 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
                 // A title longer than the bar scrolls through instead of being cut off.
                 Text(
                     playback.track?.label ?: playback.title,
-                    Modifier.basicMarquee(), fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    if (LocalCalm.current) Modifier else Modifier.basicMarquee(),
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
                 Text(

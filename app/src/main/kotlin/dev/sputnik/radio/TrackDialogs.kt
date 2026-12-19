@@ -55,7 +55,7 @@ internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            track.label, Modifier.weight(1f, fill = false).basicMarquee(),
+            track.label, Modifier.weight(1f, fill = false).then(if (LocalCalm.current) Modifier else Modifier.basicMarquee()),
             style = MaterialTheme.typography.titleMedium, maxLines = 1,
         )
         IconButton(onClick = { command(Command.SaveSong(track)) }, modifier = Modifier.testTag("saveSong")) {

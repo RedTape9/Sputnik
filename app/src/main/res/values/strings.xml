@@ -260,4 +260,12 @@
     <string name="unhide_station">Show again</string>
     <string name="hidden_stations">Hidden stations</string>
     <string name="personal_picks">Suggestions based on my favorites and listening</string>
+    <string name="view_options">Appearance</string>
+    <string name="view_grid">Tiles instead of a list</string>
+    <string name="view_compact">Compact rows</string>
+    <string name="view_details">Show codec, bitrate and data use</string>
+    <string name="view_picks_first">Suggestions above “Recently heard”</string>
+    <string name="view_black">Pure black in the dark theme</string>
+    <string name="view_calm">Less motion</string>
+    <string name="view_info">Tiles apply to the station directory; favorites stay a list. “Less motion” stops running titles and the sparkle of the star.</string>
 </resources>

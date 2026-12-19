@@ -9,4 +9,22 @@ class LocalAppearance(context: Context) : Appearance {
     override var dark: Boolean?
         get() = if (preferences.contains("dark")) preferences.getBoolean("dark", false) else null
         set(value) = preferences.edit { if (value == null) remove("dark") else putBoolean("dark", value) }
+
+    override var view: ViewOptions
+        get() = ViewOptions(
+            grid = preferences.getBoolean("grid", false),
+            compact = preferences.getBoolean("compact", false),
+            streamDetails = preferences.getBoolean("stream-details", true),
+            picksFirst = preferences.getBoolean("picks-first", false),
+            black = preferences.getBoolean("black", false),
+            calm = preferences.getBoolean("calm", false),
+        )
+        set(value) = preferences.edit {
+            putBoolean("grid", value.grid)
+            putBoolean("compact", value.compact)
+            putBoolean("stream-details", value.streamDetails)
+            putBoolean("picks-first", value.picksFirst)
+            putBoolean("black", value.black)
+            putBoolean("calm", value.calm)
+        }
 }

@@ -258,4 +258,12 @@
     <string name="unhide_station">Показывать снова</string>
     <string name="hidden_stations">Скрытые станции</string>
     <string name="personal_picks">Подсказки по моему избранному и прослушиванию</string>
+    <string name="view_options">Вид</string>
+    <string name="view_grid">Плитки вместо списка</string>
+    <string name="view_compact">Компактные строки</string>
+    <string name="view_details">Показывать кодек, битрейт и расход данных</string>
+    <string name="view_picks_first">Рекомендации над «Недавно слушали»</string>
+    <string name="view_black">Чистый чёрный в тёмной теме</string>
+    <string name="view_calm">Меньше движения</string>
+    <string name="view_info">Плитки действуют в каталоге станций; избранное остаётся списком. «Меньше движения» останавливает бегущие названия и мерцание звезды.</string>
 </resources>

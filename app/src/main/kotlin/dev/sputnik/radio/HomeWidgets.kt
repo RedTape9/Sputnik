@@ -65,6 +65,7 @@ internal fun Header(
     help: () -> Unit,
     transfer: () -> Unit,
     alarms: () -> Unit = {},
+    view: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
     fun close(action: () -> Unit): () -> Unit = { open = false; action() }
@@ -91,6 +92,11 @@ internal fun Header(
                     text = { Text(stringResource(R.string.network)) },
                     leadingIcon = { Icon(painterResource(R.drawable.network), null) },
                     onClick = close(network), modifier = Modifier.testTag("network"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.view_options)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.tune), null) },
+                    onClick = close(view), modifier = Modifier.testTag("viewOptions"),
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.alarms)) },
@@ -443,6 +449,8 @@ internal fun StationRow(
     actions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
     onDetails: (() -> Unit)? = null,
     troubled: Boolean = false,
+    compact: Boolean = false,
+    streamDetails: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -452,13 +460,18 @@ internal fun StationRow(
                 onClickLabel = stringResource(R.string.play), onClick = onSelect,
                 onLongClickLabel = stringResource(R.string.details), onLongClick = onDetails,
             )
-            .heightIn(min = 68.dp).padding(start = 8.dp),
+            .heightIn(min = if (compact) 52.dp else 68.dp).padding(start = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StationAvatar(station, 48.dp, RoundedCornerShape(16.dp))
+        if (compact) StationAvatar(station, 36.dp, RoundedCornerShape(12.dp), MaterialTheme.typography.labelLarge)
+        else StationAvatar(station, 48.dp, RoundedCornerShape(16.dp))
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Text(station.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val details = if (station.streams.size == 1) streamLabel(station.streams.single()) else variantsLabel(station)
+            val details = when {
+                !streamDetails -> ""
+                station.streams.size == 1 -> streamLabel(station.streams.single())
+                else -> variantsLabel(station)
+            }
             Text(
                 if (troubled) stringResource(R.string.troubled) else listOf(station.country, details).filter(String::isNotBlank).joinToString("  ·  "),
                 style = MaterialTheme.typography.bodySmall, color = if (troubled) colors.error else colors.onSurfaceVariant,

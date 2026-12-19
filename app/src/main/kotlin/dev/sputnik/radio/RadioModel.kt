@@ -69,10 +69,14 @@ private object NoCache : CatalogCache {
 /** The listener's choice of light or dark; null follows the system. */
 interface Appearance {
     var dark: Boolean?
+    var view: ViewOptions
+        get() = ViewOptions()
+        set(_) = Unit
 }
 
 private object SystemAppearance : Appearance {
     override var dark: Boolean? = null
+    override var view: ViewOptions = ViewOptions()
 }
 
 private object ForgottenQueries : RecentQueries {
@@ -108,6 +112,7 @@ data class RadioState(
     val searches: SavedSearches = SavedSearches(),
     val hidden: List<Station> = emptyList(),
     val personal: Boolean = true,
+    val view: ViewOptions = ViewOptions(),
 ) {
     private val shown = withoutHidden(stations, hidden)
     private val source = if (favoritesOnly) shelves.arrange(saved, folder) else shown
@@ -147,7 +152,7 @@ class RadioModel(
     private var home = cache.load().ifEmpty { seed }
     private val current = MutableStateFlow(
         RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark, shelves = shelves.load(), searches = searches.load(),
-            hidden = discovery.hidden, personal = discovery.personal,
+            hidden = discovery.hidden, personal = discovery.personal, view = appearance.view,
         ),
     )
     val state = current.asStateFlow()
@@ -245,6 +250,11 @@ class RadioModel(
     fun setDark(dark: Boolean) {
         appearance.dark = dark
         current.update { it.copy(dark = dark) }
+    }
+
+    fun setView(view: ViewOptions) {
+        appearance.view = view
+        current.update { it.copy(view = view) }
     }
 
     fun setSort(sort: Sort) {
