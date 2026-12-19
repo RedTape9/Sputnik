@@ -250,4 +250,12 @@
     <string name="checked_only">Только станции, прошедшие последнюю проверку</string>
     <string name="save_search">Сохранить поиск</string>
     <string name="remove_search">Забыть поиск %1$s</string>
+    <string name="pick_new">Новые и обновлённые</string>
+    <string name="pick_random">Удиви меня</string>
+    <string name="shuffle">Перемешать</string>
+    <string name="no_picks">Под текущие фильтры ничего не подходит.</string>
+    <string name="hide_station">Скрыть эту станцию</string>
+    <string name="unhide_station">Показывать снова</string>
+    <string name="hidden_stations">Скрытые станции</string>
+    <string name="personal_picks">Подсказки по моему избранному и прослушиванию</string>
 </resources>

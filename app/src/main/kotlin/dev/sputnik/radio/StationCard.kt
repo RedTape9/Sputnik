@@ -28,6 +28,8 @@ internal fun StationCard(
     play: () -> Unit,
     save: () -> Unit,
     troubled: Boolean = false,
+    hidden: Boolean = false,
+    hide: (Boolean) -> Unit = {},
     dismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -58,6 +60,9 @@ internal fun StationCard(
                 }
                 Text(stringResource(R.string.streams), fontWeight = FontWeight.Bold)
                 station.streams.forEach { Text(streamLabel(it), Modifier.testTag("cardStream"), style = MaterialTheme.typography.bodyMedium) }
+                TextButton(onClick = { hide(!hidden) }, modifier = Modifier.testTag("cardHide")) {
+                    Text(stringResource(if (hidden) R.string.unhide_station else R.string.hide_station))
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = save, modifier = Modifier.testTag("cardSave")) {
                         Text(stringResource(if (saved) R.string.card_remove else R.string.card_save))

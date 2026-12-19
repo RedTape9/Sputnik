@@ -252,4 +252,12 @@
     <string name="checked_only">Only stations that passed their last check</string>
     <string name="save_search">Save search</string>
     <string name="remove_search">Forget search %1$s</string>
+    <string name="pick_new">New or updated</string>
+    <string name="pick_random">Surprise me</string>
+    <string name="shuffle">Shuffle again</string>
+    <string name="no_picks">Nothing fits the current filters.</string>
+    <string name="hide_station">Hide this station</string>
+    <string name="unhide_station">Show again</string>
+    <string name="hidden_stations">Hidden stations</string>
+    <string name="personal_picks">Suggestions based on my favorites and listening</string>
 </resources>
