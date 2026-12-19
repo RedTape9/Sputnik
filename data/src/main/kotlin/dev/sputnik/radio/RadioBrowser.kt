@@ -10,9 +10,10 @@ import java.net.URLEncoder
 import java.net.URL
 import java.time.Instant
 
+private val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 private const val MOST_LISTENED = "hidebroken=true&is_https=true&order=clickcount&reverse=true"
 
-class RadioBrowser(private val load: (String) -> String = ::fetch) : StationDirectory {
+class RadioBrowser(private val load: (String) -> String = ::fetch) : StationDirectory, StationLookup {
     private val hosts = listOf("de1", "de2", "fi1").shuffled()
 
     override fun search(query: String): List<Station> =
@@ -24,12 +25,18 @@ class RadioBrowser(private val load: (String) -> String = ::fetch) : StationDire
         return stations("$place$MOST_LISTENED&limit=300")
     }
 
+    /** Only well-formed ids reach the address, so a shared text cannot steer the request anywhere else. */
+    override fun byId(id: String): Station? =
+        if (uuid.matches(id)) rows("byuuid/$id").firstOrNull() else null
+
+    private fun stations(params: String): List<Station> = rows("search?$params")
+
     /** Asks the mirrors in turn; only when all of them fail is the directory reported as unavailable. */
-    private fun stations(params: String): List<Station> {
+    private fun rows(path: String): List<Station> {
         var failure: IOException? = null
         for (host in hosts) {
             try {
-                val json = load("https://$host.api.radio-browser.info/json/stations/search?$params")
+                val json = load("https://$host.api.radio-browser.info/json/stations/$path")
                 val rows = JsonParser.parseString(json)
                 if (!rows.isJsonArray) throw IOException("Invalid station list")
                 return rows.asJsonArray.mapNotNull { row ->
@@ -63,6 +70,7 @@ private fun JsonObject.toStation(): Station? {
         popularity = text("clickcount").toIntOrNull()?.takeIf { it > 0 },
         checkedAt = runCatching { Instant.parse(text("lastcheckoktime_iso8601")).toEpochMilli() }.getOrNull(),
         logo = text("favicon").takeIf(::isSecureStream).orEmpty(),
+        homepage = text("homepage").takeIf(::isSecureStream).orEmpty(),
     )
 }
 

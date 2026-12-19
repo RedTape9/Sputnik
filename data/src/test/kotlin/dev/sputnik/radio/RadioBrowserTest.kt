@@ -2,6 +2,7 @@ package dev.sputnik.radio
 
 import java.io.IOException
 import org.junit.Assert.*
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RadioBrowserTest {
@@ -39,6 +40,25 @@ class RadioBrowserTest {
         assertEquals(2, requests.size)
         assertNotEquals(java.net.URI(requests.first()).host, java.net.URI(requests.last()).host)
         assertTrue(requests.last().contains("name=Rock+%26+Jazz"))
+    }
+
+    @Test fun aSharedStationIsLookedUpByItsIdAndOnlyWellFormedIdsAreAsked() {
+        val id = "9617a958-0601-11e8-ae97-52543be04c81"
+        val asked = mutableListOf<String>()
+        val row = """[{"stationuuid":"$id","name":"Jazz One","url_resolved":"https://a.example/live","homepage":"https://a.example/","codec":"MP3","bitrate":128}]"""
+        val browser = RadioBrowser { url -> asked += url; row }
+        val found = browser.byId(id)!!
+        assertEquals("Jazz One", found.name)
+        assertEquals("https://a.example/", found.homepage)
+        assertTrue(asked.single().endsWith("/json/stations/byuuid/$id"))
+        assertNull(browser.byId("../search?name=x"))
+        assertEquals(1, asked.size)
+        assertNull(RadioBrowser { "[]" }.byId(id))
+    }
+
+    @Test fun anInsecureHomepageIsNotKept() {
+        val row = """[{"stationuuid":"9617a958-0601-11e8-ae97-52543be04c81","name":"A","url":"https://a.example/live","homepage":"http://a.example/"}]"""
+        assertEquals("", RadioBrowser { row }.search("a").single().homepage)
     }
 
     @Test fun outageIsDifferentFromEmptySearch() {

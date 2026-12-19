@@ -60,6 +60,10 @@ internal fun FolderBar(shelves: Shelves, chosen: Int?, model: RadioModel) {
 /** What can be done with one favorite: keep it on top, move it, sort it into collections, rename an own station. */
 @Composable
 internal fun FavoriteActions(station: Station, shelves: Shelves, model: RadioModel, rename: () -> Unit, close: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.details)) },
+        onClick = { model.showCard(station); close() }, modifier = Modifier.testTag("details"),
+    )
     var folders by remember { mutableStateOf(false) }
     val pinned = station.id in shelves.pinned
     fun then(action: () -> Unit): () -> Unit = { action(); close() }

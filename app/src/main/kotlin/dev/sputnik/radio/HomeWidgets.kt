@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -391,12 +392,16 @@ internal fun StationRow(
     modifier: Modifier = Modifier,
     pinned: Boolean = false,
     actions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
+    onDetails: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier.clip(RoundedCornerShape(20.dp))
             .background(if (current) colors.secondaryContainer else Color.Transparent)
-            .clickable(onClickLabel = stringResource(R.string.play), onClick = onSelect)
+            .combinedClickable(
+                onClickLabel = stringResource(R.string.play), onClick = onSelect,
+                onLongClickLabel = stringResource(R.string.details), onLongClick = onDetails,
+            )
             .heightIn(min = 68.dp).padding(start = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

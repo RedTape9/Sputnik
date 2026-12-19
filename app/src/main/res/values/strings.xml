@@ -240,4 +240,12 @@
     <string name="data_stop">Stop playing at the limit</string>
     <string name="data_reset">Reset counters</string>
     <string name="data_info">Counts what this app loads for playing since the counters were last reset. Your provider may count differently. Without “stop”, the app only warns.</string>
+    <string name="details">Details</string>
+    <string name="last_check">Last checked</string>
+    <string name="open_website">Open website</string>
+    <string name="streams">Streams</string>
+    <string name="card_save">Save</string>
+    <string name="card_remove">Remove from favorites</string>
+    <string name="share">Share</string>
+    <string name="shared_missing">This link does not lead to a station the directory knows.</string>
 </resources>

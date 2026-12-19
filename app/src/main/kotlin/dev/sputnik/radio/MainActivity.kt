@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
                     country = Locale.getDefault().country,
                     appearance = LocalAppearance(applicationContext),
                     shelves = LocalShelves(applicationContext),
+                    lookup = RadioBrowser(),
                 )
             }
         }
@@ -67,15 +68,28 @@ class MainActivity : AppCompatActivity() {
         radio?.let(start) ?: run { pending = start }
     }
 
+    /** A station link shared to the app, or opened with it, shows that station's card. */
+    private fun linkReceived(intent: Intent?) {
+        val text = when (intent?.action) {
+            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+            Intent.ACTION_VIEW -> intent.dataString
+            else -> null
+        } ?: return
+        intent?.action = null
+        model.openShared(text)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         playRequested(intent)
+        linkReceived(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) playRequested(intent)
+        if (savedInstanceState == null) linkReceived(intent)
         // A ringing alarm may show its buttons above the lock screen.
         if (intent?.action == SHOW_ALARM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)

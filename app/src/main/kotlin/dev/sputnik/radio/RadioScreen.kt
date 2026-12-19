@@ -141,6 +141,7 @@ fun RadioScreen(
                         current = station.id == playback.stationId,
                         onSave = { model.toggleFavorite(station) },
                         onSelect = { select(station) },
+                        onDetails = { model.showCard(station) },
                         pinned = state.favoritesOnly && station.id in state.shelves.pinned,
                         actions = if (!state.favoritesOnly) null else { close ->
                             FavoriteActions(station, state.shelves, model, rename = { renaming = station }, close = close)
@@ -169,6 +170,19 @@ fun RadioScreen(
         if (helpOpen) HelpDialog { helpOpen = false }
         if (alarmsOpen) AlarmDialog(alarms, (state.saved + heard).distinctBy { it.id }) { alarmsOpen = false }
         RingingDialog(alarms)
+        state.card?.let { station ->
+            StationCard(
+                station, saved = state.saved.any { it.id == station.id },
+                play = { model.closeCard(); select(station) }, save = { model.toggleFavorite(station) }, dismiss = model::closeCard,
+            )
+        }
+        if (state.sharedMissing) {
+            AlertDialog(
+                onDismissRequest = model::closeCard,
+                text = { Text(stringResource(R.string.shared_missing)) },
+                confirmButton = { TextButton(onClick = model::closeCard) { Text(stringResource(R.string.close)) } },
+            )
+        }
         renaming?.let { station ->
             RenameDialog(station.name, { model.rename(station.id, it); renaming = null }) { renaming = null }
         }
