@@ -47,6 +47,52 @@ class ListeningHistoryPlayerTest {
         assertEquals(rock, radio().state.value.listened.last)
     }
 
+    @Test fun timeIsCountedPerStationOnlyWhileSoundIsPlaying() {
+        val radio = radio()
+        radio.connectionChanged(Connection(true))
+        radio.start(listOf(jazz, rock), jazz, null)
+        radio.onIsPlayingChanged(true)
+        now = 90_000
+        radio.tick()
+        radio.onIsPlayingChanged(false)
+        now = 500_000
+        radio.command(Command.Skip(1))
+        radio.onIsPlayingChanged(true)
+        now = 530_000
+        radio.command(Command.Stop)
+        val week = LocalListening(context).history.stats.summary(Period.Week, today = 0)
+        assertEquals(listOf(StationTime("Jazz One", 90_000), StationTime("Rock Two", 30_000)), week.stations)
+        radio.command(Command.ClearStatistics)
+        assertEquals(ListeningStats(), LocalListening(context).history.stats)
+        assertEquals(listOf(rock, jazz), LocalListening(context).history.stations)
+        radio.release()
+    }
+
+    @Test fun noTimeIsCountedWhileRecordingIsOff() {
+        val radio = radio()
+        radio.connectionChanged(Connection(true))
+        radio.command(Command.RecordStations(false))
+        radio.start(listOf(jazz), jazz, null)
+        radio.onIsPlayingChanged(true)
+        now = 120_000
+        radio.command(Command.Stop)
+        assertEquals(ListeningStats(), LocalListening(context).history.stats)
+        radio.release()
+    }
+
+    @Test fun listeningTimeIsShownForWeekAndMonthAndCanBeCleared() {
+        val history = ListeningHistory().heard(jazz, 100, 95 * 60_000L).heard(rock, 100, 20 * 60_000L).heard(rock, 80, 60_000L)
+        val commands = mutableListOf<Command>()
+        compose.setContent { HistoryDialog(history, { commands += it }, today = 100) {} }
+        compose.onNodeWithTag("statsTotal").assertTextEquals("Total: 1 h 55 min")
+        compose.onAllNodesWithTag("statsStation").assertCountEquals(2)
+        compose.onNodeWithText("1 h 35 min").assertExists()
+        compose.onNodeWithTag("statsMonth").performClick()
+        compose.onNodeWithTag("statsTotal").assertTextEquals("Total: 1 h 56 min")
+        compose.onNodeWithTag("clearStatistics").performScrollTo().performClick()
+        assertEquals(listOf<Command>(Command.ClearStatistics), commands)
+    }
+
     @Test fun historyCanBeTrimmedClearedAndSwitchedOff() {
         val radio = radio()
         radio.connectionChanged(Connection(true))

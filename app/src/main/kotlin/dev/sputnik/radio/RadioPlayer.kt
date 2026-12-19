@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import java.util.TimeZone
 import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -17,12 +18,16 @@ sealed interface Command {
     data class ForgetStation(val id: String) : Command
     data class RecordStations(val enabled: Boolean) : Command
     data object ClearStations : Command
+    data object ClearStatistics : Command
     data class RestoreStations(val history: ListeningHistory) : Command
     data object Toggle : Command
     data object Stop : Command
     data object CancelSleep : Command
     data object Extend : Command
 }
+
+private const val SAVE_EVERY_MS = 60_000L
+private const val DAY_MS = 86_400_000L
 
 /** Service-owned controller. All commands, player events and network updates run on the main thread. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -51,6 +56,8 @@ class RadioPlayer(
     private var requested = false
     private var started = false
     private var pinned: String? = null
+    private var audibleSince: Long? = null
+    private var unsaved = 0L
 
     private val current = MutableStateFlow(Playback(profiles = profiles, history = history, songs = songs, listened = listened))
     val state = current.asStateFlow()
@@ -73,6 +80,7 @@ class RadioPlayer(
     }
 
     private fun tune(target: Station) {
+        measure(audible = false)
         station = target
         pinned = preferences.pin(target.id)
         requested = true
@@ -115,6 +123,7 @@ class RadioPlayer(
             is Command.ForgetStation -> remember(listened.forget(command.id))
             is Command.RecordStations -> remember(listened.recording(command.enabled))
             Command.ClearStations -> remember(listened.clear())
+            Command.ClearStatistics -> remember(listened.clearStats())
             is Command.RestoreStations -> remember(command.history)
             Command.ClearTracks -> {
                 history = history.clear()
@@ -136,6 +145,19 @@ class RadioPlayer(
         listened = history
         log.history = history
     }
+
+    /** Adds up the time sound was actually coming out; storage is touched once a minute and when the sound ends. */
+    private fun measure(audible: Boolean = audibleSince != null) {
+        val at = now()
+        audibleSince?.let { unsaved += at - it }
+        audibleSince = if (audible) at else null
+        if (audible && unsaved < SAVE_EVERY_MS) return
+        val target = station
+        if (target != null && unsaved > 0) remember(listened.heard(target, today(), unsaved))
+        unsaved = 0
+    }
+
+    private fun today(): Long = wallClock().let { (it + TimeZone.getDefault().getOffset(it)).floorDiv(DAY_MS) }
 
     private fun retry() {
         player.prepare()
@@ -223,6 +245,7 @@ class RadioPlayer(
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        measure(isPlaying)
         if (isPlaying) {
             started = true
             reconnect.playing()
@@ -241,6 +264,7 @@ class RadioPlayer(
     override fun onEvents(player: Player, events: Player.Events) = publish()
 
     fun tick() {
+        measure()
         val countdown = timer.read(now())
         if (countdown?.expired == true) stop()
         remaining = countdown?.takeUnless { it.expired }?.remainingMs
@@ -252,6 +276,7 @@ class RadioPlayer(
     }
 
     private fun stop() {
+        measure(audible = false)
         requested = false
         station = null
         stream = null
@@ -296,6 +321,7 @@ class RadioPlayer(
     }
 
     fun release() {
+        measure(audible = false)
         player.removeListener(this)
     }
 }

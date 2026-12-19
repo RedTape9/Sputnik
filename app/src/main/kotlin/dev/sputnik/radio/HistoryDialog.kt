@@ -20,11 +20,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
+import java.time.LocalDate
 import java.util.Date
 
 /** The listener sees what is stored about their listening and can remove entries, all of it, or stop recording. */
 @Composable
-internal fun HistoryDialog(history: ListeningHistory, command: (Command) -> Unit, dismiss: () -> Unit) {
+internal fun HistoryDialog(
+    history: ListeningHistory,
+    command: (Command) -> Unit,
+    today: Long = LocalDate.now().toEpochDay(),
+    dismiss: () -> Unit,
+) {
     val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
     var query by remember { mutableStateOf("") }
     AlertDialog(
@@ -41,6 +47,7 @@ internal fun HistoryDialog(history: ListeningHistory, command: (Command) -> Unit
                     Switch(checked = history.enabled, onCheckedChange = null)
                 }
                 Text(stringResource(R.string.history_info), style = MaterialTheme.typography.bodySmall)
+                Statistics(history.stats, today) { command(Command.ClearStatistics) }
                 if (history.entries.isEmpty()) Text(stringResource(R.string.no_tracks), Modifier.padding(top = 12.dp))
                 if (history.entries.size > 1) {
                     OutlinedTextField(
@@ -70,4 +77,38 @@ internal fun HistoryDialog(history: ListeningHistory, command: (Command) -> Unit
         },
         confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.close)) } },
     )
+}
+
+private const val TOP_STATIONS = 5
+
+/** Listening time for the last week or month. Hidden until there is something to show. */
+@Composable
+private fun Statistics(stats: ListeningStats, today: Long, clear: () -> Unit) {
+    if (stats.heard.isEmpty()) return
+    var month by remember { mutableStateOf(false) }
+    val summary = stats.summary(if (month) Period.Month else Period.Week, today)
+    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.statistics), style = MaterialTheme.typography.titleMedium)
+        Segments(
+            stringResource(R.string.last_week), stringResource(R.string.last_month), month,
+            tags = "statsWeek" to "statsMonth",
+        ) { month = it }
+        Text(stringResource(R.string.listened_total, duration(summary.total)), Modifier.testTag("statsTotal"))
+        summary.stations.take(TOP_STATIONS).forEach { station ->
+            Row(Modifier.testTag("statsStation")) {
+                Text(station.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(duration(station.millis), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        TextButton(onClick = clear, modifier = Modifier.testTag("clearStatistics")) {
+            Text(stringResource(R.string.clear_statistics))
+        }
+    }
+}
+
+@Composable
+private fun duration(millis: Long): String {
+    val minutes = millis / 60_000
+    return if (minutes < 60) stringResource(R.string.duration_minutes, minutes.toInt())
+    else stringResource(R.string.duration_hours, (minutes / 60).toInt(), (minutes % 60).toInt())
 }

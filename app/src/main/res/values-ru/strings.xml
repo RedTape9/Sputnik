@@ -128,7 +128,7 @@
     <string name="history">История прослушивания</string>
     <string name="recently_heard">Недавно слушали</string>
     <string name="record_history">Записывать, что я слушаю</string>
-    <string name="history_info">Хранится только на этом устройстве. Помогает продолжить прослушивание и подбирать станции.</string>
+    <string name="history_info">Хранится только на этом устройстве. Станции и время прослушивания по дням; помогает продолжить прослушивание и подбирать станции.</string>
     <string name="forget_station">Убрать %1$s из истории</string>
     <string name="privacy">Приватность и данные</string>
     <string name="privacy_local">Sputnik работает без аккаунта и без собственной рекламы. Избранное, история и настройки остаются на этом устройстве.</string>
@@ -178,4 +178,11 @@
     <string name="rename_station">Переименовать %1$s</string>
     <string name="station_name">Название</string>
     <string name="own_rate">Другое значение, кбит/с</string>
+    <string name="statistics">Время прослушивания</string>
+    <string name="last_week">7 дней</string>
+    <string name="last_month">30 дней</string>
+    <string name="listened_total">Всего: %1$s</string>
+    <string name="clear_statistics">Очистить время прослушивания</string>
+    <string name="duration_minutes">%1$d мин</string>
+    <string name="duration_hours">%1$d ч %2$d мин</string>
 </resources>
