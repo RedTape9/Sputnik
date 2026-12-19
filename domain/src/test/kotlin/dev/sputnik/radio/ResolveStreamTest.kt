@@ -177,6 +177,30 @@ class ResolveStreamTest {
         assertEquals(rejected(Rejection.NOT_FOUND), resolver.resolve("https://example.org/big.m3u"))
         assertEquals(16, probed.size)
     }
+
+    @Test fun aListenerWhoAllowsPlainStreamsCanAddAnHttpAddress() {
+        val open = ResolveStream({ url -> web[url] ?: throw IOException("down") }, plain = { true })
+        web["http://example.org/live"] = mp3()
+        assertEquals(audio("http://example.org/live"), open.resolve("http://example.org/live"))
+    }
+
+    @Test fun aSecureAddressMayLeadToAPlainStreamOnlyWhenPlainStreamsAreAllowed() {
+        var allowed = true
+        val open = ResolveStream({ url -> web[url] ?: throw IOException("down") }, plain = { allowed })
+        web["https://example.org/down"] = redirect("http://example.org:30628/stream")
+        web["http://example.org:30628/stream"] = mp3()
+        web["https://example.org/list.m3u"] = m3u("http://example.org:30628/stream")
+        assertEquals(audio("http://example.org:30628/stream"), open.resolve("https://example.org/down"))
+        assertEquals(audio("http://example.org:30628/stream"), open.resolve("https://example.org/list.m3u"))
+        allowed = false
+        assertEquals(rejected(Rejection.INSECURE), open.resolve("https://example.org/down"))
+    }
+
+    @Test fun allowingPlainStreamsOpensNoOtherDoor() {
+        val open = ResolveStream({ url -> web[url] ?: throw IOException("down") }, plain = { true })
+        assertEquals(rejected(Rejection.ADDRESS_SCHEME), open.resolve("file:///sdcard/a.m3u"))
+        assertEquals(rejected(Rejection.ADDRESS_CREDENTIALS), open.resolve("http://${login("u", "p")}example.org/a"))
+    }
 }
 
 /** Assembled at run time so that secret scanners do not mistake the made-up login for a real one. */

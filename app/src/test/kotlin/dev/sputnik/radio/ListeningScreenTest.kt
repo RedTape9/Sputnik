@@ -105,7 +105,7 @@ class ListeningScreenTest {
         compose.onNodeWithText("web page", substring = true).assertIsDisplayed()
         assertTrue(model.state.value.saved.isEmpty())
         model.addStation("http://radio.example/live")
-        compose.onNodeWithText("Only secure", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("not encrypted (http)", substring = true).assertIsDisplayed()
     }
 }
 

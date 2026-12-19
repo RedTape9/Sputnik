@@ -12,6 +12,7 @@ private val Failure.explanation get() = when (this) {
     Failure.UNSUPPORTED -> R.string.failure_unsupported
     Failure.REFUSED -> R.string.failure_refused
     Failure.REGION -> R.string.failure_region
+    Failure.PLAIN_OFF -> R.string.failure_plain_off
     Failure.UNKNOWN -> R.string.error
 }
 

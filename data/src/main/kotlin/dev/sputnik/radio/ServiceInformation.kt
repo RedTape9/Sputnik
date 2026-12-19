@@ -15,12 +15,15 @@ private val codecs = mapOf(
 )
 private val playlists = setOf("audio/x-mpegurl", "audio/mpegurl", "application/x-mpegurl", "application/vnd.apple.mpegurl")
 
-/** Reads ETSI TS 102 818 service information. Anything that is not such a file yields no stations. */
-fun parseServiceInformation(xml: String, feed: Feed): List<Station> = runCatching {
+/**
+ * Reads ETSI TS 102 818 service information. Anything that is not such a file yields no stations.
+ * Unencrypted streams are listed only when [plain] says the listener allows them.
+ */
+fun parseServiceInformation(xml: String, feed: Feed, plain: Boolean = false): List<Station> = runCatching {
     val root = parser().parse(InputSource(StringReader(xml.trim()))).documentElement
     if (root.localName != "serviceInformation") return emptyList()
     val language = root.getAttribute("xml:lang").substringBefore('-').lowercase()
-    root.descendants("service").mapNotNull { it.toStation(feed, language) }.distinctBy { it.id }
+    root.descendants("service").mapNotNull { it.toStation(feed, language) }.distinctBy { it.id }.permitted(plain)
 }.getOrDefault(emptyList())
 
 /** Doctype declarations are refused so that a file cannot pull in local or remote entities. */
@@ -64,7 +67,7 @@ private fun Element.key(feed: Feed, name: String): String {
 }
 
 private fun Element.toStream(): Stream? {
-    val url = getAttribute("id").takeIf(::isSecureStream) ?: return null
+    val url = getAttribute("id").takeIf(::isWebStream) ?: return null
     val type = getAttribute("mimeValue").lowercase()
     return Stream(url, codecs[type].orEmpty(), getAttribute("bitrate").toIntOrNull()?.takeIf { it > 0 }, type in playlists)
 }

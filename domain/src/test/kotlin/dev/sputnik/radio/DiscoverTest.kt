@@ -20,9 +20,4 @@ class DiscoverTest {
         assertEquals(8, randomPicks(many, 1, 8).distinct().size)
         assertEquals(many.toSet(), randomPicks(many, 5, 100).toSet())
     }
-
-    @Test fun hiddenStationsLeaveEveryList() {
-        assertEquals(listOf("s2"), withoutHidden(many.take(3), listOf(many[0], many[2])).map { it.id })
-        assertEquals(many, withoutHidden(many, emptyList()))
-    }
 }

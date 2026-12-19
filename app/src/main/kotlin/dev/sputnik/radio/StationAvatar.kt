@@ -27,7 +27,7 @@ import coil.compose.AsyncImage
 private var loader: ImageLoader? = null
 
 /** One loader for all logos; it also reads SVG, which many stations use. */
-private fun logoLoader(context: Context): ImageLoader =
+internal fun logoLoader(context: Context): ImageLoader =
     loader ?: ImageLoader.Builder(context.applicationContext).components { add(SvgDecoder.Factory()) }.build().also { loader = it }
 
 @Composable

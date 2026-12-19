@@ -28,14 +28,12 @@ private class RememberedShelves : ShelfBook {
     override fun save(shelves: Shelves) { kept = shelves }
 }
 
-/** What the listener hid and whether suggestions may use their own listening. */
+/** Whether suggestions may use the listener's own listening. */
 interface DiscoveryBook {
-    var hidden: List<Station>
     var personal: Boolean
 }
 
 private class RememberedDiscovery : DiscoveryBook {
-    override var hidden: List<Station> = emptyList()
     override var personal: Boolean = true
 }
 
@@ -110,20 +108,19 @@ data class RadioState(
     val sharedMissing: Boolean = false,
     val troubled: Set<String> = emptySet(),
     val searches: SavedSearches = SavedSearches(),
-    val hidden: List<Station> = emptyList(),
     val personal: Boolean = true,
     val view: ViewOptions = ViewOptions(),
+    val plainStreams: Boolean = false,
 ) {
-    private val shown = withoutHidden(stations, hidden)
-    private val source = if (favoritesOnly) shelves.arrange(saved, folder) else shown
+    private val source = if (favoritesOnly) shelves.arrange(saved, folder) else stations
     val facets = facets(source)
     val visible = sortStations(selectStations(source, filters, troubled), sort)
 
     /** Recommendations belong to the start list; they step aside for a search and for the favorites. */
     val recommending = !favoritesOnly && !online && filters.query.isBlank()
 
-    /** Suggestions respect the active filters and never show what was hidden. */
-    val candidates = if (recommending) selectStations(shown, filters, troubled) else emptyList()
+    /** Suggestions respect the active filters. */
+    val candidates = if (recommending) selectStations(stations, filters, troubled) else emptyList()
     val othersLike = mostListened(candidates, PICKS)
     val forYou = if (personal) recommend(candidates, saved + listened, PICKS) else emptyList()
     val fresh = newest(candidates, PICKS)
@@ -149,11 +146,12 @@ class RadioModel(
     private val lookup: StationLookup = StationLookup { null },
     private val searches: SearchBook = RememberedSearches(),
     private val discovery: DiscoveryBook = RememberedDiscovery(),
+    private val policy: StreamPolicy = RememberedPolicy(),
 ) : ViewModel() {
-    private var home = cache.load().ifEmpty { seed }
+    private var home = cache.load().ifEmpty { seed }.permitted(policy.plain)
     private val current = MutableStateFlow(
         RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark, shelves = shelves.load(), searches = searches.load(),
-            hidden = discovery.hidden, personal = discovery.personal, view = appearance.view,
+            personal = discovery.personal, view = appearance.view, plainStreams = policy.plain,
         ),
     )
     val state = current.asStateFlow()
@@ -218,16 +216,6 @@ class RadioModel(
         current.update { it.copy(filters = filters) }
     }
 
-    private fun hide(stations: List<Station>) {
-        discovery.hidden = stations
-        current.update { it.copy(hidden = stations) }
-    }
-
-    /** Takes a station out of lists and suggestions. Favorites stay where they are. */
-    fun hideStation(station: Station) = hide((current.value.hidden + station).distinctBy { it.id })
-
-    fun unhideStation(id: String) = hide(current.value.hidden.filterNot { it.id == id })
-
     fun setPersonal(allowed: Boolean) {
         discovery.personal = allowed
         current.update { it.copy(personal = allowed) }
@@ -285,7 +273,19 @@ class RadioModel(
 
     fun rename(id: String, name: String) = saveFavorites(renameStation(current.value.saved, id, name))
 
-    fun preview(list: String): ImportPreview? = previewImport(list, current.value.saved)
+    fun preview(list: String): ImportPreview? = previewImport(list, current.value.saved, policy.plain)
+
+    /**
+     * Switching unencrypted streams off takes them out of the list at once; either way the directories are asked again,
+     * because they answer differently. Saved stations stay: the player refuses their plain streams while the switch is off.
+     */
+    fun allowPlainStreams(allowed: Boolean) {
+        if (allowed == policy.plain) return
+        policy.plain = allowed
+        home = home.permitted(allowed)
+        current.update { it.copy(plainStreams = allowed, stations = it.stations.permitted(allowed)) }
+        refreshHome()
+    }
 
     fun exportFavorites(): Export = exportM3u(current.value.saved)
 

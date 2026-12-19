@@ -192,4 +192,16 @@ class BroadcasterFeedsTest {
         override fun search(query: String) = stations
         override fun popular(country: String?) = stations
     }
+
+    @Test fun aBroadcastersPlainStreamIsOfferedOnlyToAListenerWhoAllowsIt() {
+        var allowed = false
+        var downloads = 0
+        val feeds = BroadcasterFeeds(listOf(Feed("https://www.antenne.example/SI.xml", "DE")), plain = { allowed }) { downloads++; antenne }
+        val secure = feeds.popular("DE").flatMap { it.streams }.map { it.url }
+        assertTrue(secure.none { it.startsWith("http://") })
+        allowed = true
+        val all = feeds.popular("DE").flatMap { it.streams }.map { it.url }
+        assertTrue("http://plain.antenne.example/live" in all)
+        assertEquals(1, downloads)
+    }
 }

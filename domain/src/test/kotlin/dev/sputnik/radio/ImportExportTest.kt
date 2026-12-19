@@ -69,4 +69,10 @@ class ImportExportTest {
         assertEquals(backup.history, replaced.history)
         assertEquals(current.history, current.restore(backup.copy(history = null), replace = true).history)
     }
+
+    @Test fun aListWithPlainAddressesIsTakenInFullWhenPlainStreamsAreAllowed() {
+        val preview = previewImport(list, existing = listOf(saved), plain = true)!!
+        assertEquals(listOf("Jazz Lounge", "Plain", "untitled.example"), preview.stations.map { it.name })
+        assertEquals(1, preview.rejected)
+    }
 }

@@ -70,6 +70,9 @@ private val dayTints = listOf(
     Tint(Color(0xFFFFEBB8), Color(0xFF6B4E00)), Tint(Color(0xFFCFEFFF), Color(0xFF0F5573)),
 )
 
+/** The placeholder colours of the dark look, for pictures drawn outside the screen such as shortcut icons. */
+internal val shortcutTints get() = nightTints
+
 internal val LocalTints = staticCompositionLocalOf { nightTints }
 
 @OptIn(ExperimentalTextApi::class)

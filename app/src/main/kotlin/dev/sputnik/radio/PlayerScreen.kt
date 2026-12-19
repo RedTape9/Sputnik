@@ -135,10 +135,13 @@ internal fun PlayerScreen(
             val details: @Composable ColumnScope.() -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // The station stays on one modest line, so the song below it has the room.
+                    // A name too long for the line travels across it; with reduced motion it is cut short instead.
+                    val calm = LocalCalm.current
                     Text(
-                        station.name, Modifier.weight(1f, fill = false).testTag("playerStation"),
+                        station.name,
+                        Modifier.weight(1f, fill = false).then(if (calm) Modifier else Modifier.basicMarquee()).testTag("playerStation"),
                         style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center, maxLines = 1, overflow = if (calm) TextOverflow.Ellipsis else TextOverflow.Clip,
                     )
                     Box(Modifier.testTag("playerFavorite")) {
                         FavoriteStar(favorite, stringResource(if (favorite) R.string.remove else R.string.save, station.name), onFavorite)

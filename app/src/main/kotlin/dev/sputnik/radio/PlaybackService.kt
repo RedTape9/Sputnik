@@ -2,6 +2,7 @@ package dev.sputnik.radio
 
 import android.net.Uri
 import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
@@ -141,18 +142,20 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val loading = ProfiledLoading()
+        val policy = ListeningPreferences(this)
         val player = ExoPlayer.Builder(this)
             .setLoadControl(loading)
-            .setMediaSourceFactory(
-                DefaultMediaSourceFactory(DefaultDataSource.Factory(this, DefaultHttpDataSource.Factory().setTransferListener(counter))),
-            )
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, guardedHttp(counter) { policy.plain })))
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         // Wrapped so that one tap on the cast button moves playback to a TV or speaker and back.
         // Without Google Play services the phone simply plays on its own.
-        val output: Player = runCatching { CastPlayer.Builder(this).setLocalPlayer(player).build() }.getOrDefault(player)
+        val output: Player = runCatching {
+            val remote = RemoteCastPlayer.Builder(this).setMediaItemConverter(RadioCastConverter()).build()
+            CastPlayer.Builder(this).setLocalPlayer(player).setRemotePlayer(remote).build()
+        }.getOrDefault(player)
         release = { if (output !== player) output.release(); player.release() }
         radio = RadioPlayer(
             output, ListeningPreferences(this), LocalTracks(this), LocalListening(this),

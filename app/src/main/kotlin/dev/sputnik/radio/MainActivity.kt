@@ -21,8 +21,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.util.Locale
 
-private val feeds by lazy { BroadcasterFeeds() }
-private val browser by lazy { RadioBrowser() }
+/** Asked at every request, so the switch under Settings › Security takes effect without a restart. */
+private var plainStreams: () -> Boolean = { false }
+private val feeds by lazy { BroadcasterFeeds(plain = { plainStreams() }) }
+private val browser by lazy { RadioBrowser(plain = { plainStreams() }) }
 
 /** Where stations come from. Tests replace these so that no test depends on the network. */
 internal var stationSources: () -> StationDirectory = { CombinedDirectory(listOf(feeds, browser)) }
@@ -34,11 +36,13 @@ class MainActivity : AppCompatActivity() {
     private val model by viewModels<RadioModel> {
         viewModelFactory {
             initializer {
+                val policy = ListeningPreferences(applicationContext)
+                plainStreams = { policy.plain }
                 val directory = stationSources()
                 RadioModel(
                     directory, LocalFavorites(applicationContext), featuredStations,
                     queries = LocalRecents(applicationContext),
-                    resolve = ResolveStream(HttpStreamProbe())::resolve,
+                    resolve = ResolveStream(HttpStreamProbe(), plain = { policy.plain })::resolve,
                     popular = directory,
                     cache = LocalCatalog(applicationContext),
                     country = Locale.getDefault().country,
@@ -47,6 +51,7 @@ class MainActivity : AppCompatActivity() {
                     lookup = stationLookup(),
                     searches = LocalSearches(applicationContext),
                     discovery = LocalDiscovery(applicationContext),
+                    policy = policy,
                 )
             }
         }

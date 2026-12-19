@@ -42,14 +42,16 @@ class ResolveStream(
     private val maxRedirects: Int = 5,
     private val maxDepth: Int = 3,
     private val maxProbes: Int = 16,
+    private val plain: () -> Boolean = { false },
 ) {
     fun resolve(input: String): Resolution {
         val url = input.trim()
-        return checkAddress(url)?.let { rejected(it.asRejection()) } ?: Walk().follow(url, null, emptySet(), 0)
+        val open = plain()
+        return checkAddress(url, open)?.let { rejected(it.asRejection()) } ?: Walk(open).follow(url, null, emptySet(), 0)
     }
 
     /** One resolution; [probes] is shared by all redirects and playlist entries so a hostile list stays cheap. */
-    private inner class Walk {
+    private inner class Walk(private val open: Boolean) {
         private var probes = 0
 
         fun follow(start: String, title: String?, trail: Set<String>, depth: Int): Resolution {
@@ -68,7 +70,7 @@ class ResolveStream(
                 val location = answer.location?.takeIf { answer.status in 300..399 }
                     ?: return settle(url, answer, title, trail + chain, depth)
                 val next = resolveReference(url, location)
-                referenceProblem(next)?.let { return rejected(it) }
+                referenceProblem(next, open)?.let { return rejected(it) }
                 url = next!!
             }
         }
@@ -101,7 +103,7 @@ class ResolveStream(
             var failure: Resolution? = null
             for (item in items) {
                 val url = resolveReference(base, item.url)
-                val result = referenceProblem(url)?.let(::rejected) ?: follow(url!!, item.title, trail, depth + 1)
+                val result = referenceProblem(url, open)?.let(::rejected) ?: follow(url!!, item.title, trail, depth + 1)
                 if (result is Resolution.Audio) return result
                 failure = failure ?: result
                 if (probes >= maxProbes) break
@@ -122,8 +124,11 @@ private fun AddressProblem.asRejection() = when (this) {
     AddressProblem.TOO_LONG -> Rejection.ADDRESS_TOO_LONG
 }
 
-/** Redirect targets and playlist entries obey the same rules as a typed address, so https never becomes http. */
-private fun referenceProblem(url: String?) = when (if (url == null) AddressProblem.SCHEME else checkAddress(url)) {
+/**
+ * Redirect targets and playlist entries obey the same rules as a typed address:
+ * https becomes http only for a listener who allows unencrypted streams.
+ */
+private fun referenceProblem(url: String?, open: Boolean) = when (if (url == null) AddressProblem.SCHEME else checkAddress(url, open)) {
     null -> null
     AddressProblem.INSECURE -> Rejection.INSECURE
     else -> Rejection.UNSAFE_REFERENCE

@@ -38,6 +38,17 @@ class PlayerExtrasTest {
         assertTrue(LocalFavorites(context).load().isEmpty())
     }
 
+    @Test fun aLongStationNameTravelsAcrossItsLineInsteadOfBeingCutShort() {
+        val long = one.copy(name = "Radio One with a very long name that does not fit on a single line of a phone screen at all")
+        compose.setContent { RadioScreen(model(), playing.copy(station = long), { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("expandPlayer").performClick()
+        val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithTag("playerStation").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layout)
+        assertEquals(androidx.compose.ui.text.style.TextOverflow.Clip, layout.first().layoutInput.overflow)
+        assertEquals(1, layout.first().lineCount)
+        assertFalse(layout.first().isLineEllipsized(0))
+    }
+
     @Test fun currentSongIsSharedAsText() {
         compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()

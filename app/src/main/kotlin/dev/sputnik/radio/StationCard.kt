@@ -28,8 +28,7 @@ internal fun StationCard(
     play: () -> Unit,
     save: () -> Unit,
     troubled: Boolean = false,
-    hidden: Boolean = false,
-    hide: (Boolean) -> Unit = {},
+    playing: Boolean = false,
     dismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -59,30 +58,37 @@ internal fun StationCard(
                     )
                 }
                 Text(stringResource(R.string.streams), fontWeight = FontWeight.Bold)
-                station.streams.forEach { Text(streamLabel(it), Modifier.testTag("cardStream"), style = MaterialTheme.typography.bodyMedium) }
+                station.streams.forEach {
+                    val plain = if (isPlainAddress(it.url)) " · " + stringResource(R.string.unencrypted) else ""
+                    Text(streamLabel(it) + plain, Modifier.testTag("cardStream"), style = MaterialTheme.typography.bodyMedium)
+                }
                 // A shortcut starts a station from the favorites, so it is offered for those only.
                 if (saved && StationShortcuts.canPin(context)) {
                     TextButton(onClick = { StationShortcuts.pin(context, station) }, modifier = Modifier.testTag("cardShortcut")) {
                         Text(stringResource(R.string.add_shortcut))
                     }
                 }
-                TextButton(onClick = { hide(!hidden) }, modifier = Modifier.testTag("cardHide")) {
-                    Text(stringResource(if (hidden) R.string.unhide_station else R.string.hide_station))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Buttons that do not fit side by side go to the next row; a label is never squeezed into a column of letters.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = save, modifier = Modifier.testTag("cardSave")) {
-                        Text(stringResource(if (saved) R.string.card_remove else R.string.card_save))
+                        Text(stringResource(if (saved) R.string.card_remove else R.string.card_save), maxLines = 1, softWrap = false)
                     }
                     shareText(station)?.let { text ->
                         OutlinedButton(onClick = { context.shareText(text) }, modifier = Modifier.testTag("cardShare")) {
-                            Text(stringResource(R.string.share))
+                            Text(stringResource(R.string.share), maxLines = 1, softWrap = false)
                         }
                     }
                 }
             }
         },
-        confirmButton = { Button(onClick = play, modifier = Modifier.testTag("cardPlay")) { Text(stringResource(R.string.play)) } },
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.close)) } },
+        // A station that is already on the air needs no second button to start it.
+        confirmButton = {
+            if (playing) TextButton(onClick = dismiss, modifier = Modifier.testTag("cardClose")) { Text(stringResource(R.string.close)) }
+            else Button(onClick = play, modifier = Modifier.testTag("cardPlay")) { Text(stringResource(R.string.play)) }
+        },
+        dismissButton = if (playing) null else {
+            { TextButton(onClick = dismiss, modifier = Modifier.testTag("cardClose")) { Text(stringResource(R.string.close)) } }
+        },
     )
 }
 
