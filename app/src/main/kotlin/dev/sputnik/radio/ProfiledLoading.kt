@@ -37,7 +37,7 @@ class ProfiledLoading(
     override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean =
         base.shouldStartPlayback(parameters) && (
             profile.readyToPlay(parameters.bufferedDurationUs / 1000, parameters.rebuffering) ||
-                base.allocator.totalBytesAllocated >= FULL_BYTES
+                base.getAllocator(parameters.playerId).totalBytesAllocated >= FULL_BYTES
             )
 
     override fun onPrepared(playerId: PlayerId) = base.onPrepared(playerId)
@@ -52,12 +52,16 @@ class ProfiledLoading(
 
     override fun onReleased(playerId: PlayerId) = base.onReleased(playerId)
 
-    override fun getAllocator(): Allocator = base.allocator
+    override fun getAllocator(playerId: PlayerId): Allocator = base.getAllocator(playerId)
 
     override fun getBackBufferDurationUs(playerId: PlayerId): Long = base.getBackBufferDurationUs(playerId)
 
     override fun retainBackBufferFromKeyframe(playerId: PlayerId): Boolean = base.retainBackBufferFromKeyframe(playerId)
 
-    override fun shouldContinuePreloading(timeline: Timeline, mediaPeriodId: MediaSource.MediaPeriodId, bufferedDurationUs: Long): Boolean =
-        base.shouldContinuePreloading(timeline, mediaPeriodId, bufferedDurationUs)
+    override fun shouldContinuePreloading(
+        playerId: PlayerId,
+        timeline: Timeline,
+        mediaPeriodId: MediaSource.MediaPeriodId,
+        bufferedDurationUs: Long,
+    ): Boolean = base.shouldContinuePreloading(playerId, timeline, mediaPeriodId, bufferedDurationUs)
 }

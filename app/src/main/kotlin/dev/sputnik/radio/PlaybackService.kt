@@ -1,5 +1,7 @@
 package dev.sputnik.radio
 
+import android.net.Uri
+import androidx.media3.cast.CastPlayer
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
@@ -31,8 +33,13 @@ import androidx.media3.session.MediaSessionService
 fun Station.mediaItem(stream: Stream): MediaItem = MediaItem.Builder()
     .setMediaId(id)
     .setUri(stream.url)
-    .apply { if (stream.hls) setMimeType(MimeTypes.APPLICATION_M3U8) }
-    .setMediaMetadata(MediaMetadata.Builder().setTitle(name).setStation(name).build())
+    // A TV or speaker that takes over needs to be told the type; the phone's own player only acts on it for HLS.
+    .setMimeType(if (stream.hls) MimeTypes.APPLICATION_M3U8 else stream.mediaType())
+    .setMediaMetadata(
+        MediaMetadata.Builder().setTitle(name).setStation(name)
+            .apply { if (logo.isNotEmpty()) setArtworkUri(Uri.parse(logo)) }
+            .build(),
+    )
     .build()
 
 data class Playback(
@@ -61,6 +68,8 @@ data class Playback(
     val data: DataUse = DataUse(),
     val dataWarning: Boolean = false,
     val troubled: Set<String> = emptySet(),
+    /** The TV or speaker that is playing instead of the phone, if any. */
+    val castDevice: String? = null,
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -91,6 +100,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var session: MediaSession
     private lateinit var radio: RadioPlayer
     private lateinit var connectivity: ConnectivityManager
+    private var release: () -> Unit = {}
     private val handler = Handler(Looper.getMainLooper())
     private val loaded = AtomicLong()
 
@@ -140,11 +150,15 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        // Wrapped so that one tap on the cast button moves playback to a TV or speaker and back.
+        // Without Google Play services the phone simply plays on its own.
+        val output: Player = runCatching { CastPlayer.Builder(this).setLocalPlayer(player).build() }.getOrDefault(player)
+        release = { if (output !== player) output.release(); player.release() }
         radio = RadioPlayer(
-            player, ListeningPreferences(this), LocalTracks(this), LocalListening(this),
-            applyBuffer = { loading.profile = it }, now = SystemClock::elapsedRealtime,
+            output, ListeningPreferences(this), LocalTracks(this), LocalListening(this),
+            applyBuffer = { loading.profile = it }, castName = { CastSupport.deviceName(this) }, now = SystemClock::elapsedRealtime,
         )
-        session = MediaSession.Builder(this, StationControls(player, radio)).build()
+        session = MediaSession.Builder(this, StationControls(output, radio)).build()
         addSession(session)
         connectivity = getSystemService(ConnectivityManager::class.java)
         connectivity.registerDefaultNetworkCallback(networkCallback, handler)
@@ -165,7 +179,7 @@ class PlaybackService : MediaSessionService() {
         PlayerWidget.show(this, null)
         radio.release()
         removeSession(session)
-        session.player.release()
+        release()
         session.release()
         super.onDestroy()
     }

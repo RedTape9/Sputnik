@@ -280,4 +280,6 @@
     <string name="like">Liken</string>
     <string name="unlike">Like entfernen</string>
     <string name="forget_recent">Aus dieser Liste entfernen</string>
+    <string name="casting">Spielt auf einem anderen Gerät</string>
+    <string name="casting_to">Spielt auf %1$s</string>
 </resources>

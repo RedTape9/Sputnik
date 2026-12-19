@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import androidx.media3.common.DeviceInfo
 import java.util.TimeZone
 import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
@@ -43,6 +44,7 @@ class RadioPlayer(
     private val log: StationLog,
     private val wallClock: () -> Long = System::currentTimeMillis,
     private val applyBuffer: (BufferProfile) -> Unit = {},
+    private val castName: () -> String? = { null },
     private val now: () -> Long,
 ) : Player.Listener {
     private val timer = SleepTimer()
@@ -431,6 +433,7 @@ class RadioPlayer(
             listened = listened,
             data = data,
             troubled = troubled,
+            castDevice = if (player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) castName().orEmpty() else null,
             dataWarning = station != null && data.warns(today(), connection),
         ).let { it.copy(technical = it.technical.copy(stalls = stalls.takeIf { station != null }, lastSwitch = switched, buffer = buffer)) }
     }

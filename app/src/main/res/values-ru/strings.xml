@@ -280,4 +280,6 @@
     <string name="like">Лайкнуть</string>
     <string name="unlike">Убрать лайк</string>
     <string name="forget_recent">Убрать из этого списка</string>
+    <string name="casting">Играет на другом устройстве</string>
+    <string name="casting_to">Играет на %1$s</string>
 </resources>
