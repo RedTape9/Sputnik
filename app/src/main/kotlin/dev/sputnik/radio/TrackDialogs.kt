@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import android.net.Uri
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -18,6 +19,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +34,14 @@ import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+
+private fun Context.hasApp(id: String): Boolean = runCatching { packageManager.getPackageInfo(id, 0) }.isSuccess
+
+/** Opens the song's search page inside the chosen music app. */
+private fun Context.openIn(service: MusicService, track: Track) {
+    val open = Intent(Intent.ACTION_VIEW, Uri.parse(service.searchLink(track))).setPackage(service.appId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { startActivity(open) }
+}
 
 private fun Context.searchWeb(track: Track) {
     val intent = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, searchQuery(track))
@@ -67,8 +80,24 @@ internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
         IconButton(onClick = { context.copy(track.label) }, modifier = Modifier.testTag("copySong")) {
             Icon(painterResource(R.drawable.copy), stringResource(R.string.copy_song, track.label))
         }
-        IconButton(onClick = { context.shareText(track.label) }, modifier = Modifier.testTag("shareSong")) {
-            Icon(Icons.Default.Share, stringResource(R.string.share_song, track.label))
+        var sharing by remember { mutableStateOf(false) }
+        Box {
+            IconButton(onClick = { sharing = true }, modifier = Modifier.testTag("shareSong")) {
+                Icon(Icons.Default.Share, stringResource(R.string.share_song, track.label))
+            }
+            // The song as text for any app, and a direct search in each music app that is installed.
+            DropdownMenu(expanded = sharing, onDismissRequest = { sharing = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.share_as_text)) },
+                    onClick = { sharing = false; context.shareText(track.label) }, modifier = Modifier.testTag("shareAsText"),
+                )
+                MusicService.entries.filter { context.hasApp(it.appId) }.forEach { service ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.find_in, service.label)) },
+                        onClick = { sharing = false; context.openIn(service, track) }, modifier = Modifier.testTag("openIn-${service.name}"),
+                    )
+                }
+            }
         }
         IconButton(onClick = { context.searchWeb(track) }) {
             Icon(Icons.Default.Search, stringResource(R.string.find_song, track.label))

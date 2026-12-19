@@ -273,4 +273,6 @@
     <string name="to_top">Наверх</string>
     <string name="recognize">Распознать через Shazam</string>
     <string name="recognize_opened">Shazam открыт. Чтобы сохранить название, поделитесь песней оттуда в Sputnik.</string>
+    <string name="share_as_text">Поделиться текстом</string>
+    <string name="find_in">Найти в %1$s</string>
 </resources>
