@@ -25,6 +25,10 @@ import java.util.Locale
 private var plainStreams: () -> Boolean = { false }
 private val feeds by lazy { BroadcasterFeeds(plain = { plainStreams() }) }
 private val browser by lazy { RadioBrowser(plain = { plainStreams() }) }
+private val podcastDirectory by lazy { PodcastDirectory(plain = { plainStreams() }) }
+
+/** Where podcasts come from. Tests replace it so that no test depends on the network. */
+internal var podcastSource: () -> PodcastCatalog = { podcastDirectory }
 
 /** Where stations come from. Tests replace these so that no test depends on the network. */
 internal var stationSources: () -> StationDirectory = { CombinedDirectory(listOf(feeds, browser)) }
@@ -50,7 +54,6 @@ class MainActivity : AppCompatActivity() {
                     shelves = LocalShelves(applicationContext),
                     lookup = stationLookup(),
                     searches = LocalSearches(applicationContext),
-                    discovery = LocalDiscovery(applicationContext),
                     policy = policy,
                 )
             }
@@ -127,6 +130,7 @@ class MainActivity : AppCompatActivity() {
                 onStop = { radio?.command(Command.Stop) },
                 onLanguage = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it)) },
                 command = { radio?.command(it) },
+                podcasts = podcastSource(),
             )
         }
     }

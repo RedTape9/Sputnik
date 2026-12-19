@@ -1,0 +1,138 @@
+package dev.sputnik.radio
+
+/** A show: what the directory knows about it and where its episodes are listed. */
+data class Podcast(val id: String, val title: String, val author: String = "", val feed: String, val artwork: String = "")
+
+/** One episode of a show. [id] is the feed's own identifier, or the audio address when the feed gives none. */
+data class Episode(
+    val id: String,
+    val title: String,
+    val audio: String,
+    val publishedAt: Long? = null,
+    val durationMs: Long? = null,
+    val summary: String = "",
+    val type: String = "",
+)
+
+/** How far the listener got in one episode and when they last listened to it. */
+data class Progress(val positionMs: Long = 0, val durationMs: Long? = null, val done: Boolean = false, val at: Long = 0) {
+    /** 0..1 for a progress bar; unknown lengths show nothing. */
+    val share: Float?
+        get() = when {
+            done -> 1f
+            durationMs == null || durationMs <= 0 -> null
+            else -> (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
+        }
+}
+
+/** A show the listener follows; [seenAt] is the date of the newest episode they have been shown. */
+data class Subscription(val podcast: Podcast, val seenAt: Long = 0)
+
+/** An episode the listener started, kept so that it can be picked up again. */
+data class Started(val podcast: Podcast, val episode: Episode)
+
+private const val FINISHED_WITHIN_MS = 30_000L
+private const val BARELY_STARTED_MS = 5_000L
+private const val REWIND_MS = 3_000L
+private const val KEPT_STARTED = 20
+
+/** Everything Sputnik remembers about podcasts. All of it stays on the device. */
+data class PodcastLibrary(
+    val subscriptions: List<Subscription> = emptyList(),
+    val progress: Map<String, Progress> = emptyMap(),
+    val started: List<Started> = emptyList(),
+) {
+    fun follows(podcastId: String): Boolean = subscriptions.any { it.podcast.id == podcastId }
+
+    /** Following a show starts with everything published so far counted as seen, so "new" means new from now on. */
+    fun follow(podcast: Podcast, newestAt: Long): PodcastLibrary =
+        if (follows(podcast.id)) this else copy(subscriptions = listOf(Subscription(podcast, newestAt)) + subscriptions)
+
+    fun unfollow(podcastId: String): PodcastLibrary = copy(subscriptions = subscriptions.filterNot { it.podcast.id == podcastId })
+
+    /** The listener opened the show and saw its list: nothing in it counts as new any more. */
+    fun seen(podcastId: String, newestAt: Long): PodcastLibrary = copy(
+        subscriptions = subscriptions.map { if (it.podcast.id == podcastId && newestAt > it.seenAt) it.copy(seenAt = newestAt) else it },
+    )
+
+    /** How many of [episodes] came out after the listener last looked at the show; 0 for a show they do not follow. */
+    fun newIn(podcastId: String, episodes: List<Episode>): Int {
+        val seenAt = subscriptions.firstOrNull { it.podcast.id == podcastId }?.seenAt ?: return 0
+        return episodes.count { (it.publishedAt ?: 0) > seenAt }
+    }
+
+    fun progressOf(podcast: Podcast, episode: Episode): Progress? = progress[key(podcast, episode)]
+
+    /**
+     * Notes where the listener is. An episode counts as heard once its last half minute is reached;
+     * the newest started episode moves to the front of what can be continued.
+     */
+    fun heard(podcast: Podcast, episode: Episode, positionMs: Long, durationMs: Long?, at: Long): PodcastLibrary {
+        val length = durationMs?.takeIf { it > 0 } ?: episode.durationMs
+        val done = length != null && positionMs >= length - FINISHED_WITHIN_MS
+        val entry = Started(podcast, episode)
+        return copy(
+            progress = progress + (key(podcast, episode) to Progress(positionMs.coerceAtLeast(0), length, done, at)),
+            started = (listOf(entry) + started.filterNot { key(it.podcast, it.episode) == key(podcast, episode) }).take(KEPT_STARTED),
+        )
+    }
+
+    /** Marks an episode as heard or as not heard; unhearing puts it back at its beginning. */
+    fun mark(podcast: Podcast, episode: Episode, done: Boolean, at: Long): PodcastLibrary {
+        val known = progressOf(podcast, episode)
+        val changed = if (done) (known ?: Progress(durationMs = episode.durationMs)).copy(done = true, at = at) else Progress(durationMs = known?.durationMs, at = at)
+        return copy(
+            progress = progress + (key(podcast, episode) to changed),
+            started = if (done) started else started.filterNot { key(it.podcast, it.episode) == key(podcast, episode) },
+        )
+    }
+
+    /** Where playback begins: a little before the remembered place, or at the start for a heard or barely begun episode. */
+    fun resumeAt(podcast: Podcast, episode: Episode): Long {
+        val known = progressOf(podcast, episode) ?: return 0
+        if (known.done || known.positionMs < BARELY_STARTED_MS) return 0
+        return (known.positionMs - REWIND_MS).coerceAtLeast(0)
+    }
+
+    /** Episodes that were begun and not finished, the most recent first. */
+    val unfinished: List<Started>
+        get() = started.filter { entry -> progressOf(entry.podcast, entry.episode)?.let { !it.done && it.positionMs >= BARELY_STARTED_MS } == true }
+
+    private fun key(podcast: Podcast, episode: Episode) = "${podcast.id}|${episode.id}"
+}
+
+/** "1:02:03" or "4:05" for a length or a position. */
+fun clock(ms: Long): String {
+    val seconds = (ms / 1000).coerceAtLeast(0)
+    val (h, m, s) = Triple(seconds / 3600, seconds % 3600 / 60, seconds % 60)
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
+
+/** What a feed says about an episode's length: seconds, or hours, minutes and seconds with colons. */
+fun parseDuration(text: String): Long? {
+    val parts = text.trim().split(':').map { it.trim().toLongOrNull() ?: return null }
+    if (parts.isEmpty() || parts.size > 3 || parts.any { it < 0 }) return null
+    val seconds = parts.fold(0L) { total, part -> total * 60 + part }
+    return (seconds * 1000).takeIf { it > 0 }
+}
+
+/** The speeds the listener can choose between; speech stays intelligible across this range. */
+val SPEEDS = listOf(0.8f, 1f, 1.2f, 1.5f, 1.8f, 2f)
+
+fun nextSpeed(current: Float): Float = SPEEDS.firstOrNull { it > current + 0.01f } ?: SPEEDS.first()
+
+/** The station-shaped stand-in under which the player carries an episode; its id never collides with a station's. */
+fun Episode.asStation(podcast: Podcast): Station = Station(
+    id = "$PODCAST${podcast.id}|$id", name = title, country = "", language = "",
+    streams = listOf(Stream(audio, if (type.contains("mpeg") || audio.substringBefore('?').endsWith(".mp3", true)) "MP3" else "", null)),
+    logo = podcast.artwork,
+)
+
+const val PODCAST = "podcast:"
+
+/** Where shows are found and their episodes listed. Every call may fail with an IOException when there is no connection. */
+interface PodcastCatalog {
+    fun search(term: String, country: String): List<Podcast>
+    fun top(country: String): List<Podcast>
+    fun episodes(podcast: Podcast): List<Episode>
+}

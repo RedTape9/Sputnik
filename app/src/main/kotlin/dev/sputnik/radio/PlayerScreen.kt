@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
@@ -68,7 +69,10 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
     ) {
         Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             playback.station?.let {
-                Box(Modifier.onAir(playback.onAir, colors.primary, reach = 1.18f, rings = 2)) { StationAvatar(it, 48.dp, CircleShape) }
+                Box(Modifier.onAir(playback.onAir, colors.primary, reach = 1.18f, rings = 2)) {
+                    // An episode shows its show's picture, never letters made from the episode's title.
+                    playback.episode?.let { on -> PodcastArt(on.podcast, 48.dp, 24.dp) } ?: StationAvatar(it, 48.dp, CircleShape)
+                }
             }
             Column(
                 Modifier.weight(1f).heightIn(min = 52.dp).padding(start = 12.dp, end = 10.dp).testTag("expandPlayer")
@@ -81,8 +85,11 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
                     TravellingText(line, fontWeight = FontWeight.SemiBold)
                 }
                 val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
+                val place = playback.episode?.takeIf { !playback.failed && !playback.buffering }?.let { on ->
+                    clock(on.positionMs) + (on.durationMs?.let { " / " + clock(it) } ?: "")
+                }
                 Text(
-                    statusText(playback) + timer,
+                    (place ?: statusText(playback)) + timer,
                     color = if (playback.failed) colors.error else colors.primary,
                     style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -118,6 +125,7 @@ internal fun PlayerScreen(
     onDismiss: () -> Unit,
 ) {
     val station = playback.station ?: return
+    val episode = playback.episode
     var timer by remember { mutableStateOf(false) }
     var tracks by remember { mutableStateOf(false) }
     var diagnostics by remember { mutableStateOf(false) }
@@ -158,7 +166,8 @@ internal fun PlayerScreen(
                     Alignment.Center,
                 ) {
                     Box(Modifier.size(size * 0.76f).background(colors.surfaceVariant, CircleShape), Alignment.Center) {
-                        StationAvatar(station, size * 0.52f, RoundedCornerShape(size / 6), MaterialTheme.typography.headlineMedium)
+                        if (episode != null) PodcastArt(episode.podcast, size * 0.52f, size / 6)
+                        else StationAvatar(station, size * 0.52f, RoundedCornerShape(size / 6), MaterialTheme.typography.headlineMedium)
                     }
                 }
             }
@@ -167,12 +176,17 @@ internal fun PlayerScreen(
                     // The station stays on one modest line, so the song below it has the room.
                     // A name too long for the line travels across it; with reduced motion it is cut short instead.
                     TravellingText(
-                        station.name, Modifier.weight(1f, fill = false).testTag("playerStation"),
+                        episode?.podcast?.title ?: station.name, Modifier.weight(1f, fill = false).testTag("playerStation"),
                         style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
                     )
-                    Box(Modifier.testTag("playerFavorite")) {
+                    // The star keeps stations; a show is followed on its own page.
+                    if (episode == null) Box(Modifier.testTag("playerFavorite")) {
                         FavoriteStar(favorite, stringResource(if (favorite) R.string.remove else R.string.save, station.name), onFavorite)
                     }
+                }
+                if (episode != null) {
+                    TravellingText(episode.episode.title, Modifier.testTag("playerEpisode"), style = MaterialTheme.typography.headlineSmall)
+                    EpisodeSeek(episode, command)
                 }
                 playback.castDevice?.let { device ->
                     Text(
@@ -187,11 +201,13 @@ internal fun PlayerScreen(
                     }
                 }
                 // Offered only while the station names no song and the recognition app is there to ask.
-                if (playback.track == null && playback.active && !playback.buffering && recognizer.available) {
+                if (episode == null && playback.track == null && playback.active && !playback.buffering && recognizer.available) {
                     RecognizeButton(recognizer)
                 }
                 val announced = Modifier.testTag("playerStatus").semantics { liveRegion = LiveRegionMode.Polite }
-                if (playback.onAir && !playback.dataWarning) {
+                if (episode != null && playback.onAir) {
+                    // The seek bar above already says that the episode is running and where.
+                } else if (playback.onAir && !playback.dataWarning) {
                     // "On the air" is a state, not something to press: a lit dot and a word, no button shape.
                     Row(announced.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(8.dp).background(colors.primary, CircleShape))
@@ -217,13 +233,19 @@ internal fun PlayerScreen(
                         playback.remainingMs?.let(::countdownLabel) ?: stringResource(R.string.sleep),
                         R.drawable.dark_mode, Modifier.weight(1f).testTag("timer"),
                     ) { timer = true }
-                    ActionTile(stringResource(R.string.about_station), R.drawable.info, Modifier.weight(1f).testTag("aboutStation"), onDetails)
-                    ActionTile(stringResource(R.string.tracks), R.drawable.history, Modifier.weight(1f).testTag("tracks")) { tracks = true }
+                    if (episode == null) {
+                        ActionTile(stringResource(R.string.about_station), R.drawable.info, Modifier.weight(1f).testTag("aboutStation"), onDetails)
+                        ActionTile(stringResource(R.string.tracks), R.drawable.history, Modifier.weight(1f).testTag("tracks")) { tracks = true }
+                    } else {
+                        ActionTile(stringResource(R.string.speed, speedLabel(episode.speed)), R.drawable.tune, Modifier.weight(1f).testTag("episodeSpeed")) {
+                            command(Command.Speed(nextSpeed(episode.speed)))
+                        }
+                    }
                 }
-                StreamChoices(playback, station, command)
+                if (episode == null) StreamChoices(playback, station, command)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val context = LocalContext.current
-                    shareText(station)?.let { text ->
+                    if (episode == null) shareText(station)?.let { text ->
                         TextButton(onClick = { context.shareText(text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("shareStation")) {
                             Text(stringResource(R.string.share_station))
                         }
@@ -298,14 +320,55 @@ private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, tog
         IconButton(onClick = stop, modifier = Modifier.testTag("playerStop")) {
             Icon(painterResource(R.drawable.stop), stringResource(R.string.stop))
         }
-        IconButton(
-            onClick = { command(Command.Skip(-1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("previous"),
-        ) { Icon(painterResource(R.drawable.previous), stringResource(R.string.previous)) }
+        if (playback.episode != null) {
+            JumpButton("−15", R.string.jump_back, "jumpBack") { command(Command.Jump(-15_000)) }
+        } else {
+            IconButton(
+                onClick = { command(Command.Skip(-1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("previous"),
+            ) { Icon(painterResource(R.drawable.previous), stringResource(R.string.previous)) }
+        }
         PlayButton(playback, toggle, Modifier.size(84.dp), RoundedCornerShape(30.dp))
-        IconButton(
-            onClick = { command(Command.Skip(1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("next"),
-        ) { Icon(painterResource(R.drawable.next), stringResource(R.string.next)) }
+        if (playback.episode != null) {
+            JumpButton("+30", R.string.jump_forward, "jumpForward") { command(Command.Jump(30_000)) }
+        } else {
+            IconButton(
+                onClick = { command(Command.Skip(1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("next"),
+            ) { Icon(painterResource(R.drawable.next), stringResource(R.string.next)) }
+        }
         Box(Modifier.size(48.dp), Alignment.Center) { CastButton() }
+    }
+}
+
+/** A step within an episode, labelled with its size the way podcast players do. */
+@Composable
+private fun JumpButton(label: String, description: Int, tag: String, onClick: () -> Unit) {
+    val spoken = stringResource(description)
+    IconButton(onClick = onClick, modifier = Modifier.testTag(tag).semantics { contentDescription = spoken }) {
+        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    }
+}
+
+internal fun speedLabel(speed: Float): String = if (speed % 1f == 0f) speed.toInt().toString() else "%.1f".format(speed)
+
+/** Where the listener is in the episode; dragging moves there once the finger lifts, so the sound does not stutter along. */
+@Composable
+private fun EpisodeSeek(episode: EpisodeOnAir, command: (Command) -> Unit) {
+    val length = episode.durationMs?.takeIf { it > 0 }
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    val position = dragged?.let { (it * (length ?: 0)).toLong() } ?: episode.positionMs
+    val spoken = stringResource(R.string.episode_position)
+    Column(Modifier.widthIn(max = 540.dp).fillMaxWidth()) {
+        Slider(
+            value = dragged ?: if (length == null) 0f else (episode.positionMs.toFloat() / length).coerceIn(0f, 1f),
+            onValueChange = { dragged = it },
+            onValueChangeFinished = { dragged?.let { share -> length?.let { command(Command.Seek((share * it).toLong())) } }; dragged = null },
+            enabled = length != null,
+            modifier = Modifier.testTag("episodeSeek").semantics { contentDescription = spoken },
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(clock(position), Modifier.weight(1f).testTag("episodeAt"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (length != null) Text("−" + clock((length - position).coerceAtLeast(0)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

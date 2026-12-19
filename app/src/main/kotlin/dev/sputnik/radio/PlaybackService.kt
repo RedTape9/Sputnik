@@ -43,6 +43,9 @@ fun Station.mediaItem(stream: Stream): MediaItem = MediaItem.Builder()
     )
     .build()
 
+/** An episode in the player: where the listener is, how long it is, and how fast it plays. */
+data class EpisodeOnAir(val podcast: Podcast, val episode: Episode, val positionMs: Long, val durationMs: Long?, val speed: Float)
+
 data class Playback(
     val stationId: String? = null,
     val title: String = "",
@@ -71,6 +74,10 @@ data class Playback(
     val troubled: Set<String> = emptySet(),
     /** The TV or speaker that is playing instead of the phone, if any. */
     val castDevice: String? = null,
+    /** Shows the listener follows and how far they got in their episodes. */
+    val podcasts: PodcastLibrary = PodcastLibrary(),
+    /** The episode that is loaded instead of a live station, with the place in it. */
+    val episode: EpisodeOnAir? = null,
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -159,6 +166,7 @@ class PlaybackService : MediaSessionService() {
         release = { if (output !== player) output.release(); player.release() }
         radio = RadioPlayer(
             output, ListeningPreferences(this), LocalTracks(this), LocalListening(this),
+            podcasts = LocalPodcasts(this),
             applyBuffer = { loading.profile = it }, castName = { CastSupport.deviceName(this) }, now = SystemClock::elapsedRealtime,
         )
         session = MediaSession.Builder(this, StationControls(output, radio)).build()

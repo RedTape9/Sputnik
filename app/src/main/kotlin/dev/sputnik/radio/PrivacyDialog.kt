@@ -20,8 +20,6 @@ internal fun PrivacyDialog(
     clearCatalog: () -> Unit,
     clearFavorites: () -> Unit,
     command: (Command) -> Unit,
-    personal: Boolean = true,
-    setPersonal: (Boolean) -> Unit = {},
     dismiss: () -> Unit,
 ) {
     var confirmFavorites by remember { mutableStateOf(false) }
@@ -33,13 +31,6 @@ internal fun PrivacyDialog(
                 Text(stringResource(R.string.privacy_local))
                 Text(stringResource(R.string.privacy_network_title), fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.privacy_network), style = MaterialTheme.typography.bodyMedium)
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("personalPicks").toggleable(personal, onValueChange = setPersonal),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.personal_picks), Modifier.weight(1f))
-                    Switch(checked = personal, onCheckedChange = null)
-                }
                 Text(stringResource(R.string.privacy_delete_title), Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold)
                 Removal(R.string.clear_recents, "clearSearches", clearSearches)
                 Removal(R.string.clear_catalog, "clearCatalog", clearCatalog)

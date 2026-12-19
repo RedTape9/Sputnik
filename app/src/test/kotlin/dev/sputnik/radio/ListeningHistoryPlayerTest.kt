@@ -154,23 +154,6 @@ class ListeningHistoryPlayerTest {
         compose.onNodeWithTag("forgetRecent").assertDoesNotExist()
     }
 
-    @Test fun suggestedStationsOfferNoRemoval() {
-        val model = RadioModel(
-            StationCatalog { emptyList() }, LocalFavorites(context),
-            listOf(jazz.copy(popularity = 9), rock.copy(popularity = 5)), Dispatchers.Unconfined,
-        )
-        compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
-        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("recommend-others"))
-        compose.onNodeWithTag("pick-a").performTouchInput { longClick() }
-        compose.onNodeWithTag("forgetRecent").assertDoesNotExist()
-    }
-
-    @Test fun whatWasHeardShapesTheSuggestionsEvenWithoutFavorites() {
-        val model = model()
-        compose.setContent { RadioScreen(model, Playback(listened = ListeningHistory().record(jazz, 1)), { _, _ -> }, {}, {}, {}) }
-        compose.runOnIdle { assertEquals(listOf("c"), model.state.value.forYou.map { it.id }.take(1)) }
-    }
-
     @Test fun historyIsManagedFromTheSettings() {
         val commands = mutableListOf<Command>()
         val heard = ListeningHistory().record(jazz, 1).record(rock, 2)

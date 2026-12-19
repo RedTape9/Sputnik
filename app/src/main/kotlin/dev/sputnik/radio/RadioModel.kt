@@ -28,15 +28,6 @@ private class RememberedShelves : ShelfBook {
     override fun save(shelves: Shelves) { kept = shelves }
 }
 
-/** Whether suggestions may use the listener's own listening. */
-interface DiscoveryBook {
-    var personal: Boolean
-}
-
-private class RememberedDiscovery : DiscoveryBook {
-    override var personal: Boolean = true
-}
-
 interface SearchBook {
     fun load(): SavedSearches
     fun save(searches: SavedSearches)
@@ -108,7 +99,6 @@ data class RadioState(
     val sharedMissing: Boolean = false,
     val troubled: Set<String> = emptySet(),
     val searches: SavedSearches = SavedSearches(),
-    val personal: Boolean = true,
     val view: ViewOptions = ViewOptions(),
     val plainStreams: Boolean = false,
 ) {
@@ -116,20 +106,11 @@ data class RadioState(
     val facets = facets(source)
     val visible = sortStations(selectStations(source, filters, troubled), sort)
 
-    /** Recommendations belong to the start list; they step aside for a search and for the favorites. */
+    /** The start list with its extras; they step aside for a search and for the favorites. */
     val recommending = !favoritesOnly && !online && filters.query.isBlank()
-
-    /** Suggestions respect the active filters. */
-    val candidates = if (recommending) selectStations(stations, filters, troubled) else emptyList()
-    val othersLike = mostListened(candidates, PICKS)
-    val forYou = if (personal) recommend(candidates, saved + listened, PICKS) else emptyList()
-    val fresh = newest(candidates, PICKS)
-
-    fun surprise(seed: Int) = randomPicks(candidates, seed, PICKS)
 }
 
 private const val SAVED_LOOKUPS = 40
-private const val PICKS = 12
 
 class RadioModel(
     private val catalog: StationCatalog,
@@ -145,13 +126,12 @@ class RadioModel(
     private val shelves: ShelfBook = RememberedShelves(),
     private val lookup: StationLookup = StationLookup { null },
     private val searches: SearchBook = RememberedSearches(),
-    private val discovery: DiscoveryBook = RememberedDiscovery(),
     private val policy: StreamPolicy = RememberedPolicy(),
 ) : ViewModel() {
     private var home = cache.load().ifEmpty { seed }.permitted(policy.plain)
     private val current = MutableStateFlow(
         RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark, shelves = shelves.load(), searches = searches.load(),
-            personal = discovery.personal, view = appearance.view, plainStreams = policy.plain,
+            view = appearance.view, plainStreams = policy.plain,
         ),
     )
     val state = current.asStateFlow()
@@ -214,11 +194,6 @@ class RadioModel(
 
     fun setFilters(filters: Filters) {
         current.update { it.copy(filters = filters) }
-    }
-
-    fun setPersonal(allowed: Boolean) {
-        discovery.personal = allowed
-        current.update { it.copy(personal = allowed) }
     }
 
     private fun keepSearches(changed: SavedSearches) {
