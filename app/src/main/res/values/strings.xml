@@ -274,10 +274,5 @@
     <string name="limit_conflict_some">Some streams are above the limit of %1$d kbit/s for this network.</string>
     <string name="to_top">Back to top</string>
     <string name="recognize">Recognize with Shazam</string>
-    <string name="recognize_listening">Shazam is listening. The title appears here in a moment.</string>
     <string name="recognize_opened">Shazam was opened. Share the song from there to Sputnik to keep its title.</string>
-    <string name="recognize_explain">Sputnik can start Shazam and take over the title by itself. For that it needs access to notifications: it presses the “Tap to Shazam” notification and reads the result. Sputnik looks only at notifications from Shazam, although the system grants access to all of them. In Shazam, “Notification bar” must be switched on. Without access Sputnik only opens Shazam.</string>
-    <string name="recognize_allow">Allow access</string>
-    <string name="recognize_without">Just open Shazam</string>
-    <string name="shazam_access_label">Sputnik: song title from Shazam</string>
 </resources>
