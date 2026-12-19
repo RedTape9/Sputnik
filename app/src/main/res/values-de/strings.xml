@@ -307,4 +307,5 @@
     <string name="hint_unsave">Titel entfernen</string>
     <string name="hint_copy">Kopieren</string>
     <string name="hint_web">Im Web suchen</string>
+    <string name="view_wallpaper">Farben vom Hintergrundbild</string>
 </resources>

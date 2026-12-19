@@ -101,7 +101,7 @@ fun RadioScreen(
             })
         }
     }
-    SputnikTheme(dark, state.view.black, state.view.calm) {
+    SputnikTheme(dark, state.view.black, state.view.calm, state.view.wallpaper) {
         CompositionLocalProvider(LocalNotices provides notices) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -109,7 +109,7 @@ fun RadioScreen(
             bottomBar = {
                 // The bar grows into place when listening starts and folds away when it stops, so the list
                 // underneath is never jolted. What it showed last stays readable while it leaves.
-                val calm = state.view.calm
+                val calm = LocalCalm.current
                 val last = remember { mutableStateOf(playback) }
                 if (playback.stationId != null) last.value = playback
                 AnimatedVisibility(

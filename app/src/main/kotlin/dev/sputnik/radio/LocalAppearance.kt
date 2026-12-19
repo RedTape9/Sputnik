@@ -19,6 +19,7 @@ class LocalAppearance(context: Context) : Appearance {
             picksFirst = preferences.getBoolean("picks-first", false),
             black = preferences.getBoolean("black", false),
             calm = preferences.getBoolean("calm", false),
+            wallpaper = preferences.getBoolean("wallpaper", false),
         )
         set(value) = preferences.edit {
             putBoolean("grid", value.grid)
@@ -27,5 +28,6 @@ class LocalAppearance(context: Context) : Appearance {
             putBoolean("picks-first", value.picksFirst)
             putBoolean("black", value.black)
             putBoolean("calm", value.calm)
+            putBoolean("wallpaper", value.wallpaper)
         }
 }

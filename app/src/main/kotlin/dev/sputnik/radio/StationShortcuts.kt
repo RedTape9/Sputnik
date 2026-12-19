@@ -24,7 +24,7 @@ object StationShortcuts {
     private fun shortcut(context: Context, station: Station, picture: Bitmap? = null) = ShortcutInfoCompat.Builder(context, "station-${station.id}")
         .setShortLabel(station.name.take(24))
         .setLongLabel(station.name)
-        .setIcon(picture?.let(IconCompat::createWithAdaptiveBitmap) ?: IconCompat.createWithResource(context, R.drawable.ic_radio))
+        .setIcon(picture?.let(IconCompat::createWithAdaptiveBitmap) ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher))
         .setIntent(
             Intent(context, MainActivity::class.java).setAction(PLAY_STATION).putExtra(STATION_ID, station.id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),

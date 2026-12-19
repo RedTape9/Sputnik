@@ -33,9 +33,9 @@ class ViewOptionsScreenTest {
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("settings").performClick()
         compose.onNodeWithTag("viewOptions").performScrollTo().performClick()
-        for (tag in listOf("view-grid", "view-compact", "view-details", "view-picks", "view-black", "view-calm"))
+        for (tag in listOf("view-grid", "view-compact", "view-details", "view-picks", "view-black", "view-calm", "view-wallpaper"))
             compose.onNodeWithTag(tag).performScrollTo().performClick()
-        val all = ViewOptions(grid = true, compact = true, streamDetails = true, picksFirst = true, black = true, calm = true)
+        val all = ViewOptions(grid = true, compact = true, streamDetails = true, picksFirst = true, black = true, calm = true, wallpaper = true)
         compose.runOnIdle { assertEquals(all, model.state.value.view) }
         assertEquals(all, model().state.value.view)
     }

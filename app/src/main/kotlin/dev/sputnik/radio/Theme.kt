@@ -1,5 +1,12 @@
 package dev.sputnik.radio
 
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -108,18 +115,31 @@ private fun typography(display: FontFamily) = Typography().run {
 private fun TextStyle.flowing() = copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
 
 @Composable
-internal fun SputnikTheme(dark: Boolean, black: Boolean = false, calm: Boolean = false, content: @Composable () -> Unit) {
+internal fun SputnikTheme(dark: Boolean, black: Boolean = false, calm: Boolean = false, wallpaper: Boolean = false, content: @Composable () -> Unit) {
     val language = LocalConfiguration.current.locales[0].language
     val type = remember(language) { typography(if (language in cyrillicLanguages) FontFamily.Default else Display) }
+    val context = LocalContext.current
+    // Material You: on Android 12+ the listener may let the wallpaper set the colours; Sputnik's own are the default.
+    val fromWallpaper = wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val colours = when {
+        fromWallpaper && dark && black -> dynamicDarkColorScheme(context).onBlack()
+        fromWallpaper && dark -> dynamicDarkColorScheme(context)
+        fromWallpaper -> dynamicLightColorScheme(context)
         dark && black -> Blackout
         dark -> Night
         else -> Day
     }
-    CompositionLocalProvider(LocalTints provides if (dark) nightTints else dayTints, LocalCalm provides calm) {
+    // "Remove animations" in the system's accessibility settings asks for the same as the app's own switch.
+    val still = calm || remember(context) { animationsRemoved(context) }
+    CompositionLocalProvider(LocalTints provides if (dark) nightTints else dayTints, LocalCalm provides still) {
         MaterialTheme(colorScheme = colours, typography = type, content = content)
     }
 }
+
+internal fun animationsRemoved(context: Context): Boolean =
+    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+private fun ColorScheme.onBlack() = copy(background = Color.Black, surface = Color(0xFF0C0C0C), surfaceContainerLowest = Color.Black)
 
 /** The dark theme on a pure black ground: on OLED screens black pixels are switched off. */
 private val Blackout = Night.copy(
