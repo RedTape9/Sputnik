@@ -164,6 +164,30 @@ class RadioModel(
     /** Removes the stored copy of the start list; the list on screen stays until the next start. */
     fun clearCache() = cache.save(emptyList())
 
+    /** Adds imported stations; ones already saved stay untouched. */
+    fun addStations(stations: List<Station>) = saveFavorites((current.value.saved + stations).distinctBy { it.id })
+
+    fun preview(list: String): ImportPreview? = previewImport(list, current.value.saved)
+
+    fun exportFavorites(): Export = exportM3u(current.value.saved)
+
+    fun backup(history: ListeningHistory?, profiles: Profiles): String =
+        BackupStorage.encode(Backup(current.value.saved, history, profiles, current.value.dark))
+
+    /** Applies a backup file to favorites and appearance. Null means the file is no backup and nothing changed. */
+    fun restore(file: String, replace: Boolean, history: ListeningHistory, profiles: Profiles): Backup? {
+        val backup = BackupStorage.decode(file) ?: return null
+        val restored = Backup(current.value.saved, history, profiles, current.value.dark).restore(backup, replace)
+        saveFavorites(restored.favorites)
+        restored.dark?.let(::setDark)
+        return restored
+    }
+
+    private fun saveFavorites(stations: List<Station>) {
+        favorites.save(stations)
+        current.update { it.copy(saved = stations) }
+    }
+
     fun clearFavorites() {
         favorites.save(emptyList())
         current.update { it.copy(saved = emptyList()) }
