@@ -272,10 +272,5 @@
     <string name="limit_conflict_some">Некоторые потоки превышают лимит %1$d кбит/с для этой сети.</string>
     <string name="to_top">Наверх</string>
     <string name="recognize">Распознать через Shazam</string>
-    <string name="recognize_listening">Shazam слушает. Название сейчас появится здесь.</string>
     <string name="recognize_opened">Shazam открыт. Чтобы сохранить название, поделитесь песней оттуда в Sputnik.</string>
-    <string name="recognize_explain">Sputnik может запустить Shazam и сам подставить название. Для этого нужен доступ к уведомлениям: приложение нажимает уведомление «Коснитесь для Shazam» и читает результат. Sputnik смотрит только уведомления Shazam, хотя система выдаёт доступ ко всем. В Shazam должна быть включена «Панель уведомлений». Без доступа Sputnik просто откроет Shazam.</string>
-    <string name="recognize_allow">Разрешить доступ</string>
-    <string name="recognize_without">Просто открыть Shazam</string>
-    <string name="shazam_access_label">Sputnik: название песни из Shazam</string>
 </resources>

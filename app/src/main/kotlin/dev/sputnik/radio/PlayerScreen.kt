@@ -2,7 +2,6 @@ package dev.sputnik.radio
 
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.unit.Dp
-import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -289,58 +288,21 @@ private fun StreamChoices(playback: Playback, station: Station, command: (Comman
     }
 }
 
-/**
- * Asks the recognition app for the song. The first time it explains that the title can only arrive
- * by itself when the app may read that one notification; afterwards a tap simply starts.
- */
+/** Hands over to the recognition app and says how the title finds its way back. */
 @Composable
 private fun RecognizeButton(recognizer: Recognizer) {
-    val context = LocalContext.current
-    val asked = remember { context.getSharedPreferences("recognition", Context.MODE_PRIVATE) }
-    var explaining by remember { mutableStateOf(false) }
-    var started by remember { mutableStateOf<Boolean?>(null) }
+    var started by remember { mutableStateOf(false) }
     OutlinedButton(
-        onClick = {
-            if (!recognizer.automatic && !asked.getBoolean("explained", false)) explaining = true
-            else started = recognizer.start()
-        },
+        onClick = { recognizer.start(); started = true },
         modifier = Modifier.heightIn(min = 48.dp).testTag("recognize"),
     ) {
         Icon(Icons.Default.Search, null, Modifier.size(18.dp))
         Text(stringResource(R.string.recognize), Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    started?.let { background ->
+    if (started) {
         Text(
-            stringResource(if (background) R.string.recognize_listening else R.string.recognize_opened),
+            stringResource(R.string.recognize_opened),
             Modifier.testTag("recognizeHint"), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
-        )
-    }
-    // Whoever chose "just open" the first time can still switch to the automatic way later.
-    if (!recognizer.automatic && started != null) {
-        TextButton(onClick = recognizer::allow, modifier = Modifier.testTag("recognizeAllowLater")) {
-            Text(stringResource(R.string.recognize_allow))
-        }
-    }
-    if (explaining) {
-        fun done(action: () -> Unit) {
-            asked.edit().putBoolean("explained", true).apply()
-            explaining = false
-            action()
-        }
-        AlertDialog(
-            onDismissRequest = { explaining = false },
-            title = { Text(stringResource(R.string.recognize)) },
-            text = { Text(stringResource(R.string.recognize_explain)) },
-            confirmButton = {
-                Button(onClick = { done(recognizer::allow) }, modifier = Modifier.testTag("recognizeAllow")) {
-                    Text(stringResource(R.string.recognize_allow))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { done { started = recognizer.start() } }, modifier = Modifier.testTag("recognizeWithout")) {
-                    Text(stringResource(R.string.recognize_without))
-                }
-            },
         )
     }
 }

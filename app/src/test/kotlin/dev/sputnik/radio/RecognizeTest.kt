@@ -1,6 +1,5 @@
 package dev.sputnik.radio
 
-import android.app.Notification
 import android.content.Context
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -24,11 +23,9 @@ class RecognizeTest {
     private val jazz = Station("a", "Jazz One", "DE", "de", listOf(stream))
     private val silent = Playback(stationId = "a", title = "Jazz One", station = jazz, stream = stream, active = true)
 
-    private class Fake(override val available: Boolean = true, override var automatic: Boolean = false) : Recognizer {
+    private class Fake(override val available: Boolean = true) : Recognizer {
         var starts = 0
-        var allowed = 0
-        override fun start(): Boolean { starts++; return automatic }
-        override fun allow() { allowed++ }
+        override fun start() { starts++ }
     }
 
     private fun show(playback: Playback, recognizer: Recognizer) {
@@ -47,36 +44,13 @@ class RecognizeTest {
         compose.onNodeWithTag("recognize").assertDoesNotExist()
     }
 
-    @Test fun theFirstTapExplainsTheAccessAndLeadsToTheSystemSetting() {
+    @Test fun oneTapOpensShazamAndSaysHowTheTitleComesBack() {
         val recognizer = Fake()
         show(silent, recognizer)
-        compose.onNodeWithTag("recognize").performScrollTo().performClick()
-        compose.onNodeWithText("only at notifications from Shazam", substring = true).assertExists()
-        assertEquals(0, recognizer.starts)
-        compose.onNodeWithTag("recognizeAllow").performClick()
-        assertEquals(1, recognizer.allowed)
-    }
-
-    @Test fun whoDeclinesGetsShazamOpenedAndIsNotAskedAgain() {
-        val recognizer = Fake()
-        show(silent, recognizer)
-        compose.onNodeWithTag("recognize").performScrollTo().performClick()
-        compose.onNodeWithTag("recognizeWithout").performClick()
-        assertEquals(1, recognizer.starts)
-        compose.onNodeWithTag("recognizeHint").assertTextContains("Shazam was opened", substring = true)
-        compose.onNodeWithTag("recognize").performScrollTo().performClick()
-        assertEquals(2, recognizer.starts)
-        compose.onNodeWithTag("recognizeAllowLater").performScrollTo().performClick()
-        assertEquals(1, recognizer.allowed)
-    }
-
-    @Test fun withAccessOneTapStartsListeningInTheBackground() {
-        val recognizer = Fake(automatic = true)
-        show(silent, recognizer)
+        compose.onNodeWithTag("recognizeHint").assertDoesNotExist()
         compose.onNodeWithTag("recognize").performScrollTo().performClick()
         assertEquals(1, recognizer.starts)
-        compose.onNodeWithTag("recognizeHint").assertTextContains("Shazam is listening", substring = true)
-        compose.onNodeWithTag("recognizeAllowLater").assertDoesNotExist()
+        compose.onNodeWithTag("recognizeHint").assertTextContains("Share the song", substring = true)
     }
 
     private fun radio(player: ExoPlayer, clock: () -> Long) =
@@ -104,35 +78,16 @@ class RecognizeTest {
         player.release()
     }
 
-    @Test fun onlyAShazamResultShortlyAfterAskingBecomesTheTitle() {
-        val commands = mutableListOf<Command>()
-        PlaybackLink.commands = { commands += it }
-        try {
-            val listener = org.robolectric.Robolectric.setupService(ShazamListener::class.java)
-            fun post(pkg: String, title: String, text: String, ongoing: Boolean = false) {
-                val notification = Notification.Builder(context, "x").setContentTitle(title).setContentText(text).setOngoing(ongoing).build()
-                listener.onNotificationPosted(android.service.notification.StatusBarNotification(pkg, pkg, 1, null, 0, 0, 0, notification, android.os.Process.myUserHandle(), 0))
-            }
-            post(SHAZAM, "So What", "Miles Davis")
-            assertTrue("nothing was asked for", commands.isEmpty())
-            ShazamListener.expectUntil = android.os.SystemClock.elapsedRealtime() + 60_000
-            post("com.other.app", "Secret", "Message")
-            post(SHAZAM, "Tap to Shazam", "Identify music", ongoing = true)
-            post(SHAZAM, "Not a status", "But ongoing", ongoing = true)
-            assertTrue(commands.isEmpty())
-            post(SHAZAM, "So What", "Miles Davis")
-            post(SHAZAM, "Second", "Result")
-            assertEquals(listOf<Command>(Command.Recognized(Track("Miles Davis", "So What"))), commands)
-        } finally {
-            PlaybackLink.commands = null
-            ShazamListener.expectUntil = 0
-        }
+    @Test fun theAppAsksForNoAccessToNotifications() {
+        // Android refuses to install apps from outside the Play Store that declare a notification listener.
+        val info = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SERVICES)
+        val guarded = info.services.orEmpty().filter { it.permission == "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" }
+        assertTrue(guarded.map { it.name }.toString(), guarded.isEmpty())
     }
 
     @Test fun whetherShazamIsInstalledDecidesIfRecognitionIsOffered() {
         val recognizer = ShazamRecognizer(context)
         assertFalse(recognizer.available)
-        assertFalse(recognizer.automatic)
         val shazam = android.content.pm.PackageInfo().apply { packageName = SHAZAM }
         org.robolectric.Shadows.shadowOf(context.packageManager).installPackage(shazam)
         val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER).setPackage(SHAZAM)
