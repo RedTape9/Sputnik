@@ -49,8 +49,8 @@ class ScreenshotTest {
         playback: Playback = playing,
         screen: String = "",
         fontScale: Float = 1f,
-        act: () -> Unit = {},
         prepare: (RadioModel) -> Unit = {},
+        act: () -> Unit = {},
     ) {
         RuntimeEnvironment.setQualifiers("+$language$screen")
         RuntimeEnvironment.setFontScale(fontScale)
