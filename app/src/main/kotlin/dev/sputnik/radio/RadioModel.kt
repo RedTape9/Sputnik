@@ -131,6 +131,7 @@ data class RadioState(
     fun surprise(seed: Int) = randomPicks(candidates, seed, PICKS)
 }
 
+private const val SAVED_LOOKUPS = 40
 private const val PICKS = 12
 
 class RadioModel(
@@ -169,6 +170,7 @@ class RadioModel(
             val stations = mergeVariants(regions.flatMap { rankByQuality(mergeVariants(popularOrNothing(it))) })
             stations.also { if (it.isNotEmpty()) cache.save(it) }
         }
+        refreshSavedDetails(fresh)
         if (fresh.isEmpty()) return@launch
         refreshFavorites(fresh)
         home = fresh
@@ -176,6 +178,18 @@ class RadioModel(
     }
 
     /** Favorites saved long ago gain logos and new stream addresses whenever the directory shows them again. */
+    /**
+     * Favorites that the start list does not contain are asked from the directory one by one,
+     * so they also get a logo, a website or new addresses that appeared after they were saved.
+     */
+    private suspend fun refreshSavedDetails(fresh: List<Station>) {
+        val known = fresh.map { it.id }.toSet()
+        val wanted = current.value.saved.filter { !it.isCustom && it.id !in known }.take(SAVED_LOOKUPS)
+        if (wanted.isEmpty()) return
+        val found = withContext(dispatcher) { wanted.mapNotNull { runCatching { lookup.byId(it.id) }.getOrNull() } }
+        if (found.isNotEmpty()) refreshFavorites(found)
+    }
+
     private fun refreshFavorites(directory: List<Station>) {
         val updated = refreshSaved(current.value.saved, directory)
         if (updated == current.value.saved) return

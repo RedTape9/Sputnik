@@ -58,6 +58,13 @@ fun RadioScreen(
     var renaming by remember { mutableStateOf<Station?>(null) }
     var alarmsOpen by remember { mutableStateOf(false) }
     var viewOpen by remember { mutableStateOf(false) }
+    // The playing station may come from an older copy; its picture follows what the lists know now.
+    @Suppress("NAME_SHADOWING")
+    val playback = playback.station?.let { playing ->
+        val known = (state.saved + state.stations).find { it.id == playing.id }
+        if (known == null || (known.logo == playing.logo && known.homepage == playing.homepage)) playback
+        else playback.copy(station = playing.copy(logo = known.logo.ifEmpty { playing.logo }, homepage = known.homepage.ifEmpty { playing.homepage }))
+    } ?: playback
     val heard = playback.listened.stations
     LaunchedEffect(heard) { model.setListened(heard) }
     LaunchedEffect(playback.troubled) { model.setTroubled(playback.troubled) }

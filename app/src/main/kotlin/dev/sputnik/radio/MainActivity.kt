@@ -21,11 +21,20 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.util.Locale
 
+private val feeds by lazy { BroadcasterFeeds() }
+private val browser by lazy { RadioBrowser() }
+
+/** Where stations come from. Tests replace these so that no test depends on the network. */
+internal var stationSources: () -> StationDirectory = { CombinedDirectory(listOf(feeds, browser)) }
+internal var stationLookup: () -> StationLookup = {
+    StationLookup { id -> if (id.startsWith(OFFICIAL)) feeds.byId(id) else browser.byId(id) }
+}
+
 class MainActivity : AppCompatActivity() {
     private val model by viewModels<RadioModel> {
         viewModelFactory {
             initializer {
-                val directory = CombinedDirectory(listOf(BroadcasterFeeds(), RadioBrowser()))
+                val directory = stationSources()
                 RadioModel(
                     directory, LocalFavorites(applicationContext), featuredStations,
                     queries = LocalRecents(applicationContext),
@@ -35,7 +44,7 @@ class MainActivity : AppCompatActivity() {
                     country = Locale.getDefault().country,
                     appearance = LocalAppearance(applicationContext),
                     shelves = LocalShelves(applicationContext),
-                    lookup = RadioBrowser(),
+                    lookup = stationLookup(),
                     searches = LocalSearches(applicationContext),
                     discovery = LocalDiscovery(applicationContext),
                 )
