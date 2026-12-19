@@ -50,6 +50,7 @@ class ScreenshotTest {
         screen: String = "",
         fontScale: Float = 1f,
         act: () -> Unit = {},
+        prepare: (RadioModel) -> Unit = {},
     ) {
         RuntimeEnvironment.setQualifiers("+$language$screen")
         RuntimeEnvironment.setFontScale(fontScale)
@@ -59,6 +60,7 @@ class ScreenshotTest {
         )
         model.setDark(dark)
         model.toggleFavorite(antenne)
+        prepare(model)
         compose.setContent { RadioScreen(model, playback, { _, _ -> }, {}, {}, {}) }
         act()
         compose.waitForIdle()
@@ -112,6 +114,18 @@ class ScreenshotTest {
     }
 
     @Test fun bufferProfilesGerman() = shoot("network-buffer-light-de", "de", false, act = menu("network") { compose.onNodeWithTag("buffer-Unstable").performScrollTo() })
+
+    @Test fun favoriteCollectionsGerman() = shoot("favorites-collections-dark-de", "de", true, prepare = { model ->
+        model.toggleFavorite(stations[0])
+        model.toggleFavorite(stations[1])
+        model.createFolder("Morgens")
+        model.createFolder("Jazz am Abend")
+        model.toggleInFolder(1, antenne.id)
+        model.pin(stations[1].id)
+        model.showFavorites(true)
+        model.showFolder(1)
+        model.showFolder(null)
+    }, act = { compose.onNodeWithTag("folder-1").performClick() })
 
     @Test fun settingsMenuGerman() = shoot("settings-dark-de", "de", true) { compose.onNodeWithTag("settings").performClick() }
 }

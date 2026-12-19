@@ -51,8 +51,11 @@ class PlayerExtrasTest {
         val model = model()
         model.showFavorites(true)
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
-        compose.onNodeWithContentDescription("Rename Radio One").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Rename Old name").performClick()
+        compose.onNodeWithTag("more-1").performClick()
+        compose.onNodeWithTag("renameStation").assertDoesNotExist()
+        compose.onNodeWithTag("pin").performClick()
+        compose.onNodeWithTag("more-${mine.id}").performClick()
+        compose.onNodeWithTag("renameStation").performClick()
         compose.onNodeWithTag("stationName").performTextClearance()
         compose.onNodeWithTag("stationName").performTextInput("Kitchen radio")
         compose.onNodeWithTag("confirmRename").performClick()

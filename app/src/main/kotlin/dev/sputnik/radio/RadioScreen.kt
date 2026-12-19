@@ -128,6 +128,7 @@ fun RadioScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        if (state.favoritesOnly && state.saved.isNotEmpty()) FolderBar(state.shelves, state.folder, model)
                         if (state.visible.isEmpty() && !state.searching) {
                             Notice(if (state.favoritesOnly && state.saved.isEmpty()) R.string.no_saved else R.string.no_results)
                         }
@@ -140,7 +141,10 @@ fun RadioScreen(
                         current = station.id == playback.stationId,
                         onSave = { model.toggleFavorite(station) },
                         onSelect = { select(station) },
-                        onRename = { renaming = station },
+                        pinned = state.favoritesOnly && station.id in state.shelves.pinned,
+                        actions = if (!state.favoritesOnly) null else { close ->
+                            FavoriteActions(station, state.shelves, model, rename = { renaming = station }, close = close)
+                        },
                         modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 12.dp),
                     )
                 }

@@ -213,4 +213,18 @@
     <string name="alarm_inexact">Genaue Wecker sind für Sputnik nicht erlaubt. Das System kann diesen Wecker verspätet auslösen.</string>
     <string name="alarm_allow_exact">Genaue Wecker erlauben</string>
     <string name="alarm_limits">Das Radio spielt mit der Medienlautstärke – prüfe sie vor dem Schlafen. Ohne Netz oder wenn der Sender stumm bleibt, ertönt stattdessen der Weckton des Telefons. Bei ausgeschaltetem Telefon klingelt der Wecker nicht, und ein strenger Energiesparmodus kann ihn verzögern oder verhindern.</string>
+    <string name="all_favorites">Alle</string>
+    <string name="new_folder">Neue Sammlung</string>
+    <string name="rename_folder">Sammlung umbenennen</string>
+    <string name="delete_folder">Sammlung löschen</string>
+    <string name="move_earlier">Nach vorn</string>
+    <string name="move_later">Nach hinten</string>
+    <string name="pin">Oben anpinnen</string>
+    <string name="unpin">Lösen</string>
+    <string name="pinned">Angepinnt</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <string name="folders">Sammlungen</string>
+    <string name="station_options">Optionen für %1$s</string>
+    <string name="rename_short">Umbenennen</string>
 </resources>
