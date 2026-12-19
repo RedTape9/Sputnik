@@ -156,4 +156,21 @@
     <string name="help_favorites_answer">Нажмите на звезду, чтобы сохранить станцию. Большой виджет показывает первые четыре избранные станции.</string>
     <string name="help_privacy">Что хранит приложение?</string>
     <string name="help_privacy_answer">Всё остаётся на этом устройстве. В разделе Настройки › Приватность и данные видно, к каким серверам обращается приложение, и можно удалить каждый вид данных.</string>
+    <string name="transfer">Импорт и резервная копия</string>
+    <string name="transfer_lists">Списки станций</string>
+    <string name="import_list">Импортировать список станций (M3U, PLS)</string>
+    <string name="export_list">Экспортировать избранное в M3U</string>
+    <string name="export_info">Станции, добавленные по адресу, и адреса с ключом в экспорт не попадают.</string>
+    <string name="import_invalid">Этот файл не является списком станций.</string>
+    <string name="import_skipped">%1$d уже сохранено, %2$d нельзя использовать</string>
+    <string name="transfer_backup">Резервная копия</string>
+    <string name="backup_history">Включить историю прослушивания</string>
+    <string name="backup_create">Сохранить файл копии</string>
+    <string name="backup_restore">Восстановить из файла копии</string>
+    <string name="backup_invalid">Этот файл не является резервной копией Sputnik. Ничего не изменено.</string>
+    <string name="backup_choice">Добавить копию к данным на этом устройстве или заменить избранное и настройки копией?</string>
+    <string name="backup_merge">Добавить</string>
+    <string name="backup_replace">Заменить</string>
+    <string name="backup_restored">Копия восстановлена.</string>
+    <plurals name="import_new"><item quantity="one">%1$d новая станция</item><item quantity="few">%1$d новые станции</item><item quantity="many">%1$d новых станций</item><item quantity="other">%1$d новой станции</item></plurals>
 </resources>

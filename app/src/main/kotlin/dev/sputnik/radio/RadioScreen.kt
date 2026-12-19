@@ -27,6 +27,7 @@ fun RadioScreen(
     onStop: () -> Unit,
     onLanguage: (String) -> Unit,
     command: (Command) -> Unit = {},
+    files: FileAccess = rememberFileAccess(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var networkOpen by remember { mutableStateOf(false) }
@@ -38,6 +39,7 @@ fun RadioScreen(
     var historyOpen by remember { mutableStateOf(false) }
     var privacyOpen by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
+    var transferOpen by remember { mutableStateOf(false) }
     val heard = playback.listened.stations
     LaunchedEffect(heard) { model.setListened(heard) }
     val focus = LocalFocusManager.current
@@ -73,6 +75,7 @@ fun RadioScreen(
                             dark = dark, onTheme = { model.setDark(!dark) }, onLanguage = onLanguage,
                             add = { addOpen = true }, network = { networkOpen = true }, history = { historyOpen = true },
                             privacy = { privacyOpen = true }, help = { helpOpen = true },
+                            transfer = { transferOpen = true },
                         )
                         QueryBox(state, model::setQuery) {
                             focus.clearFocus()
@@ -149,6 +152,7 @@ fun RadioScreen(
             PlayerScreen(playback, command, onToggle, onStop, onDismiss = { expanded = false })
         }
         if (helpOpen) HelpDialog { helpOpen = false }
+        if (transferOpen) TransferDialog(model, playback, files, command) { transferOpen = false }
         if (historyOpen) HistoryDialog(playback.listened, command) { historyOpen = false }
         if (privacyOpen) {
             PrivacyDialog(

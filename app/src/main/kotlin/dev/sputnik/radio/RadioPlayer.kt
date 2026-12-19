@@ -17,6 +17,7 @@ sealed interface Command {
     data class ForgetStation(val id: String) : Command
     data class RecordStations(val enabled: Boolean) : Command
     data object ClearStations : Command
+    data class RestoreStations(val history: ListeningHistory) : Command
     data object Toggle : Command
     data object Stop : Command
     data object CancelSleep : Command
@@ -114,6 +115,7 @@ class RadioPlayer(
             is Command.ForgetStation -> remember(listened.forget(command.id))
             is Command.RecordStations -> remember(listened.recording(command.enabled))
             Command.ClearStations -> remember(listened.clear())
+            is Command.RestoreStations -> remember(command.history)
             Command.ClearTracks -> {
                 history = history.clear()
                 library.history = history

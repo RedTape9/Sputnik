@@ -142,4 +142,17 @@ class RadioBrowserTest {
         assertTrue(HistoryStorage.decode(damaged).entries.isEmpty())
         assertFalse(HistoryStorage.decode(damaged).enabled)
     }
+
+    @Test fun backupFileRoundTripsEverythingAndRefusesDamagedOrForeignFiles() {
+        val station = Station("1", "Москва", "RU", "ru", listOf(Stream("https://example.org/a", "AAC", 96)), tags = listOf("news"))
+        val backup = Backup(
+            favorites = listOf(station), history = ListeningHistory().record(station, 7),
+            profiles = Profiles(Profile(Mode.BEST, 320), Profile(Mode.ECONOMY, 96), wifiOnly = true, blockRoaming = true), dark = true,
+        )
+        assertEquals(backup, BackupStorage.decode(BackupStorage.encode(backup)))
+        assertEquals(Backup(listOf(station)), BackupStorage.decode(BackupStorage.encode(Backup(listOf(station)))))
+        assertNull(BackupStorage.decode("{broken"))
+        assertNull(BackupStorage.decode("""{"some":"other file"}"""))
+        assertNull(BackupStorage.decode("[]"))
+    }
 }

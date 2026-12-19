@@ -158,4 +158,21 @@
     <string name="help_favorites_answer">Tap the star to save a station. The large widget shows your first four favorites.</string>
     <string name="help_privacy">What does the app store?</string>
     <string name="help_privacy_answer">Everything stays on this device. Under Settings › Privacy and data you can see which servers are contacted and delete each kind of data.</string>
+    <string name="transfer">Import and backup</string>
+    <string name="transfer_lists">Station lists</string>
+    <string name="import_list">Import station list (M3U, PLS)</string>
+    <string name="export_list">Export favorites as M3U</string>
+    <string name="export_info">Stations you added by address and addresses that carry a key are left out of the export.</string>
+    <string name="import_invalid">This file is not a station list.</string>
+    <string name="import_skipped">%1$d already saved, %2$d not usable</string>
+    <string name="transfer_backup">Backup</string>
+    <string name="backup_history">Include listening history</string>
+    <string name="backup_create">Save backup file</string>
+    <string name="backup_restore">Restore from backup file</string>
+    <string name="backup_invalid">This file is not a Sputnik backup. Nothing was changed.</string>
+    <string name="backup_choice">Add the backup to what is on this device, or replace favorites and settings with the backup?</string>
+    <string name="backup_merge">Add</string>
+    <string name="backup_replace">Replace</string>
+    <string name="backup_restored">Backup restored.</string>
+    <plurals name="import_new"><item quantity="one">%1$d new station</item><item quantity="other">%1$d new stations</item></plurals>
 </resources>
