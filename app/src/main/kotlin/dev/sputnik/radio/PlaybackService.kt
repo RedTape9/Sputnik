@@ -11,6 +11,7 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -49,16 +50,25 @@ data class Playback(
     val history: TrackHistory = TrackHistory(),
     val songs: Songs = Songs(),
     val listened: ListeningHistory = ListeningHistory(),
+    val technical: Technical = Technical(),
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
+private fun Player.audioFormat(): Format? =
+    currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
+        ?.let { group -> (0 until group.length).firstOrNull(group::isTrackSelected)?.let(group::getTrackFormat) }
+
+@androidx.annotation.OptIn(UnstableApi::class)
 fun Player.snapshot() = Playback(
-    detectedKbps = currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
-        ?.let { group ->
-            (0 until group.length).firstOrNull(group::isTrackSelected)
-                ?.let { group.getTrackFormat(it).averageBitrate }
-                ?.takeIf { it >= 1000 }?.div(1000)
-        },
+    detectedKbps = audioFormat()?.averageBitrate?.takeIf { it >= 1000 }?.div(1000),
+    technical = audioFormat().let { format ->
+        Technical(
+            format = format?.sampleMimeType,
+            channels = format?.channelCount?.takeIf { it > 0 },
+            sampleRate = format?.sampleRate?.takeIf { it > 0 },
+            bufferedMs = totalBufferedDuration.takeIf { currentMediaItem != null },
+        )
+    },
     stationId = currentMediaItem?.mediaId,
     title = currentMediaItem?.mediaMetadata?.title?.toString().orEmpty(),
     active = playWhenReady && playerError == null && playbackState != Player.STATE_ENDED,
@@ -97,12 +107,17 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        val loading = ProfiledLoading()
         val player = ExoPlayer.Builder(this)
+            .setLoadControl(loading)
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
-        radio = RadioPlayer(player, ListeningPreferences(this), LocalTracks(this), LocalListening(this), now = SystemClock::elapsedRealtime)
+        radio = RadioPlayer(
+            player, ListeningPreferences(this), LocalTracks(this), LocalListening(this),
+            applyBuffer = { loading.profile = it }, now = SystemClock::elapsedRealtime,
+        )
         session = MediaSession.Builder(this, StationControls(player, radio)).build()
         addSession(session)
         connectivity = getSystemService(ConnectivityManager::class.java)

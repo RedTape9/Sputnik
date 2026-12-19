@@ -185,4 +185,9 @@
     <string name="clear_statistics">Hörzeit löschen</string>
     <string name="duration_minutes">%1$d Min.</string>
     <string name="duration_hours">%1$d Std. %2$d Min.</string>
+    <string name="buffering_title">Pufferung</string>
+    <string name="buffer_fast">Schneller Start</string>
+    <string name="buffer_normal">Normal</string>
+    <string name="buffer_unstable">Instabiles Netz</string>
+    <string name="buffering_info">Ein größerer Puffer überbrückt Lücken in einem schwachen Netz. Dafür startet der Sender einige Sekunden später, liegt weiter hinter der Live-Sendung und lädt bis zu zwei Minuten voraus – das kostet mehr Daten, wenn du oft den Sender wechselst.</string>
 </resources>

@@ -25,6 +25,7 @@ data class Report(
     val codec: String?,
     val kbps: Int?,
     val stream: String?,
+    val technical: Technical = Technical(),
 )
 
 fun Report.text(): String = listOf(
@@ -36,4 +37,11 @@ fun Report.text(): String = listOf(
     "codec" to codec,
     "kbps" to kbps?.toString(),
     "stream" to stream?.let(::redactUrl),
+    "format" to technical.format,
+    "channels" to technical.channels?.toString(),
+    "sample rate" to technical.sampleRate?.let { "$it Hz" },
+    "buffered" to technical.bufferedMs?.let { "${it / 1000}.${it % 1000 / 100} s" },
+    "stalls" to technical.stalls?.toString(),
+    "last switch" to technical.lastSwitch?.name,
+    "buffer profile" to technical.buffer?.name,
 ).filter { it.second != null }.joinToString("\n") { "${it.first}: ${it.second}" }
