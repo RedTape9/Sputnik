@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -47,6 +48,7 @@ fun RadioScreen(
     var transferOpen by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Station?>(null) }
     var alarmsOpen by remember { mutableStateOf(false) }
+    var viewOpen by remember { mutableStateOf(false) }
     val heard = playback.listened.stations
     LaunchedEffect(heard) { model.setListened(heard) }
     LaunchedEffect(playback.troubled) { model.setTroubled(playback.troubled) }
@@ -59,7 +61,8 @@ fun RadioScreen(
     LaunchedEffect(playback.stationId) {
         if (playback.stationId == null) expanded = false
     }
-    SputnikTheme(dark) {
+    val columns = if (LocalConfiguration.current.screenWidthDp < 600) 2 else 3
+    SputnikTheme(dark, state.view.black, state.view.calm) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
@@ -78,7 +81,7 @@ fun RadioScreen(
                             dark = dark, onTheme = { model.setDark(!dark) }, onLanguage = onLanguage,
                             add = { addOpen = true }, network = { networkOpen = true }, history = { historyOpen = true },
                             privacy = { privacyOpen = true }, help = { helpOpen = true },
-                            transfer = { transferOpen = true }, alarms = { alarmsOpen = true },
+                            transfer = { transferOpen = true }, alarms = { alarmsOpen = true }, view = { viewOpen = true },
                         )
                         QueryBox(state, model::setQuery) {
                             focus.clearFocus()
@@ -96,21 +99,26 @@ fun RadioScreen(
                         if (!playback.connected) Notice(R.string.unavailable, true)
                     }
                 }
-                if (state.recommending && heard.isNotEmpty()) {
-                    item {
-                        RecentlyHeard(heard, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp))
+                val heardBlock: LazyListScope.() -> Unit = {
+                    if (state.recommending && heard.isNotEmpty()) {
+                        item {
+                            RecentlyHeard(heard, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp))
+                        }
                     }
                 }
-                // Suggestions need directory data; the few built-in stations of a first offline start are simply listed.
-                if (state.recommending && (state.othersLike.isNotEmpty() || state.fresh.isNotEmpty())) {
-                    item {
-                        Recommendations(
-                            state = state, pick = pick, seed = seed,
-                            onPick = { pick = it }, onShuffle = { seed++ }, onSelect = select,
-                            modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp),
-                        )
+                val picksBlock: LazyListScope.() -> Unit = {
+                    // Suggestions need directory data; the few built-in stations of a first offline start are simply listed.
+                    if (state.recommending && (state.othersLike.isNotEmpty() || state.fresh.isNotEmpty())) {
+                        item {
+                            Recommendations(
+                                state = state, pick = pick, seed = seed,
+                                onPick = { pick = it }, onShuffle = { seed++ }, onSelect = select,
+                                modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp),
+                            )
+                        }
                     }
                 }
+                if (state.view.picksFirst) { picksBlock(); heardBlock() } else { heardBlock(); picksBlock() }
             }
             val list: LazyListScope.() -> Unit = {
                 item {
@@ -138,21 +146,45 @@ fun RadioScreen(
                         }
                     }
                 }
-                items(state.visible, key = { it.id }) { station ->
-                    StationRow(
-                        station = station,
-                        saved = state.saved.any { it.id == station.id },
-                        current = station.id == playback.stationId,
-                        onSave = { model.toggleFavorite(station) },
-                        onSelect = { select(station) },
-                        onDetails = { model.showCard(station) },
-                        troubled = station.id in state.troubled,
-                        pinned = state.favoritesOnly && station.id in state.shelves.pinned,
-                        actions = if (!state.favoritesOnly) null else { close ->
-                            FavoriteActions(station, state.shelves, model, rename = { renaming = station }, close = close)
-                        },
-                        modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 12.dp),
-                    )
+                // Tiles are for browsing the directory; favorites keep their rows, where the tools for them live.
+                if (state.view.grid && !state.favoritesOnly) {
+                    items(tileRows(state.visible, columns), key = { it.first().id }) { row ->
+                        Row(
+                            Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            row.forEach { station ->
+                                StationTile(
+                                    station = station,
+                                    saved = state.saved.any { it.id == station.id },
+                                    current = station.id == playback.stationId,
+                                    onSave = { model.toggleFavorite(station) },
+                                    onSelect = { select(station) },
+                                    onDetails = { model.showCard(station) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                } else {
+                    items(state.visible, key = { it.id }) { station ->
+                        StationRow(
+                            station = station,
+                            saved = state.saved.any { it.id == station.id },
+                            current = station.id == playback.stationId,
+                            onSave = { model.toggleFavorite(station) },
+                            onSelect = { select(station) },
+                            onDetails = { model.showCard(station) },
+                            troubled = station.id in state.troubled,
+                            pinned = state.favoritesOnly && station.id in state.shelves.pinned,
+                            actions = if (!state.favoritesOnly) null else { close ->
+                                FavoriteActions(station, state.shelves, model, rename = { renaming = station }, close = close)
+                            },
+                            compact = state.view.compact, streamDetails = state.view.streamDetails,
+                            modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 12.dp),
+                        )
+                    }
                 }
             }
             // A wide window shows search and suggestions next to the stations instead of above them.
@@ -204,6 +236,7 @@ fun RadioScreen(
             )
         }
         if (helpOpen) HelpDialog { helpOpen = false }
+        if (viewOpen) ViewDialog(state.view, model::setView) { viewOpen = false }
         if (alarmsOpen) AlarmDialog(alarms, (state.saved + heard).distinctBy { it.id }) { alarmsOpen = false }
         RingingDialog(alarms)
         state.card?.let { station ->

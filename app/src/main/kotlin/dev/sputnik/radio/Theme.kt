@@ -93,10 +93,30 @@ private fun typography(display: FontFamily) = Typography().run {
 }
 
 @Composable
-internal fun SputnikTheme(dark: Boolean, content: @Composable () -> Unit) {
+internal fun SputnikTheme(dark: Boolean, black: Boolean = false, calm: Boolean = false, content: @Composable () -> Unit) {
     val language = LocalConfiguration.current.locales[0].language
     val type = remember(language) { typography(if (language in cyrillicLanguages) FontFamily.Default else Display) }
-    CompositionLocalProvider(LocalTints provides if (dark) nightTints else dayTints) {
-        MaterialTheme(colorScheme = if (dark) Night else Day, typography = type, content = content)
+    val colours = when {
+        dark && black -> Blackout
+        dark -> Night
+        else -> Day
+    }
+    CompositionLocalProvider(LocalTints provides if (dark) nightTints else dayTints, LocalCalm provides calm) {
+        MaterialTheme(colorScheme = colours, typography = type, content = content)
     }
 }
+
+/** The dark theme on a pure black ground: on OLED screens black pixels are switched off. */
+private val Blackout = Night.copy(
+    background = Color.Black,
+    surface = Color(0xFF0C0C0C),
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0C0C0C),
+    surfaceContainer = Color(0xFF141414),
+    surfaceContainerHigh = Color(0xFF141414),
+    surfaceContainerHighest = Color(0xFF0C0C0C),
+    surfaceVariant = Color(0xFF1A1A1A),
+)
+
+/** True when the listener asked for less motion: no running titles, no sparkle. */
+internal val LocalCalm = staticCompositionLocalOf { false }

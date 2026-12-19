@@ -138,5 +138,12 @@ class ScreenshotTest {
         compose.onNodeWithTag("expandPlayer").performClick()
     }
 
+    @Test fun tilesBlackGerman() = shoot("home-tiles-black-de", "de", true, prepare = { model ->
+        model.setView(ViewOptions(grid = true, black = true, picksFirst = true))
+    })
+    @Test fun compactRowsGerman() = shoot("home-compact-light-de", "de", false, prepare = { model ->
+        model.setView(ViewOptions(compact = true, streamDetails = false))
+    })
+
     @Test fun settingsMenuGerman() = shoot("settings-dark-de", "de", true) { compose.onNodeWithTag("settings").performClick() }
 }

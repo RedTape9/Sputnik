@@ -37,8 +37,9 @@ private const val SPARKLE_MS = 700
 internal fun FavoriteStar(saved: Boolean, description: String, onToggle: () -> Unit) {
     val sparkle = remember { Animatable(1f) }
     var shown by remember { mutableStateOf(saved) }
+    val calm = LocalCalm.current
     LaunchedEffect(saved) {
-        if (saved && !shown) {
+        if (saved && !shown && !calm) {
             sparkle.snapTo(0f)
             sparkle.animateTo(1f, tween(SPARKLE_MS))
         }
