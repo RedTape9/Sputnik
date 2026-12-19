@@ -80,6 +80,7 @@ internal fun HistoryDialog(
 }
 
 private const val TOP_STATIONS = 5
+private const val TOP_GENRES = 3
 
 /** Listening time for the last week or month. Hidden until there is something to show. */
 @Composable
@@ -99,6 +100,12 @@ private fun Statistics(stats: ListeningStats, today: Long, clear: () -> Unit) {
                 Text(station.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(duration(station.millis), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium)
             }
+        }
+        if (summary.genres.isNotEmpty()) {
+            Text(
+                stringResource(R.string.top_genres, summary.genres.take(TOP_GENRES).joinToString(", ") { it.name }),
+                Modifier.testTag("statsGenres"), style = MaterialTheme.typography.bodyMedium,
+            )
         }
         TextButton(onClick = clear, modifier = Modifier.testTag("clearStatistics")) {
             Text(stringResource(R.string.clear_statistics))

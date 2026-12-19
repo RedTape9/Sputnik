@@ -190,4 +190,27 @@
     <string name="buffer_normal">Normal</string>
     <string name="buffer_unstable">Instabiles Netz</string>
     <string name="buffering_info">Ein größerer Puffer überbrückt Lücken in einem schwachen Netz. Dafür startet der Sender einige Sekunden später, liegt weiter hinter der Live-Sendung und lädt bis zu zwei Minuten voraus – das kostet mehr Daten, wenn du oft den Sender wechselst.</string>
+    <string name="top_genres">Am meisten: %1$s</string>
+    <string name="alarms">Wecker</string>
+    <string name="alarm">Wecker</string>
+    <string name="no_alarms">Noch kein Wecker.</string>
+    <string name="add_alarm">Wecker hinzufügen</string>
+    <string name="alarm_once">Einmalig</string>
+    <string name="alarm_daily">Täglich</string>
+    <string name="alarm_last_station">Zuletzt gehörter Sender</string>
+    <string name="alarm_next">Nächster: %1$s</string>
+    <string name="alarm_days">Wiederholen am</string>
+    <string name="alarm_station">Sender</string>
+    <string name="alarm_ramp">Lautstärke steigt über</string>
+    <string name="alarm_ramp_none">Sofort laut</string>
+    <string name="snooze">Schlummern</string>
+    <string name="alarm_end">Ausschalten nach</string>
+    <string name="alarm_end_none">Weiterspielen</string>
+    <string name="alarm_test">Jetzt testen</string>
+    <string name="duration_seconds">%1$d s</string>
+    <string name="keep_listening">Weiterhören</string>
+    <string name="alarm_ringing">Der Wecker klingelt.</string>
+    <string name="alarm_inexact">Genaue Wecker sind für Sputnik nicht erlaubt. Das System kann diesen Wecker verspätet auslösen.</string>
+    <string name="alarm_allow_exact">Genaue Wecker erlauben</string>
+    <string name="alarm_limits">Das Radio spielt mit der Medienlautstärke – prüfe sie vor dem Schlafen. Ohne Netz oder wenn der Sender stumm bleibt, ertönt stattdessen der Weckton des Telefons. Bei ausgeschaltetem Telefon klingelt der Wecker nicht, und ein strenger Energiesparmodus kann ihn verzögern oder verhindern.</string>
 </resources>

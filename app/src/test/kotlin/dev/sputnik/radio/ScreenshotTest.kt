@@ -76,5 +76,42 @@ class ScreenshotTest {
     @Test fun doubleFontSizePlayer() = shoot("player-large-font-dark-de", "de", true, fontScale = 2f) {
         compose.onNodeWithTag("expandPlayer").performClick()
     }
+    private fun menu(entry: String, then: () -> Unit = {}): () -> Unit = {
+        compose.onNodeWithTag("settings").performClick()
+        compose.onNodeWithTag(entry).performClick()
+        then()
+    }
+
+    private fun twoAlarms() {
+        val weekdays = java.time.DayOfWeek.entries.take(5).toSet()
+        LocalAlarms(context).alarms = Alarms()
+            .save(Alarm(hour = 6, minute = 45, days = weekdays, station = antenne, stopAfterMinutes = 60))
+            .save(Alarm(hour = 9, minute = 30, enabled = false))
+    }
+
+    @Test fun alarmsGerman() {
+        twoAlarms()
+        shoot("alarms-dark-de", "de", true, act = menu("alarms"))
+    }
+
+    @Test fun alarmEditorRussian() {
+        twoAlarms()
+        shoot("alarm-editor-light-ru", "ru", false, act = menu("alarms") { compose.onNodeWithTag("alarm-1").performClick() })
+    }
+
+    @Test fun alarmEditorLargeFontNarrow() {
+        twoAlarms()
+        shoot("alarm-editor-large-font-narrow-de", "de", true, screen = "-w320dp-h640dp", fontScale = 2f, act = menu("alarms") { compose.onNodeWithTag("addAlarm").performScrollTo().performClick() })
+    }
+
+    @Test fun listeningTimeGerman() {
+        val today = java.time.LocalDate.now().toEpochDay()
+        // One entry only: with the search field the history dialog never comes to rest in this test environment.
+        val heard = ListeningHistory().record(antenne, 2).heard(stations[0], today, 95 * 60_000L).heard(antenne, today - 1, 40 * 60_000L)
+        shoot("history-stats-dark-de", "de", true, playing.copy(listened = heard), act = menu("history"))
+    }
+
+    @Test fun bufferProfilesGerman() = shoot("network-buffer-light-de", "de", false, act = menu("network") { compose.onNodeWithTag("buffer-Unstable").performScrollTo() })
+
     @Test fun settingsMenuGerman() = shoot("settings-dark-de", "de", true) { compose.onNodeWithTag("settings").performClick() }
 }

@@ -87,6 +87,7 @@ class ListeningHistoryPlayerTest {
         compose.onNodeWithTag("statsTotal").assertTextEquals("Total: 1 h 55 min")
         compose.onAllNodesWithTag("statsStation").assertCountEquals(2)
         compose.onNodeWithText("1 h 35 min").assertExists()
+        compose.onNodeWithTag("statsGenres").assertTextEquals("Mostly: jazz, rock")
         compose.onNodeWithTag("statsMonth").performClick()
         compose.onNodeWithTag("statsTotal").assertTextEquals("Total: 1 h 56 min")
         compose.onNodeWithTag("clearStatistics").performScrollTo().performClick()

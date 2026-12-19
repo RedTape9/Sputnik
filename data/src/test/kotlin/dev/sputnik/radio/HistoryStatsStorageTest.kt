@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HistoryStatsStorageTest {
-    private val jazz = Station("a", "Jazz One", "DE", "de", listOf(Stream("https://a.example/live", "MP3", 128)))
+    private val jazz = Station("a", "Jazz One", "DE", "de", listOf(Stream("https://a.example/live", "MP3", 128)), tags = listOf("jazz"))
 
     @Test fun listeningTimeSurvivesSavingAndDamagedDaysAreDropped() {
         val history = ListeningHistory().record(jazz, 5).heard(jazz, 100, 60_000)

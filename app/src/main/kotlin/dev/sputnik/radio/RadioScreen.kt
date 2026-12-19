@@ -28,6 +28,7 @@ fun RadioScreen(
     onLanguage: (String) -> Unit,
     command: (Command) -> Unit = {},
     files: FileAccess = rememberFileAccess(),
+    alarms: AlarmCenter = rememberAlarmCenter(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var networkOpen by remember { mutableStateOf(false) }
@@ -41,6 +42,7 @@ fun RadioScreen(
     var helpOpen by remember { mutableStateOf(false) }
     var transferOpen by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Station?>(null) }
+    var alarmsOpen by remember { mutableStateOf(false) }
     val heard = playback.listened.stations
     LaunchedEffect(heard) { model.setListened(heard) }
     val focus = LocalFocusManager.current
@@ -76,7 +78,7 @@ fun RadioScreen(
                             dark = dark, onTheme = { model.setDark(!dark) }, onLanguage = onLanguage,
                             add = { addOpen = true }, network = { networkOpen = true }, history = { historyOpen = true },
                             privacy = { privacyOpen = true }, help = { helpOpen = true },
-                            transfer = { transferOpen = true },
+                            transfer = { transferOpen = true }, alarms = { alarmsOpen = true },
                         )
                         QueryBox(state, model::setQuery) {
                             focus.clearFocus()
@@ -161,6 +163,8 @@ fun RadioScreen(
             )
         }
         if (helpOpen) HelpDialog { helpOpen = false }
+        if (alarmsOpen) AlarmDialog(alarms, (state.saved + heard).distinctBy { it.id }) { alarmsOpen = false }
+        RingingDialog(alarms)
         renaming?.let { station ->
             RenameDialog(station.name, { model.rename(station.id, it); renaming = null }) { renaming = null }
         }
