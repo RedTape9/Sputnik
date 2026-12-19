@@ -275,4 +275,8 @@
     <string name="recognize_opened">Shazam открыт. Чтобы сохранить название, поделитесь песней оттуда в Sputnik.</string>
     <string name="share_as_text">Поделиться текстом</string>
     <string name="find_in">Найти в %1$s</string>
+    <string name="played_hint">Двойное нажатие на песню: скопировать, лайкнуть или поделиться.</string>
+    <string name="song_options">Действия с песней</string>
+    <string name="like">Лайкнуть</string>
+    <string name="unlike">Убрать лайк</string>
 </resources>

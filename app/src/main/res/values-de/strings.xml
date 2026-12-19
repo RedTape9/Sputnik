@@ -275,4 +275,8 @@
     <string name="recognize_opened">Shazam wurde geöffnet. Teile den Song von dort an Sputnik, um den Titel zu übernehmen.</string>
     <string name="share_as_text">Als Text teilen</string>
     <string name="find_in">In %1$s suchen</string>
+    <string name="played_hint">Doppeltipp auf einen Song: kopieren, liken oder teilen.</string>
+    <string name="song_options">Optionen für den Song</string>
+    <string name="like">Liken</string>
+    <string name="unlike">Like entfernen</string>
 </resources>
