@@ -127,6 +127,7 @@ private fun Context.report(playback: Playback) = Report(
     codec = playback.stream?.codec,
     kbps = playback.stream?.kbps,
     stream = playback.stream?.url,
+    technical = if (playback.station == null) Technical() else playback.technical,
 )
 
 /** The user reads the exact text first. Nothing is sent anywhere; copying is an explicit action. */

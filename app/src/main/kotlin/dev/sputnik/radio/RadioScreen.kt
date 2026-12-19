@@ -145,8 +145,9 @@ fun RadioScreen(
             }
         }
         if (networkOpen) {
-            NetworkDialog(playback.profiles, {
-                command(Command.Network(it))
+            NetworkDialog(playback.profiles, playback.technical.buffer ?: BufferProfile.Normal, { profiles, buffer ->
+                command(Command.Network(profiles))
+                command(Command.Buffer(buffer))
                 networkOpen = false
             }, { networkOpen = false })
         }

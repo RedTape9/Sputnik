@@ -1,5 +1,8 @@
 package dev.sputnik.radio
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
@@ -20,8 +23,14 @@ import java.time.ZonedDateTime
 import java.util.Locale
 
 @Composable
-internal fun NetworkDialog(profiles: Profiles, save: (Profiles) -> Unit, dismiss: () -> Unit) {
+internal fun NetworkDialog(
+    profiles: Profiles,
+    buffer: BufferProfile,
+    save: (Profiles, BufferProfile) -> Unit,
+    dismiss: () -> Unit,
+) {
     var draft by remember { mutableStateOf(profiles) }
+    var buffering by remember { mutableStateOf(buffer) }
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.network)) },
@@ -32,10 +41,11 @@ internal fun NetworkDialog(profiles: Profiles, save: (Profiles) -> Unit, dismiss
                 ProfileEditor(R.string.wifi, "wifi", draft.wifi) { draft = draft.copy(wifi = it) }
                 ProfileEditor(R.string.mobile, "mobile", draft.mobile) { draft = draft.copy(mobile = it) }
                 Text(stringResource(R.string.profile_info), style = MaterialTheme.typography.bodySmall)
+                BufferEditor(buffering) { buffering = it }
             }
         },
         confirmButton = {
-            Button(onClick = { save(draft) }, modifier = Modifier.testTag("saveNetwork")) {
+            Button(onClick = { save(draft, buffering) }, modifier = Modifier.testTag("saveNetwork")) {
                 Text(stringResource(R.string.apply))
             }
         },
@@ -52,6 +62,32 @@ private fun Toggle(label: Int, checked: Boolean, change: (Boolean) -> Unit) {
         Text(stringResource(label), Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = null)
     }
+}
+
+private val BufferProfile.label get() = when (this) {
+    BufferProfile.FastStart -> R.string.buffer_fast
+    BufferProfile.Normal -> R.string.buffer_normal
+    BufferProfile.Unstable -> R.string.buffer_unstable
+}
+
+/** One choice out of three, with the cost of a larger buffer spelled out. */
+@Composable
+private fun BufferEditor(chosen: BufferProfile, choose: (BufferProfile) -> Unit) {
+    HorizontalDivider(Modifier.padding(vertical = 12.dp))
+    Text(stringResource(R.string.buffering_title), style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.selectableGroup()) {
+        BufferProfile.entries.forEach { profile ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("buffer-${profile.name}")
+                    .selectable(profile == chosen, role = Role.RadioButton) { choose(profile) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = profile == chosen, onClick = null)
+                Text(stringResource(profile.label), Modifier.padding(start = 12.dp))
+            }
+        }
+    }
+    Text(stringResource(R.string.buffering_info), style = MaterialTheme.typography.bodySmall)
 }
 
 internal val Mode.label get() = when (this) {

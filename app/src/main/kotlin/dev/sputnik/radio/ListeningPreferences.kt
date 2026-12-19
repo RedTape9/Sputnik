@@ -29,6 +29,10 @@ class ListeningPreferences(context: Context) {
             }
         }
 
+    var buffer: BufferProfile
+        get() = BufferProfile.entries.find { it.name == storage.getString("buffer", null) } ?: BufferProfile.Normal
+        set(value) = storage.edit { putString("buffer", value.name) }
+
     fun pin(id: String): String? = storage.getString("station-$id", null)
 
     fun setPin(id: String, url: String?) {

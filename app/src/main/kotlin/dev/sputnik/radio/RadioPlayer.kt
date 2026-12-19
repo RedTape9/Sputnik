@@ -19,6 +19,7 @@ sealed interface Command {
     data class RecordStations(val enabled: Boolean) : Command
     data object ClearStations : Command
     data object ClearStatistics : Command
+    data class Buffer(val profile: BufferProfile) : Command
     data class RestoreStations(val history: ListeningHistory) : Command
     data object Toggle : Command
     data object Stop : Command
@@ -37,6 +38,7 @@ class RadioPlayer(
     private val library: TrackLibrary,
     private val log: StationLog,
     private val wallClock: () -> Long = System::currentTimeMillis,
+    private val applyBuffer: (BufferProfile) -> Unit = {},
     private val now: () -> Long,
 ) : Player.Listener {
     private val timer = SleepTimer()
@@ -58,13 +60,19 @@ class RadioPlayer(
     private var pinned: String? = null
     private var audibleSince: Long? = null
     private var unsaved = 0L
+    private var buffer = preferences.buffer
+    private var stalls = 0
+    private var switched: SwitchReason? = null
 
-    private val current = MutableStateFlow(Playback(profiles = profiles, history = history, songs = songs, listened = listened))
+    private val current = MutableStateFlow(
+        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer)),
+    )
     val state = current.asStateFlow()
     val canSkip get() = queue.size > 1
 
     init {
         player.addListener(this)
+        applyBuffer(buffer)
     }
 
     fun start(queue: List<Station>, station: Station, selected: Stream?) {
@@ -81,6 +89,10 @@ class RadioPlayer(
 
     private fun tune(target: Station) {
         measure(audible = false)
+        if (target.id != station?.id) {
+            stalls = 0
+            switched = null
+        }
         station = target
         pinned = preferences.pin(target.id)
         requested = true
@@ -124,6 +136,11 @@ class RadioPlayer(
             is Command.RecordStations -> remember(listened.recording(command.enabled))
             Command.ClearStations -> remember(listened.clear())
             Command.ClearStatistics -> remember(listened.clearStats())
+            is Command.Buffer -> {
+                preferences.buffer = command.profile
+                buffer = command.profile
+                applyBuffer(buffer)
+            }
             is Command.RestoreStations -> remember(command.history)
             Command.ClearTracks -> {
                 history = history.clear()
@@ -176,7 +193,10 @@ class RadioPlayer(
         if (!requested) return
         val failure = classify(error.toSignal(online = connection != null))
         val recovery = reconnect.failed(now(), failure, failed, mirrors(target, failed))
-        if (recovery is Recovery.Switch) replace(target, recovery.stream)
+        if (recovery is Recovery.Switch) {
+            switched = SwitchReason.Failure
+            replace(target, recovery.stream)
+        }
         publish()
     }
 
@@ -206,7 +226,10 @@ class RadioPlayer(
                     player.stop()
                     player.clearMediaItems()
                 }
-                force || selected != stream -> replace(target, selected)
+                force || selected != stream -> {
+                    if (!force && stream != null) switched = SwitchReason.Network
+                    replace(target, selected)
+                }
             }
         }
         publish()
@@ -234,12 +257,16 @@ class RadioPlayer(
         val allowed = target.streams.filter(profile::permits)
         val next = if (stall) adaptation.stall(now(), allowed, currentStream)
         else adaptation.recover(now(), allowed, currentStream)
-        if (next != null) replace(target, next)
+        if (next != null) {
+            switched = if (stall) SwitchReason.Stalls else SwitchReason.Recovered
+            replace(target, next)
+        }
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == Player.STATE_BUFFERING && started) {
             started = false
+            stalls++
             adapt(stall = true)
         }
     }
@@ -317,7 +344,7 @@ class RadioPlayer(
             history = history,
             songs = songs,
             listened = listened,
-        )
+        ).let { it.copy(technical = it.technical.copy(stalls = stalls.takeIf { station != null }, lastSwitch = switched, buffer = buffer)) }
     }
 
     fun release() {

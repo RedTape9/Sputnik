@@ -177,8 +177,9 @@ internal fun PlayerScreen(
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
         if (tracks) TracksDialog(playback, command) { tracks = false }
         if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
-        if (network) NetworkDialog(playback.profiles, {
-            command(Command.Network(it))
+        if (network) NetworkDialog(playback.profiles, playback.technical.buffer ?: BufferProfile.Normal, { profiles, buffer ->
+            command(Command.Network(profiles))
+            command(Command.Buffer(buffer))
             network = false
         }, { network = false })
     }
