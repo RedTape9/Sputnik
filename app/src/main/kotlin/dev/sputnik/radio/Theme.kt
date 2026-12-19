@@ -12,6 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
@@ -88,12 +91,21 @@ private val cyrillicLanguages = setOf("ru", "uk", "be", "bg", "sr", "kk")
 
 private fun typography(display: FontFamily) = Typography().run {
     copy(
-        headlineMedium = headlineMedium.copy(fontFamily = display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-        headlineSmall = headlineSmall.copy(fontFamily = display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-        titleLarge = titleLarge.copy(fontFamily = display, fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 18.sp),
+        headlineMedium = headlineMedium.copy(fontFamily = display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp).flowing(),
+        headlineSmall = headlineSmall.copy(fontFamily = display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp).flowing(),
+        titleLarge = titleLarge.copy(fontFamily = display, fontWeight = FontWeight.Bold).flowing(),
+        titleMedium = titleMedium.copy(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 18.sp).flowing(),
+        titleSmall = titleSmall.flowing(),
+        bodyLarge = bodyLarge.flowing(), bodyMedium = bodyMedium.flowing(), bodySmall = bodySmall.flowing(),
+        labelLarge = labelLarge.flowing(), labelMedium = labelMedium.flowing(), labelSmall = labelSmall.flowing(),
     )
 }
+
+/**
+ * Text that has to wrap does so at syllables and hyphens, never in the middle of a word. Long German and
+ * Russian words meet narrow phones and enlarged type every day; without this they are chopped at any letter.
+ */
+private fun TextStyle.flowing() = copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
 
 @Composable
 internal fun SputnikTheme(dark: Boolean, black: Boolean = false, calm: Boolean = false, content: @Composable () -> Unit) {

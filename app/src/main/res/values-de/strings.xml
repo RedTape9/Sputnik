@@ -177,7 +177,7 @@
     <string name="rename">Sender umbenennen</string>
     <string name="rename_station">%1$s umbenennen</string>
     <string name="station_name">Name</string>
-    <string name="own_rate">Anderer Wert, kbit/s</string>
+    <string name="own_rate">Anderer Wert</string>
     <string name="statistics">Hörzeit</string>
     <string name="last_week">7 Tage</string>
     <string name="last_month">30 Tage</string>
@@ -292,4 +292,5 @@
     <string name="plain_streams_risk">Einen unverschlüsselten Stream können andere im selben Netz mitlesen, etwa in einem öffentlichen WLAN: Sie sehen, was du hörst, und könnten den Ton verändern. Sputnik sendet keine Passwörter oder persönlichen Daten an Sender.</string>
     <string name="failure_plain_off">Dieser Stream ist unverschlüsselt. Erlaube solche Streams unter Einstellungen › Sicherheit, um ihn zu hören.</string>
     <string name="unencrypted">unverschlüsselt</string>
+    <string name="retry_search">Erneut versuchen</string>
 </resources>

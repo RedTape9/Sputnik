@@ -179,7 +179,7 @@
     <string name="rename">Rename station</string>
     <string name="rename_station">Rename %1$s</string>
     <string name="station_name">Name</string>
-    <string name="own_rate">Other value, kbit/s</string>
+    <string name="own_rate">Other value</string>
     <string name="statistics">Listening time</string>
     <string name="last_week">7 days</string>
     <string name="last_month">30 days</string>
@@ -294,4 +294,5 @@
     <string name="plain_streams_risk">An unencrypted stream can be seen by others on the same network, for example on public Wi-Fi: they can tell what you listen to and could alter the sound. Sputnik sends no passwords or personal data to stations.</string>
     <string name="failure_plain_off">This stream is not encrypted. Allow such streams under Settings › Security to play it.</string>
     <string name="unencrypted">not encrypted</string>
+    <string name="retry_search">Try again</string>
 </resources>

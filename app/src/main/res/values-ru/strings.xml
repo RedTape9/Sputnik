@@ -177,7 +177,7 @@
     <string name="rename">Переименовать станцию</string>
     <string name="rename_station">Переименовать %1$s</string>
     <string name="station_name">Название</string>
-    <string name="own_rate">Другое значение, кбит/с</string>
+    <string name="own_rate">Другое значение</string>
     <string name="statistics">Время прослушивания</string>
     <string name="last_week">7 дней</string>
     <string name="last_month">30 дней</string>
@@ -292,4 +292,5 @@
     <string name="plain_streams_risk">Незашифрованный поток виден другим в той же сети, например в общественном Wi-Fi: они могут узнать, что вы слушаете, и подменить звук. Sputnik не передаёт станциям пароли и личные данные.</string>
     <string name="failure_plain_off">Этот поток не зашифрован. Чтобы его слушать, разрешите такие потоки в разделе Настройки › Безопасность.</string>
     <string name="unencrypted">без шифрования</string>
+    <string name="retry_search">Повторить поиск</string>
 </resources>

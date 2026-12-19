@@ -85,61 +85,61 @@ internal fun Header(
                 // Grouped by what they are about, so the eye finds its section first.
                 MenuSection(R.string.settings_playback, first = true)
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.network)) },
+                    text = { Text(stringResource(R.string.network), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.network), null) },
                     onClick = close(network), modifier = Modifier.testTag("network"),
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.alarms)) },
+                    text = { Text(stringResource(R.string.alarms), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.alarm), null) },
                     onClick = close(alarms), modifier = Modifier.testTag("alarms"),
                 )
                 MenuSection(R.string.settings_stations)
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.add_station)) },
+                    text = { Text(stringResource(R.string.add_station), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(Icons.Default.Add, null) },
                     onClick = close(add), modifier = Modifier.testTag("addStation"),
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.history)) },
+                    text = { Text(stringResource(R.string.history), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.history), null) },
                     onClick = close(history), modifier = Modifier.testTag("history"),
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.transfer)) },
+                    text = { Text(stringResource(R.string.transfer), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.transfer), null) },
                     onClick = close(transfer), modifier = Modifier.testTag("transfer"),
                 )
                 MenuSection(R.string.settings_look)
                 DropdownMenuItem(
-                    text = { Text(stringResource(if (dark) R.string.theme_light else R.string.theme_dark)) },
+                    text = { Text(stringResource(if (dark) R.string.theme_light else R.string.theme_dark), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(if (dark) R.drawable.light_mode else R.drawable.dark_mode), null) },
                     onClick = close(onTheme),
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.view_options)) },
+                    text = { Text(stringResource(R.string.view_options), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.tune), null) },
                     onClick = close(view), modifier = Modifier.testTag("viewOptions"),
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.language)) },
+                    text = { Text(stringResource(R.string.language), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.language), null) },
                     onClick = close({ languages = true }), modifier = Modifier.testTag("language"),
                 )
                 MenuSection(R.string.settings_security)
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.plain_streams)) },
+                    text = { Text(stringResource(R.string.plain_streams), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(Icons.Default.Lock, null) },
                     onClick = close(security), modifier = Modifier.testTag("security"),
                 )
                 MenuSection(R.string.settings_about)
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.privacy)) },
+                    text = { Text(stringResource(R.string.privacy), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.shield), null) },
                     onClick = close(privacy), modifier = Modifier.testTag("privacy"),
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.help)) },
+                    text = { Text(stringResource(R.string.help), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(Icons.Default.Info, null) },
                     onClick = close(help), modifier = Modifier.testTag("help"),
                 )
@@ -233,7 +233,7 @@ internal fun PillSwitch(options: List<Pair<String, String?>>, chosenIndex: Int, 
                 Box(Modifier.padding(horizontal = if (fill) 8.dp else 14.dp), Alignment.Center) {
                     Text(
                         label, maxLines = 1, softWrap = false, fontSize = 13.sp, overflow = TextOverflow.Ellipsis,
-                        autoSize = if (fill) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp) else null,
+                        autoSize = if (fill) TextAutoSize.StepBased(minFontSize = shrinkFloor(), maxFontSize = 13.sp, stepSize = 0.5.sp) else null,
                         fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
                     )
                 }

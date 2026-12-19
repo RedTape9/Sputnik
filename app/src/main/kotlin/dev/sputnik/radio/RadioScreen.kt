@@ -164,7 +164,12 @@ fun RadioScreen(
                     Column(Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
                         if (!state.favoritesOnly) {
                             if (state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            if (state.failed) Notice(R.string.connection_error, true)
+                            if (state.failed) {
+                                Notice(R.string.connection_error, true)
+                                TextButton(onClick = model::findOnline, modifier = Modifier.heightIn(min = 48.dp).testTag("retrySearch")) {
+                                    Text(stringResource(R.string.retry_search))
+                                }
+                            }
                         }
                         Row(verticalAlignment = Alignment.Bottom) {
                             val title = when {
@@ -175,12 +180,14 @@ fun RadioScreen(
                             Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             Text(
                                 pluralStringResource(R.plurals.station_count, state.visible.size, state.visible.size),
+                                Modifier.padding(start = 12.dp), maxLines = 1,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         if (state.favoritesOnly && state.saved.isNotEmpty()) FolderBar(state.shelves, state.folder, model)
-                        if (state.visible.isEmpty() && !state.searching) {
+                        // A search that could not be made has its own explanation above; "no matches" would contradict it.
+                        if (state.visible.isEmpty() && !state.searching && !(state.failed && !state.favoritesOnly)) {
                             Notice(if (state.favoritesOnly && state.saved.isEmpty()) R.string.no_saved else R.string.no_results)
                         }
                     }
