@@ -87,7 +87,7 @@ class BroadcasterFeedsTest {
     @Test fun startListUsesOnlyBroadcastersOfTheListenersCountry() {
         val german = Feed("https://de.example/SI.xml", "DE")
         val british = Feed("https://gb.example/SI.xml", "GB")
-        val requests = mutableListOf<String>()
+        val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
         val feeds = BroadcasterFeeds(listOf(german, british)) { url ->
             requests += url
             if (url == german.url) feed("Bayern Hits", "https://de.example/live") else feed("London Hits", "https://gb.example/live")
@@ -99,7 +99,7 @@ class BroadcasterFeedsTest {
     }
 
     @Test fun searchCoversAllBroadcastersAndLoadsEachFileOnlyOnce() {
-        val requests = mutableListOf<String>()
+        val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
         val feeds = BroadcasterFeeds(listOf(Feed("https://de.example/SI.xml", "DE"), Feed("https://gb.example/SI.xml", "GB"))) { url ->
             requests += url
             if ("de." in url) feed("Bayern Hits", "https://de.example/live") else feed("London Hits", "https://gb.example/live")
@@ -110,15 +110,53 @@ class BroadcasterFeedsTest {
         assertEquals(2, requests.size)
     }
 
-    @Test fun unreachableBroadcasterIsSkippedAndAskedAgainNextTime() {
+    @Test fun anUnreachableBroadcasterIsSkippedLeftAloneForAWhileAndThenAskedAgain() {
         var online = false
-        val feeds = BroadcasterFeeds(listOf(Feed("https://de.example/SI.xml", "DE"), Feed("https://gb.example/SI.xml", "GB"))) { url ->
+        var time = 0L
+        val asked = java.util.concurrent.atomic.AtomicInteger()
+        val feeds = BroadcasterFeeds(listOf(Feed("https://de.example/SI.xml", "DE"), Feed("https://gb.example/SI.xml", "GB")), now = { time }) { url ->
+            if ("de." in url) asked.incrementAndGet()
             if ("de." in url && !online) throw IOException("down")
             feed(if ("de." in url) "Bayern Hits" else "London Hits", url.replace("SI.xml", "live"))
         }
         assertEquals(listOf("London Hits"), feeds.search("hits").map { it.name })
         online = true
+        time = 60_000
+        assertEquals(listOf("London Hits"), feeds.search("hits").map { it.name })
+        assertEquals(1, asked.get())
+        time = 5 * 60_000L
         assertEquals(listOf("Bayern Hits", "London Hits"), feeds.search("hits").map { it.name })
+    }
+
+    @Test fun aSlowBroadcasterDoesNotHoldTheSearchAndIsThereTheNextTime() {
+        val release = java.util.concurrent.CountDownLatch(1)
+        val finished = java.util.concurrent.CountDownLatch(1)
+        val feeds = BroadcasterFeeds(listOf(Feed("https://de.example/SI.xml", "DE"), Feed("https://gb.example/SI.xml", "GB")), patienceMs = 200) { url ->
+            if ("de." in url) {
+                release.await()
+                feed("Bayern Hits", "https://de.example/live").also { finished.countDown() }
+            } else feed("London Hits", "https://gb.example/live")
+        }
+        val started = System.nanoTime()
+        assertEquals(listOf("London Hits"), feeds.search("hits").map { it.name })
+        assertTrue((System.nanoTime() - started) / 1_000_000 < 2_000)
+        release.countDown()
+        assertTrue(finished.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        Thread.sleep(100)
+        assertEquals(listOf("Bayern Hits", "London Hits"), feeds.search("hits").map { it.name })
+    }
+
+    @Test fun sourcesAreAskedSideBySide() {
+        // Each source only answers once the other one has been asked too; one after the other this would never finish.
+        val bothAsked = java.util.concurrent.CyclicBarrier(2)
+        class Waiting(private val name: String) : StationDirectory {
+            override fun search(query: String): List<Station> {
+                bothAsked.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                return listOf(Station(name, name, "DE", "de", listOf(Stream("https://$name.example/live", "MP3", 128))))
+            }
+            override fun popular(country: String?) = emptyList<Station>()
+        }
+        assertEquals(listOf("a", "b"), CombinedDirectory(listOf(Waiting("a"), Waiting("b"))).search("x").map { it.id })
     }
 
     @Test fun broadcasterEntriesLeadAndAbsorbTheirCommunityDuplicates() {

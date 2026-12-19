@@ -19,6 +19,17 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "de-rDE")
 class LaunchTest {
+    init {
+        // A first launch without any directory: nothing here may depend on the network.
+        stationSources = {
+            object : StationDirectory {
+                override fun search(query: String): List<Station> = throw java.io.IOException("offline")
+                override fun popular(country: String?): List<Station> = throw java.io.IOException("offline")
+            }
+        }
+        stationLookup = { StationLookup { null } }
+    }
+
     // Robolectric does not bind declared services automatically. Supply the actual local binder.
     @get:Rule(order = 0)
     val binding: ExternalResource = object : ExternalResource() {

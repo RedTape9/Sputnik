@@ -1,5 +1,9 @@
 package dev.sputnik.radio
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import coil.ImageLoader
+import coil.decode.SvgDecoder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -20,6 +24,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
 
+private var loader: ImageLoader? = null
+
+/** One loader for all logos; it also reads SVG, which many stations use. */
+private fun logoLoader(context: Context): ImageLoader =
+    loader ?: ImageLoader.Builder(context.applicationContext).components { add(SvgDecoder.Factory()) }.build().also { loader = it }
+
 @Composable
 internal fun tintOf(station: Station): Tint = LocalTints.current.let { it[tint(station.name, it.size)] }
 
@@ -27,14 +37,19 @@ internal fun tintOf(station: Station): Tint = LocalTints.current.let { it[tint(s
 @Composable
 internal fun StationAvatar(station: Station, size: Dp, shape: Shape, style: TextStyle = MaterialTheme.typography.titleMedium) {
     val colours = tintOf(station)
-    var loaded by remember(station.logo) { mutableStateOf(false) }
+    val sources = remember(station.logo, station.homepage) { logoSources(station.logo, station.homepage) }
+    var attempt by remember(sources) { mutableStateOf(0) }
+    var loaded by remember(sources) { mutableStateOf(false) }
+    val context = LocalContext.current
     Box(Modifier.size(size).clip(shape).background(if (loaded) Color.White else colours.container), Alignment.Center) {
         if (!loaded) Text(monogram(station.name), color = colours.content, style = style, maxLines = 1)
-        if (station.logo.isNotEmpty()) {
+        sources.getOrNull(attempt)?.let { address ->
             AsyncImage(
-                model = station.logo, contentDescription = null, contentScale = ContentScale.Fit,
+                model = address, contentDescription = null, contentScale = ContentScale.Fit,
+                imageLoader = logoLoader(context),
                 modifier = Modifier.matchParentSize(),
-                onSuccess = { loaded = true }, onError = { loaded = false },
+                // A logo that cannot be loaded makes room for the next place to look.
+                onSuccess = { loaded = true }, onError = { loaded = false; attempt++ },
             )
         }
     }
