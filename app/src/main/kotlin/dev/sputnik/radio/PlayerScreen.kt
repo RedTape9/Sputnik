@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import androidx.compose.ui.unit.Dp
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -102,12 +103,8 @@ internal fun PlayerScreen(
     var diagnostics by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(
-                Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                val colors = MaterialTheme.colorScheme
+            val colors = MaterialTheme.colorScheme
+            val header: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalIconButton(onClick = onDismiss) {
                         Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse))
@@ -121,14 +118,18 @@ internal fun PlayerScreen(
                         Icon(Icons.Default.Close, stringResource(R.string.stop))
                     }
                 }
+            }
+            val disc: @Composable (Dp) -> Unit = { size ->
                 Box(
-                    Modifier.size(216.dp).border(1.dp, colors.outlineVariant, CircleShape).background(colors.surface, CircleShape),
+                    Modifier.size(size).border(1.dp, colors.outlineVariant, CircleShape).background(colors.surface, CircleShape),
                     Alignment.Center,
                 ) {
-                    Box(Modifier.size(164.dp).background(colors.surfaceVariant, CircleShape), Alignment.Center) {
-                        StationAvatar(station, 112.dp, RoundedCornerShape(36.dp), MaterialTheme.typography.headlineMedium)
+                    Box(Modifier.size(size * 0.76f).background(colors.surfaceVariant, CircleShape), Alignment.Center) {
+                        StationAvatar(station, size * 0.52f, RoundedCornerShape(size / 6), MaterialTheme.typography.headlineMedium)
                     }
                 }
+            }
+            val details: @Composable ColumnScope.() -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         station.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineSmall,
@@ -170,6 +171,33 @@ internal fun PlayerScreen(
                         TextButton(onClick = { diagnostics = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("diagnostics")) {
                             Text(stringResource(R.string.diagnostics))
                         }
+                    }
+                }
+            }
+            // In a low, wide window the station sits beside the controls, so play and pause need no scrolling.
+            BoxWithConstraints(Modifier.safeDrawingPadding()) {
+                if (maxWidth > maxHeight && maxHeight < 600.dp) {
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        header()
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(0.34f), Alignment.Center) { disc(minOf(this@BoxWithConstraints.maxHeight * 0.5f, 216.dp)) }
+                            Column(
+                                Modifier.weight(0.66f).verticalScroll(rememberScrollState()),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                content = details,
+                            )
+                        }
+                    }
+                } else {
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        header()
+                        disc(216.dp)
+                        details()
                     }
                 }
             }
