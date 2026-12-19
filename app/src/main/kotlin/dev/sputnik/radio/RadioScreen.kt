@@ -42,6 +42,7 @@ fun RadioScreen(
     command: (Command) -> Unit = {},
     files: FileAccess = rememberFileAccess(),
     alarms: AlarmCenter = rememberAlarmCenter(),
+    recognizer: Recognizer = rememberRecognizer(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var networkOpen by remember { mutableStateOf(false) }
@@ -265,6 +266,7 @@ fun RadioScreen(
                 playback, command, onToggle, onStop,
                 favorite = state.saved.any { it.id == station.id },
                 onFavorite = { model.toggleFavorite(station) },
+                recognizer = recognizer,
                 onDismiss = { expanded = false },
             )
         }
