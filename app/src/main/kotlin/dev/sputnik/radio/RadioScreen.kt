@@ -54,9 +54,12 @@ fun RadioScreen(
     LaunchedEffect(playback.troubled) { model.setTroubled(playback.troubled) }
     val focus = LocalFocusManager.current
     val dark = state.dark ?: isSystemInDarkTheme()
+    val limit = playback.connection?.let(playback.profiles::forNetwork)
     val select: (Station) -> Unit = { station ->
         focus.clearFocus()
-        if (station.streams.size > 1) chooseStream = station else onPlay(station, station.streams.single())
+        // A station that the limit of this network rules out is explained before anything starts.
+        val conflict = limit != null && station.streams.none(limit::permits)
+        if (station.streams.size > 1 || conflict) chooseStream = station else onPlay(station, station.streams.single())
     }
     LaunchedEffect(playback.stationId) {
         if (playback.stationId == null) expanded = false
@@ -278,21 +281,34 @@ fun RadioScreen(
             FilterDialog(state.filters, state.facets, { model.setFilters(it); filtersOpen = false }, { filtersOpen = false })
         }
         chooseStream?.let { station ->
-            StreamChooser(station, { stream -> onPlay(station, stream); chooseStream = null }) { chooseStream = null }
+            StreamChooser(
+                station, limit, { stream -> onPlay(station, stream); chooseStream = null },
+                settings = { chooseStream = null; networkOpen = true },
+            ) { chooseStream = null }
         }
     }
 }
 
 @Composable
-private fun StreamChooser(station: Station, play: (Stream?) -> Unit, dismiss: () -> Unit) {
+private fun StreamChooser(station: Station, limit: Profile?, play: (Stream?) -> Unit, settings: () -> Unit, dismiss: () -> Unit) {
+    val allowed = station.streams.filter { limit?.permits(it) ?: true }
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.variants)) },
         text = {
             Column {
-                TextButton(onClick = { play(null) }) { Text(stringResource(R.string.network_choice)) }
+                if (allowed.size < station.streams.size) {
+                    Text(
+                        stringResource(if (allowed.isEmpty()) R.string.limit_conflict_all else R.string.limit_conflict_some, limit?.limit ?: 0),
+                        Modifier.testTag("limitConflict"), color = MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(onClick = settings, modifier = Modifier.testTag("openLimit")) { Text(stringResource(R.string.network)) }
+                }
+                if (allowed.isNotEmpty()) TextButton(onClick = { play(null) }) { Text(stringResource(R.string.network_choice)) }
                 station.streams.forEach { stream ->
-                    TextButton(onClick = { play(stream) }) { Text(streamLabel(stream)) }
+                    TextButton(onClick = { play(stream) }, enabled = stream in allowed, modifier = Modifier.testTag("variant-${stream.kbps}")) {
+                        Text(streamLabel(stream))
+                    }
                 }
             }
         },

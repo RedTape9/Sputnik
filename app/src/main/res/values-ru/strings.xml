@@ -266,4 +266,8 @@
     <string name="view_black">Чистый чёрный в тёмной теме</string>
     <string name="view_calm">Меньше движения</string>
     <string name="view_info">Плитки действуют в каталоге станций; избранное остаётся списком. «Меньше движения» останавливает бегущие названия и мерцание звезды.</string>
+    <string name="add_shortcut">Добавить на главный экран</string>
+    <string name="unknown_value">неизвестно</string>
+    <string name="limit_conflict_all">Ни один поток этой станции не укладывается в лимит %1$d кбит/с для этой сети. Увеличьте лимит, чтобы слушать её.</string>
+    <string name="limit_conflict_some">Некоторые потоки превышают лимит %1$d кбит/с для этой сети.</string>
 </resources>

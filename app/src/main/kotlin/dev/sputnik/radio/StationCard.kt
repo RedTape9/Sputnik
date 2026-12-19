@@ -60,6 +60,12 @@ internal fun StationCard(
                 }
                 Text(stringResource(R.string.streams), fontWeight = FontWeight.Bold)
                 station.streams.forEach { Text(streamLabel(it), Modifier.testTag("cardStream"), style = MaterialTheme.typography.bodyMedium) }
+                // A shortcut starts a station from the favorites, so it is offered for those only.
+                if (saved && StationShortcuts.canPin(context)) {
+                    TextButton(onClick = { StationShortcuts.pin(context, station) }, modifier = Modifier.testTag("cardShortcut")) {
+                        Text(stringResource(R.string.add_shortcut))
+                    }
+                }
                 TextButton(onClick = { hide(!hidden) }, modifier = Modifier.testTag("cardHide")) {
                     Text(stringResource(if (hidden) R.string.unhide_station else R.string.hide_station))
                 }
