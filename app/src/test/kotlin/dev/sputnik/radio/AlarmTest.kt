@@ -236,7 +236,7 @@ class AlarmTest {
         val model = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), listOf(jazz), kotlinx.coroutines.Dispatchers.Unconfined)
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}, alarms = FakeAlarms()) }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("alarms").performClick()
+        compose.onNodeWithTag("alarms").performScrollTo().performClick()
         compose.onNodeWithTag("addAlarm").assertExists()
     }
 }

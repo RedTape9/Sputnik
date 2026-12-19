@@ -100,7 +100,7 @@ class BufferDiagnosticsTest {
         val commands = mutableListOf<Command>()
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}, { commands += it }) }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("network").performClick()
+        compose.onNodeWithTag("network").performScrollTo().performClick()
         compose.onNodeWithTag("buffer-Normal").performScrollTo().assertIsSelected()
         compose.onNodeWithTag("buffer-Unstable").performScrollTo().performClick()
         compose.onNodeWithText("loads up to two minutes ahead", substring = true).assertExists()

@@ -34,7 +34,7 @@ fun Station.mediaItem(stream: Stream): MediaItem = MediaItem.Builder()
     .setMediaId(id)
     .setUri(stream.url)
     // A TV or speaker that takes over needs to be told the type; the phone's own player only acts on it for HLS.
-    .setMimeType(if (stream.hls) MimeTypes.APPLICATION_M3U8 else stream.mediaType())
+    .setMimeType(stream.mediaType().let { if (it == "application/x-mpegURL") MimeTypes.APPLICATION_M3U8 else it })
     .setMediaMetadata(
         MediaMetadata.Builder().setTitle(name).setStation(name)
             .apply { if (logo.isNotEmpty()) setArtworkUri(Uri.parse(logo)) }

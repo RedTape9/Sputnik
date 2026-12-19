@@ -19,4 +19,9 @@ class StreamTypeTest {
         assertEquals("application/x-mpegURL", type("AAC", hls = true))
         assertEquals("audio/mpeg", type(""))
     }
+
+    @Test fun anAddressEndingInM3u8IsHlsEvenWhenTheDirectoryDoesNotSaySo() {
+        assertEquals("application/x-mpegURL", Stream("https://a.example/live/master.M3U8?token=1", "MP3", 128).mediaType())
+        assertEquals("audio/mpeg", Stream("https://a.example/m3u8/live.mp3", "MP3", 128).mediaType())
+    }
 }

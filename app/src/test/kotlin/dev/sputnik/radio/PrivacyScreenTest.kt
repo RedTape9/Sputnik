@@ -30,7 +30,7 @@ class PrivacyScreenTest {
     private fun open(model: RadioModel) {
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}, commands::add) }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("privacy").performClick()
+        compose.onNodeWithTag("privacy").performScrollTo().performClick()
     }
 
     @Test fun appAsksOnlyForWhatPlaybackAndAlarmsNeed() {

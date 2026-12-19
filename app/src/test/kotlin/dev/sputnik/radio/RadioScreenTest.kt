@@ -118,7 +118,7 @@ class RadioScreenTest {
             RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}, { if (it is Command.Network) command = it })
         }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("network").performClick()
+        compose.onNodeWithTag("network").performScrollTo().performClick()
         compose.onNodeWithTag("mobile-128").performScrollTo().performClick()
         compose.onNodeWithTag("saveNetwork").performClick()
         compose.runOnIdle {
