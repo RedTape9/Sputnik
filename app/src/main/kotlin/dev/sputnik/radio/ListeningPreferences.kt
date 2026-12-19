@@ -37,6 +37,11 @@ class ListeningPreferences(context: Context) {
         get() = DataUseStorage.decode(storage.getString("data-use", null) ?: "null")
         set(value) = storage.edit { putString("data-use", DataUseStorage.encode(value)) }
 
+    /** Stations that gave up after all retries; the mark goes away the next time the station plays. */
+    var troubled: Set<String>
+        get() = storage.getStringSet("troubled", emptySet()).orEmpty().toSet()
+        set(value) = storage.edit { putStringSet("troubled", value) }
+
     fun pin(id: String): String? = storage.getString("station-$id", null)
 
     fun setPin(id: String, url: String?) {

@@ -127,6 +127,18 @@ class PlayerRecoveryTest {
         assertNull(radio.state.value.failure)
     }
 
+    @Test fun aStationThatGaveUpIsMarkedOnThisDeviceUntilItPlaysAgain() {
+        radio.start(queue, first, high)
+        radio.onPlayerError(status(451))
+        assertEquals(setOf(first.id), radio.state.value.troubled)
+        assertEquals(setOf(first.id), ListeningPreferences(context).troubled)
+        radio.command(Command.Toggle)
+        radio.onIsPlayingChanged(true)
+        radio.tick()
+        assertTrue(radio.state.value.troubled.isEmpty())
+        assertTrue(ListeningPreferences(context).troubled.isEmpty())
+    }
+
     @Test fun certificateAndRegionErrorsAreExplainedAndNeverRetried() {
         radio.start(queue, first, high)
         radio.onPlayerError(error(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, SSLHandshakeException("bad")))

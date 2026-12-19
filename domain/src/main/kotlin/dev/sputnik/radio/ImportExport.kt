@@ -37,17 +37,19 @@ data class Backup(
     val history: ListeningHistory? = null,
     val profiles: Profiles? = null,
     val dark: Boolean? = null,
+    val shelves: Shelves? = null,
 ) {
     /** Merging keeps what is there and adds what is missing; replacing takes the backup, but never invents data it lacks. */
     fun restore(backup: Backup, replace: Boolean): Backup =
         if (replace) {
-            Backup(backup.favorites, backup.history ?: history, backup.profiles ?: profiles, backup.dark ?: dark)
+            Backup(backup.favorites, backup.history ?: history, backup.profiles ?: profiles, backup.dark ?: dark, backup.shelves ?: shelves)
         } else {
             Backup(
                 favorites = (favorites + backup.favorites).distinctBy { it.id },
                 history = merge(history, backup.history),
                 profiles = profiles ?: backup.profiles,
                 dark = dark ?: backup.dark,
+                shelves = if (shelves == null || backup.shelves == null) shelves ?: backup.shelves else shelves.merge(backup.shelves),
             )
         }
 

@@ -35,6 +35,20 @@ data class Shelves(val folders: List<Folder> = emptyList(), val pinned: List<Str
     fun pin(stationId: String): Shelves =
         copy(pinned = if (stationId in pinned) pinned - stationId else pinned + stationId)
 
+    /** Adds what another device had: collections with a new name come along, same-named ones gain its stations. */
+    fun merge(other: Shelves): Shelves {
+        val joined = other.folders.fold(this) { all, theirs ->
+            val mine = all.folders.find { it.name.equals(theirs.name, ignoreCase = true) }
+            if (mine == null) {
+                val created = all.create(theirs.name)
+                created.copy(folders = created.folders.dropLast(1) + created.folders.last().copy(stationIds = theirs.stationIds))
+            } else {
+                all.copy(folders = all.folders.map { if (it.id == mine.id) it.copy(stationIds = (it.stationIds + theirs.stationIds).distinct()) else it })
+            }
+        }
+        return joined.copy(pinned = (pinned + other.pinned).distinct())
+    }
+
     /** Forgets stations that are no longer favorites. */
     fun prune(saved: List<Station>): Shelves {
         val kept = saved.map { it.id }.toSet()

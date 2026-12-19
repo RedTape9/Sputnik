@@ -246,4 +246,6 @@
     <string name="card_remove">Убрать из избранного</string>
     <string name="share">Поделиться</string>
     <string name="shared_missing">Эта ссылка не ведёт к станции, известной каталогу.</string>
+    <string name="troubled">В прошлый раз здесь не воспроизводилась</string>
+    <string name="checked_only">Только станции, прошедшие последнюю проверку</string>
 </resources>

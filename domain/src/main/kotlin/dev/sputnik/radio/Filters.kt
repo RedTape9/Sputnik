@@ -11,6 +11,7 @@ data class Filters(
     val maximum: Int? = null,
     val includeUnknown: Boolean = false,
     val hls: Boolean? = null,
+    val checkedOnly: Boolean = false,
 ) {
     fun cleared() = Filters(query = query)
 
@@ -21,6 +22,7 @@ data class Filters(
         codecs.forEach { add(Condition(it, copy(codecs = codecs - it))) }
         rangeLabel()?.let { add(Condition(it, copy(minimum = null, maximum = null, includeUnknown = false))) }
         hls?.let { add(Condition(if (it) "HLS" else "≠ HLS", copy(hls = null))) }
+        if (checkedOnly) add(Condition(CHECKED, copy(checkedOnly = false)))
     }
 
     private fun rangeLabel(): String? = when {
@@ -30,6 +32,9 @@ data class Filters(
         else -> null
     }
 }
+
+/** Label of the "passed the last check" condition; it needs no translation. */
+const val CHECKED = "✓"
 
 /** One active condition and the filters that remain after removing it. */
 data class Condition(val label: String, val without: Filters)

@@ -246,4 +246,6 @@
     <string name="card_remove">Aus Favoriten entfernen</string>
     <string name="share">Teilen</string>
     <string name="shared_missing">Dieser Link führt zu keinem Sender, den das Verzeichnis kennt.</string>
+    <string name="troubled">Ließ sich hier zuletzt nicht abspielen</string>
+    <string name="checked_only">Nur Sender mit bestandener letzter Prüfung</string>
 </resources>

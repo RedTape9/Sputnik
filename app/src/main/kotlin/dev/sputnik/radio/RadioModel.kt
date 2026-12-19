@@ -82,10 +82,11 @@ data class RadioState(
     val folder: Int? = null,
     val card: Station? = null,
     val sharedMissing: Boolean = false,
+    val troubled: Set<String> = emptySet(),
 ) {
     private val source = if (favoritesOnly) shelves.arrange(saved, folder) else stations
     val facets = facets(source)
-    val visible = sortStations(selectStations(source, filters), sort)
+    val visible = sortStations(selectStations(source, filters, troubled), sort)
 
     /** Recommendations belong to the start list; they step aside for a search and for the favorites. */
     val recommending = !favoritesOnly && !online && filters.query.isBlank()
@@ -167,6 +168,11 @@ class RadioModel(
         current.update { if (it.listened == stations) it else it.copy(listened = stations) }
     }
 
+    /** Stations that could not be played on this device lately. */
+    fun setTroubled(ids: Set<String>) {
+        current.update { if (it.troubled == ids) it else it.copy(troubled = ids) }
+    }
+
     fun setDark(dark: Boolean) {
         appearance.dark = dark
         current.update { it.copy(dark = dark) }
@@ -191,13 +197,14 @@ class RadioModel(
     fun exportFavorites(): Export = exportM3u(current.value.saved)
 
     fun backup(history: ListeningHistory?, profiles: Profiles): String =
-        BackupStorage.encode(Backup(current.value.saved, history, profiles, current.value.dark))
+        BackupStorage.encode(Backup(current.value.saved, history, profiles, current.value.dark, current.value.shelves))
 
     /** Applies a backup file to favorites and appearance. Null means the file is no backup and nothing changed. */
     fun restore(file: String, replace: Boolean, history: ListeningHistory, profiles: Profiles): Backup? {
         val backup = BackupStorage.decode(file) ?: return null
-        val restored = Backup(current.value.saved, history, profiles, current.value.dark).restore(backup, replace)
+        val restored = Backup(current.value.saved, history, profiles, current.value.dark, current.value.shelves).restore(backup, replace)
         saveFavorites(restored.favorites)
+        restored.shelves?.let { kept -> arrange { kept.prune(restored.favorites) } }
         restored.dark?.let(::setDark)
         return restored
     }
