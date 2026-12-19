@@ -1,5 +1,7 @@
 package dev.sputnik.radio
 
+import androidx.compose.ui.platform.LocalConfiguration
+import java.time.LocalDate
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
@@ -27,6 +29,9 @@ internal fun NetworkDialog(
     profiles: Profiles,
     buffer: BufferProfile,
     save: (Profiles, BufferProfile) -> Unit,
+    data: DataUse = DataUse(),
+    command: (Command) -> Unit = {},
+    today: Long = LocalDate.now().toEpochDay(),
     dismiss: () -> Unit,
 ) {
     var draft by remember { mutableStateOf(profiles) }
@@ -42,6 +47,7 @@ internal fun NetworkDialog(
                 ProfileEditor(R.string.mobile, "mobile", draft.mobile) { draft = draft.copy(mobile = it) }
                 Text(stringResource(R.string.profile_info), style = MaterialTheme.typography.bodySmall)
                 BufferEditor(buffering) { buffering = it }
+                DataSection(data, today, command)
             }
         },
         confirmButton = {
@@ -54,14 +60,53 @@ internal fun NetworkDialog(
 }
 
 @Composable
-private fun Toggle(label: Int, checked: Boolean, change: (Boolean) -> Unit) {
+private fun Toggle(label: Int, checked: Boolean, tag: String = "", change: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, onValueChange = change),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag).toggleable(checked, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(label), Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = null)
     }
+}
+
+private val limits = listOf(500, 1000, 2000, 5000)
+
+@Composable
+private fun megabytes(bytes: Long): String {
+    val mb = bytes / (1024.0 * 1024.0)
+    val locale = LocalConfiguration.current.locales[0]
+    return if (mb >= 1000) stringResource(R.string.gigabytes, String.format(locale, "%.1f", mb / 1024))
+    else stringResource(R.string.megabytes, String.format(locale, "%.0f", mb))
+}
+
+@Composable
+private fun limitLabel(mb: Int): String = megabytes(mb * 1024L * 1024L)
+
+/** Counters and the monthly limit take effect at once; they are not part of the draft above. */
+@Composable
+private fun DataSection(data: DataUse, today: Long, command: (Command) -> Unit) {
+    HorizontalDivider(Modifier.padding(vertical = 12.dp))
+    Text(stringResource(R.string.data_use), style = MaterialTheme.typography.titleMedium)
+    val day = data.today(today)
+    val month = data.month(today)
+    Text(stringResource(R.string.data_today, megabytes(day.wifi), megabytes(day.mobile)), Modifier.testTag("dataToday"))
+    Text(stringResource(R.string.data_month, megabytes(month.wifi), megabytes(month.mobile)), Modifier.testTag("dataMonth"))
+    if (data.exceeded(today)) {
+        Text(stringResource(R.string.data_limit_passed), Modifier.testTag("dataOver"), color = MaterialTheme.colorScheme.error)
+    }
+    Options(R.string.data_limit, "dataLimit", limits, data.limitMb, R.string.no_limit, { limitLabel(it) }) {
+        command(Command.DataLimit(it, data.atLimit))
+    }
+    if (data.limitMb != null) {
+        Toggle(R.string.data_stop, data.atLimit == AtLimit.Stop, "dataStop") {
+            command(Command.DataLimit(data.limitMb, if (it) AtLimit.Stop else AtLimit.Warn))
+        }
+    }
+    TextButton(onClick = { command(Command.ResetData) }, modifier = Modifier.testTag("resetData")) {
+        Text(stringResource(R.string.data_reset))
+    }
+    Text(stringResource(R.string.data_info), style = MaterialTheme.typography.bodySmall)
 }
 
 private val BufferProfile.label get() = when (this) {

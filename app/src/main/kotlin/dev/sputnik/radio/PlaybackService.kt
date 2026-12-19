@@ -1,5 +1,12 @@
 package dev.sputnik.radio
 
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.TransferListener
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import java.util.concurrent.atomic.AtomicLong
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
@@ -51,6 +58,8 @@ data class Playback(
     val songs: Songs = Songs(),
     val listened: ListeningHistory = ListeningHistory(),
     val technical: Technical = Technical(),
+    val data: DataUse = DataUse(),
+    val dataWarning: Boolean = false,
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -82,8 +91,21 @@ class PlaybackService : MediaSessionService() {
     private lateinit var radio: RadioPlayer
     private lateinit var connectivity: ConnectivityManager
     private val handler = Handler(Looper.getMainLooper())
+    private val loaded = AtomicLong()
+
+    /** Counts what the player downloads. Loading runs on other threads, so the sum is only handed over by the ticker. */
+    private val counter = object : TransferListener {
+        override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
+        override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
+        override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
+        override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int) {
+            if (isNetwork) loaded.addAndGet(bytesTransferred.toLong())
+        }
+    }
+
     private val ticker = object : Runnable {
         override fun run() {
+            radio.transferred(loaded.getAndSet(0))
             radio.tick()
             PlayerWidget.show(this@PlaybackService, radio.state.value.toWidgetView())
             handler.postDelayed(this, if ((radio.state.value.remainingMs ?: Long.MAX_VALUE) <= 15_000) 250 else 1000)
@@ -110,6 +132,9 @@ class PlaybackService : MediaSessionService() {
         val loading = ProfiledLoading()
         val player = ExoPlayer.Builder(this)
             .setLoadControl(loading)
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(DefaultDataSource.Factory(this, DefaultHttpDataSource.Factory().setTransferListener(counter))),
+            )
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)

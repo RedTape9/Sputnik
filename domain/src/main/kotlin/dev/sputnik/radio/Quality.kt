@@ -1,7 +1,7 @@
 package dev.sputnik.radio
 
 enum class Mode { AUTO, ECONOMY, BEST }
-enum class Block { OFFLINE, WIFI_ONLY, ROAMING, LIMIT, MANUAL }
+enum class Block { OFFLINE, WIFI_ONLY, ROAMING, LIMIT, MANUAL, DATA_LIMIT }
 
 data class Profile(val mode: Mode = Mode.AUTO, val limit: Int? = null) {
     fun permits(stream: Stream): Boolean {

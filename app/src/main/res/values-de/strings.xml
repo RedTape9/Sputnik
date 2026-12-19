@@ -227,4 +227,15 @@
     <string name="folders">Sammlungen</string>
     <string name="station_options">Optionen für %1$s</string>
     <string name="rename_short">Umbenennen</string>
+    <string name="blocked_data">Monatliches Datenlimit erreicht. Im WLAN geht es weiter.</string>
+    <string name="data_limit_passed">Monatliches Datenlimit überschritten</string>
+    <string name="data_use">Datenverbrauch</string>
+    <string name="data_today">Heute: WLAN %1$s · mobil %2$s</string>
+    <string name="data_month">Diesen Monat: WLAN %1$s · mobil %2$s</string>
+    <string name="megabytes">%1$s MB</string>
+    <string name="gigabytes">%1$s GB</string>
+    <string name="data_limit">Monatslimit für mobile Daten</string>
+    <string name="data_stop">Am Limit die Wiedergabe stoppen</string>
+    <string name="data_reset">Zähler zurücksetzen</string>
+    <string name="data_info">Gezählt wird, was diese App seit dem letzten Zurücksetzen für die Wiedergabe lädt. Dein Anbieter kann anders zählen. Ohne „Stoppen“ warnt die App nur.</string>
 </resources>
