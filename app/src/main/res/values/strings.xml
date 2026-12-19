@@ -277,4 +277,8 @@
     <string name="recognize_opened">Shazam was opened. Share the song from there to Sputnik to keep its title.</string>
     <string name="share_as_text">Share as text</string>
     <string name="find_in">Find in %1$s</string>
+    <string name="played_hint">Double-tap a song to copy, like or share it.</string>
+    <string name="song_options">Options for the song</string>
+    <string name="like">Like</string>
+    <string name="unlike">Remove like</string>
 </resources>

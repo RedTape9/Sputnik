@@ -1,5 +1,7 @@
 package dev.sputnik.radio
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import android.net.Uri
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
@@ -34,6 +36,57 @@ import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+
+/** The song as text for any app, and a direct search in each music app that is installed. */
+@Composable
+private fun ShareItems(track: Track, close: () -> Unit) {
+    val context = LocalContext.current
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.share_as_text)) },
+        onClick = { close(); context.shareText(track.label) }, modifier = Modifier.testTag("shareAsText"),
+    )
+    MusicService.entries.filter { context.hasApp(it.appId) }.forEach { service ->
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.find_in, service.label)) },
+            onClick = { close(); context.openIn(service, track) }, modifier = Modifier.testTag("openIn-${service.name}"),
+        )
+    }
+}
+
+/**
+ * A song from the history. A double tap opens what can be done with it; a long press does the same,
+ * which is also how screen readers reach it.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PlayedRow(index: Int, played: Played, time: String, saved: Boolean, command: (Command) -> Unit) {
+    val context = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("played-$index")
+                .combinedClickable(
+                    onClick = {}, onDoubleClick = { open = true },
+                    onLongClick = { open = true }, onLongClickLabel = stringResource(R.string.song_options),
+                ),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(played.track.label)
+            Text(played.stationName + " · " + time, style = MaterialTheme.typography.bodySmall)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.copy)) },
+                onClick = { open = false; context.copy(played.track.label) }, modifier = Modifier.testTag("playedCopy"),
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (saved) R.string.unlike else R.string.like)) },
+                onClick = { open = false; command(Command.SaveSong(played.track)) }, modifier = Modifier.testTag("playedLike"),
+            )
+            ShareItems(played.track) { open = false }
+        }
+    }
+}
 
 private fun Context.hasApp(id: String): Boolean = runCatching { packageManager.getPackageInfo(id, 0) }.isSuccess
 
@@ -85,19 +138,7 @@ internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
             IconButton(onClick = { sharing = true }, modifier = Modifier.testTag("shareSong")) {
                 Icon(Icons.Default.Share, stringResource(R.string.share_song, track.label))
             }
-            // The song as text for any app, and a direct search in each music app that is installed.
-            DropdownMenu(expanded = sharing, onDismissRequest = { sharing = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.share_as_text)) },
-                    onClick = { sharing = false; context.shareText(track.label) }, modifier = Modifier.testTag("shareAsText"),
-                )
-                MusicService.entries.filter { context.hasApp(it.appId) }.forEach { service ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.find_in, service.label)) },
-                        onClick = { sharing = false; context.openIn(service, track) }, modifier = Modifier.testTag("openIn-${service.name}"),
-                    )
-                }
-            }
+            DropdownMenu(expanded = sharing, onDismissRequest = { sharing = false }) { ShareItems(track) { sharing = false } }
         }
         IconButton(onClick = { context.searchWeb(track) }) {
             Icon(Icons.Default.Search, stringResource(R.string.find_song, track.label))
@@ -119,14 +160,11 @@ internal fun TracksDialog(playback: Playback, command: (Command) -> Unit, dismis
                 HorizontalDivider()
                 Text(stringResource(R.string.played), fontWeight = FontWeight.Bold)
                 if (playback.history.entries.isEmpty()) Text(stringResource(R.string.no_tracks))
-                playback.history.entries.take(MAX_SHOWN).forEach { played ->
-                    Column {
-                        Text(played.track.label)
-                        Text(
-                            played.stationName + " · " + time.format(Date(played.at)),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+                if (playback.history.entries.isNotEmpty()) {
+                    Text(stringResource(R.string.played_hint), style = MaterialTheme.typography.bodySmall)
+                }
+                playback.history.entries.take(MAX_SHOWN).forEachIndexed { index, played ->
+                    PlayedRow(index, played, time.format(Date(played.at)), playback.songs.contains(played.track), command)
                 }
                 if (playback.history.entries.isNotEmpty()) {
                     TextButton(onClick = { command(Command.ClearTracks) }, modifier = Modifier.testTag("clearTracks")) {
