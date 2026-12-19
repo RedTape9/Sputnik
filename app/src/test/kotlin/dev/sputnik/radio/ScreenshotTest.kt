@@ -131,5 +131,12 @@ class ScreenshotTest {
         model.showCard(antenne.copy(tags = listOf("pop", "hits", "bayern"), place = "Bayern", checkedAt = 1_766_000_000_000, homepage = "https://www.antenne.de/"))
     })
 
+    @Test fun phoneLandscapeGerman() = shoot("home-landscape-dark-de", "de", true, screen = "-w891dp-h411dp-land")
+    @Test fun tabletLandscapeGerman() = shoot("home-tablet-light-de", "de", false, screen = "-w1280dp-h800dp-land")
+    @Test fun tabletPortraitGerman() = shoot("home-tablet-portrait-dark-de", "de", true, screen = "-w800dp-h1280dp-port")
+    @Test fun playerLandscapeGerman() = shoot("player-landscape-dark-de", "de", true, screen = "-w891dp-h411dp-land") {
+        compose.onNodeWithTag("expandPlayer").performClick()
+    }
+
     @Test fun settingsMenuGerman() = shoot("settings-dark-de", "de", true) { compose.onNodeWithTag("settings").performClick() }
 }

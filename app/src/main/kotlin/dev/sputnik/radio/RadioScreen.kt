@@ -1,5 +1,7 @@
 package dev.sputnik.radio
 
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private val ContentWidth = 680.dp
+private val WideLayout = 840.dp
 
 @Composable
 fun RadioScreen(
@@ -63,12 +66,7 @@ fun RadioScreen(
                 }
             },
         ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding).testTag("stations"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                contentPadding = PaddingValues(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+            val overview: LazyListScope.() -> Unit = {
                 item {
                     Column(
                         Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 20.dp),
@@ -109,6 +107,8 @@ fun RadioScreen(
                         )
                     }
                 }
+            }
+            val list: LazyListScope.() -> Unit = {
                 item {
                     Column(Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
                         if (!state.favoritesOnly) {
@@ -148,6 +148,37 @@ fun RadioScreen(
                         },
                         modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 12.dp),
                     )
+                }
+            }
+            // A wide window shows search and suggestions next to the stations instead of above them.
+            BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+                if (maxWidth >= WideLayout) {
+                    Row(Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            modifier = Modifier.weight(0.46f).fillMaxHeight().testTag("overview"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            contentPadding = PaddingValues(vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            content = overview,
+                        )
+                        LazyColumn(
+                            modifier = Modifier.weight(0.54f).fillMaxHeight().testTag("stations"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            contentPadding = PaddingValues(vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            content = list,
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().testTag("stations"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        contentPadding = PaddingValues(vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        overview()
+                        list()
+                    }
                 }
             }
         }
