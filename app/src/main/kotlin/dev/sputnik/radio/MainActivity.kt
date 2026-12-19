@@ -122,6 +122,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        StationShortcuts.publish(applicationContext, model.state.value.let { it.shelves.arrange(it.saved) })
         PlayerWidget.redraw(this)
         if (bound) unbindService(connection)
         bound = false

@@ -266,4 +266,8 @@
     <string name="view_black">Reines Schwarz im dunklen Thema</string>
     <string name="view_calm">Weniger Bewegung</string>
     <string name="view_info">Kacheln gelten für das Senderverzeichnis; Favoriten bleiben eine Liste. „Weniger Bewegung“ hält Lauftexte und das Funkeln des Sterns an.</string>
+    <string name="add_shortcut">Zum Startbildschirm hinzufügen</string>
+    <string name="unknown_value">unbekannt</string>
+    <string name="limit_conflict_all">Kein Stream dieses Senders passt zum Limit von %1$d kbit/s für dieses Netz. Erhöhe das Limit, um ihn zu hören.</string>
+    <string name="limit_conflict_some">Einige Streams liegen über dem Limit von %1$d kbit/s für dieses Netz.</string>
 </resources>

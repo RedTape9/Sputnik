@@ -254,10 +254,12 @@ private fun StreamChoices(playback: Playback, station: Station, command: (Comman
             if (current != null) {
                 Text(stringResource(R.string.listed) + " · " + streamLabel(current), style = MaterialTheme.typography.bodySmall)
             }
-            playback.detectedKbps?.let {
+            // What the decoder measures is an estimate and may differ from the listing, for example with variable bitrate.
+            if (playback.active && !playback.buffering && current != null) {
+                val measured = playback.detectedKbps?.let { "≈ " + stringResource(R.string.bitrate, it) } ?: stringResource(R.string.unknown_value)
                 Text(
-                    stringResource(R.string.detected) + " · " + stringResource(R.string.bitrate, it),
-                    style = MaterialTheme.typography.bodySmall,
+                    stringResource(R.string.detected) + " · " + measured,
+                    Modifier.testTag("detected"), style = MaterialTheme.typography.bodySmall,
                 )
             }
             TextButton(onClick = { command(Command.Choose(null)) }) {

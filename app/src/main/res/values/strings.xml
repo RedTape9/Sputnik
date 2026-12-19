@@ -268,4 +268,8 @@
     <string name="view_black">Pure black in the dark theme</string>
     <string name="view_calm">Less motion</string>
     <string name="view_info">Tiles apply to the station directory; favorites stay a list. “Less motion” stops running titles and the sparkle of the star.</string>
+    <string name="add_shortcut">Add to home screen</string>
+    <string name="unknown_value">unknown</string>
+    <string name="limit_conflict_all">No stream of this station fits the limit of %1$d kbit/s for this network. Raise the limit to play it.</string>
+    <string name="limit_conflict_some">Some streams are above the limit of %1$d kbit/s for this network.</string>
 </resources>
