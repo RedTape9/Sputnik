@@ -173,4 +173,9 @@
     <string name="backup_replace">Ersetzen</string>
     <string name="backup_restored">Sicherung wiederhergestellt.</string>
     <plurals name="import_new"><item quantity="one">%1$d neuer Sender</item><item quantity="other">%1$d neue Sender</item></plurals>
+    <string name="share_song">%1$s teilen</string>
+    <string name="rename">Sender umbenennen</string>
+    <string name="rename_station">%1$s umbenennen</string>
+    <string name="station_name">Name</string>
+    <string name="own_rate">Anderer Wert, kbit/s</string>
 </resources>

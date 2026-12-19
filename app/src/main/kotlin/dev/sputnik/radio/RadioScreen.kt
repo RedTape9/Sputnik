@@ -40,6 +40,7 @@ fun RadioScreen(
     var privacyOpen by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
     var transferOpen by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<Station?>(null) }
     val heard = playback.listened.stations
     LaunchedEffect(heard) { model.setListened(heard) }
     val focus = LocalFocusManager.current
@@ -137,6 +138,7 @@ fun RadioScreen(
                         current = station.id == playback.stationId,
                         onSave = { model.toggleFavorite(station) },
                         onSelect = { select(station) },
+                        onRename = { renaming = station },
                         modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 12.dp),
                     )
                 }
@@ -149,9 +151,18 @@ fun RadioScreen(
             }, { networkOpen = false })
         }
         if (expanded && playback.station != null) {
-            PlayerScreen(playback, command, onToggle, onStop, onDismiss = { expanded = false })
+            val station = playback.station
+            PlayerScreen(
+                playback, command, onToggle, onStop,
+                favorite = state.saved.any { it.id == station.id },
+                onFavorite = { model.toggleFavorite(station) },
+                onDismiss = { expanded = false },
+            )
         }
         if (helpOpen) HelpDialog { helpOpen = false }
+        renaming?.let { station ->
+            RenameDialog(station.name, { model.rename(station.id, it); renaming = null }) { renaming = null }
+        }
         if (transferOpen) TransferDialog(model, playback, files, command) { transferOpen = false }
         if (historyOpen) HistoryDialog(playback.listened, command) { historyOpen = false }
         if (privacyOpen) {

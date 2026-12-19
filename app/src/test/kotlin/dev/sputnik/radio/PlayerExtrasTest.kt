@@ -1,0 +1,71 @@
+package dev.sputnik.radio
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.Dispatchers
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "en")
+class PlayerExtrasTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val context get() = ApplicationProvider.getApplicationContext<Context>()
+    private val stream = Stream("https://one.example/live", "MP3", 128)
+    private val one = Station("1", "Radio One", "DE", "de", listOf(stream))
+    private val mine = Station("custom:https://my.example/live", "Old name", "", "", listOf(Stream("https://my.example/live", "MP3", 128)))
+    private val playing = Playback(stationId = "1", title = "Radio One", station = one, stream = stream, active = true, track = Track("Miles Davis", "So What"))
+
+    private fun model() = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), listOf(one), Dispatchers.Unconfined)
+
+    @Test fun playingStationIsSavedAndRemovedWithTheStarInThePlayer() {
+        val model = model()
+        compose.setContent { RadioScreen(model, playing, { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("playerFavorite").performClick()
+        assertEquals(listOf(one), LocalFavorites(context).load())
+        compose.onNodeWithTag("playerFavorite").performClick()
+        assertTrue(LocalFavorites(context).load().isEmpty())
+    }
+
+    @Test fun currentSongIsSharedAsText() {
+        compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("shareSong").performScrollTo().performClick()
+        val send = shadowOf(context as Application).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+        assertEquals("Miles Davis — So What", send.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
+    @Test fun ownStationIsRenamedFromTheFavorites() {
+        LocalFavorites(context).save(listOf(mine, one))
+        val model = model()
+        model.showFavorites(true)
+        compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithContentDescription("Rename Radio One").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Rename Old name").performClick()
+        compose.onNodeWithTag("stationName").performTextClearance()
+        compose.onNodeWithTag("stationName").performTextInput("Kitchen radio")
+        compose.onNodeWithTag("confirmRename").performClick()
+        assertEquals(listOf("Kitchen radio", "Radio One"), LocalFavorites(context).load().map { it.name })
+    }
+
+    @Test fun anyBitrateBoundCanBeTypedIntoTheFilter() {
+        val model = model()
+        compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("filters").performClick()
+        compose.onNodeWithTag("min-custom").performTextInput("112")
+        compose.onNodeWithTag("max-custom").performTextInput("224")
+        compose.onNodeWithTag("apply").performClick()
+        compose.runOnIdle { assertEquals(Filters(minimum = 112, maximum = 224), model.state.value.filters) }
+    }
+}

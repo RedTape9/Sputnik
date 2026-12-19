@@ -173,4 +173,9 @@
     <string name="backup_replace">Заменить</string>
     <string name="backup_restored">Копия восстановлена.</string>
     <plurals name="import_new"><item quantity="one">%1$d новая станция</item><item quantity="few">%1$d новые станции</item><item quantity="many">%1$d новых станций</item><item quantity="other">%1$d новой станции</item></plurals>
+    <string name="share_song">Поделиться: %1$s</string>
+    <string name="rename">Переименовать станцию</string>
+    <string name="rename_station">Переименовать %1$s</string>
+    <string name="station_name">Название</string>
+    <string name="own_rate">Другое значение, кбит/с</string>
 </resources>

@@ -167,6 +167,8 @@ class RadioModel(
     /** Adds imported stations; ones already saved stay untouched. */
     fun addStations(stations: List<Station>) = saveFavorites((current.value.saved + stations).distinctBy { it.id })
 
+    fun rename(id: String, name: String) = saveFavorites(renameStation(current.value.saved, id, name))
+
     fun preview(list: String): ImportPreview? = previewImport(list, current.value.saved)
 
     fun exportFavorites(): Export = exportM3u(current.value.saved)

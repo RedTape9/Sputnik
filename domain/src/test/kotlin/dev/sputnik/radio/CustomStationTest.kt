@@ -17,4 +17,14 @@ class CustomStationTest {
         assertEquals("radio.example", customStation(Resolution.Audio(stream, null)).name)
         assertEquals("radio.example", customStation(Resolution.Audio(stream, " ")).name)
     }
+
+    @Test fun ownStationsCanBeRenamedButDirectoryStationsKeepTheirNames() {
+        val mine = customStation(Resolution.Audio(stream, "Old"))
+        val listed = Station("7", "Listed", "DE", "de", listOf(stream))
+        val renamed = renameStation(listOf(mine, listed), mine.id, "  Küchenradio  ")
+        assertEquals(listOf("Küchenradio", "Listed"), renamed.map { it.name })
+        assertEquals(mine.id, renamed.first().id)
+        assertEquals(listOf(mine, listed), renameStation(listOf(mine, listed), mine.id, "   "))
+        assertEquals(listOf(mine, listed), renameStation(listOf(mine, listed), "7", "Other"))
+    }
 }
