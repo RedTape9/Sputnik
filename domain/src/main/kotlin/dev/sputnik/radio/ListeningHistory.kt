@@ -7,6 +7,7 @@ data class ListeningHistory(
     val entries: List<Listened> = emptyList(),
     val enabled: Boolean = true,
     val limit: Int = 100,
+    val stats: ListeningStats = ListeningStats(),
 ) {
     val stations: List<Station> get() = entries.map { it.station }
     val last: Station? get() = entries.firstOrNull()?.station
@@ -15,9 +16,16 @@ data class ListeningHistory(
         if (!enabled) this
         else copy(entries = (listOf(Listened(station, at)) + entries.filterNot { it.station.id == station.id }).take(limit))
 
-    fun forget(id: String): ListeningHistory = copy(entries = entries.filterNot { it.station.id == id })
+    /** Adds time a station was audible; like the list of stations, only while recording is on. */
+    fun heard(station: Station, day: Long, millis: Long): ListeningHistory =
+        if (!enabled) this else copy(stats = stats.add(station, day, millis))
 
-    fun clear(): ListeningHistory = copy(entries = emptyList())
+    fun forget(id: String): ListeningHistory =
+        copy(entries = entries.filterNot { it.station.id == id }, stats = stats.forget(id))
+
+    fun clear(): ListeningHistory = copy(entries = emptyList(), stats = ListeningStats())
+
+    fun clearStats(): ListeningHistory = copy(stats = ListeningStats())
 
     fun recording(enabled: Boolean): ListeningHistory = copy(enabled = enabled)
 

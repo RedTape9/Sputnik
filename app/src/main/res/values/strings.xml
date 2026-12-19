@@ -130,7 +130,7 @@
     <string name="history">Listening history</string>
     <string name="recently_heard">Recently heard</string>
     <string name="record_history">Record what I listen to</string>
-    <string name="history_info">Stored on this device only. It helps to continue listening and to suggest stations.</string>
+    <string name="history_info">Stored on this device only. Stations and listening time per day; it helps to continue listening and to suggest stations.</string>
     <string name="forget_station">Remove %1$s from history</string>
     <string name="privacy">Privacy and data</string>
     <string name="privacy_local">Sputnik works with no account and without advertising of its own. Favorites, history and settings stay on this device.</string>
@@ -180,4 +180,11 @@
     <string name="rename_station">Rename %1$s</string>
     <string name="station_name">Name</string>
     <string name="own_rate">Other value, kbit/s</string>
+    <string name="statistics">Listening time</string>
+    <string name="last_week">7 days</string>
+    <string name="last_month">30 days</string>
+    <string name="listened_total">Total: %1$s</string>
+    <string name="clear_statistics">Clear listening time</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
 </resources>
