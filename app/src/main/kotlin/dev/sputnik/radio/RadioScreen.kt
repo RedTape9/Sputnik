@@ -59,6 +59,7 @@ fun RadioScreen(
     var renaming by remember { mutableStateOf<Station?>(null) }
     var alarmsOpen by remember { mutableStateOf(false) }
     var viewOpen by remember { mutableStateOf(false) }
+    var securityOpen by remember { mutableStateOf(false) }
     // The playing station may come from an older copy; its picture follows what the lists know now.
     @Suppress("NAME_SHADOWING")
     val playback = playback.station?.let { playing ->
@@ -102,6 +103,7 @@ fun RadioScreen(
                             add = { addOpen = true }, network = { networkOpen = true }, history = { historyOpen = true },
                             privacy = { privacyOpen = true }, help = { helpOpen = true },
                             transfer = { transferOpen = true }, alarms = { alarmsOpen = true }, view = { viewOpen = true },
+                            security = { securityOpen = true },
                         )
                         QueryBox(state, model::setQuery) {
                             focus.clearFocus()
@@ -276,14 +278,14 @@ fun RadioScreen(
         }
         if (helpOpen) HelpDialog { helpOpen = false }
         if (viewOpen) ViewDialog(state.view, model::setView) { viewOpen = false }
+        if (securityOpen) SecurityDialog(state.plainStreams, model::allowPlainStreams) { securityOpen = false }
         if (alarmsOpen) AlarmDialog(alarms, (state.saved + heard).distinctBy { it.id }) { alarmsOpen = false }
         RingingDialog(alarms)
         state.card?.let { station ->
             StationCard(
                 station, saved = state.saved.any { it.id == station.id }, troubled = station.id in state.troubled,
                 play = { model.closeCard(); select(station) }, save = { model.toggleFavorite(station) },
-                hidden = state.hidden.any { it.id == station.id },
-                hide = { hide -> if (hide) model.hideStation(station) else model.unhideStation(station.id) },
+                playing = playback.active && playback.stationId == station.id,
                 dismiss = model::closeCard,
             )
         }
@@ -304,7 +306,6 @@ fun RadioScreen(
                 clearSearches = model::clearRecents, clearCatalog = model::clearCache,
                 clearFavorites = model::clearFavorites, command = command,
                 personal = state.personal, setPersonal = model::setPersonal,
-                hidden = state.hidden, unhide = model::unhideStation,
             ) { privacyOpen = false }
         }
         if (addOpen) {

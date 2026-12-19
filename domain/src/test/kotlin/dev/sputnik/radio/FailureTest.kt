@@ -53,4 +53,11 @@ class FailureTest {
     @Test fun anotherStreamIsOfferedUnlessTheDeviceIsOfflineOrTheRegionIsRestricted() {
         assertEquals(setOf(Failure.OFFLINE, Failure.REGION), Failure.entries.filterNot { it.canSwitchStream }.toSet())
     }
+
+    @Test fun aRefusedPlainStreamIsNotRetriedButASecureMirrorMayTakeOver() {
+        val failure = classify(Signal(Fault.PLAIN_REFUSED, online = false))
+        assertEquals(Failure.PLAIN_OFF, failure)
+        assertFalse(failure.retryable)
+        assertTrue(failure.canSwitchStream)
+    }
 }

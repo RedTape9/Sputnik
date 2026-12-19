@@ -22,8 +22,6 @@ internal fun PrivacyDialog(
     command: (Command) -> Unit,
     personal: Boolean = true,
     setPersonal: (Boolean) -> Unit = {},
-    hidden: List<Station> = emptyList(),
-    unhide: (String) -> Unit = {},
     dismiss: () -> Unit,
 ) {
     var confirmFavorites by remember { mutableStateOf(false) }
@@ -41,17 +39,6 @@ internal fun PrivacyDialog(
                 ) {
                     Text(stringResource(R.string.personal_picks), Modifier.weight(1f))
                     Switch(checked = personal, onCheckedChange = null)
-                }
-                if (hidden.isNotEmpty()) {
-                    Text(stringResource(R.string.hidden_stations), Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold)
-                    hidden.forEach { station ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(station.name, Modifier.weight(1f), maxLines = 1)
-                            TextButton(onClick = { unhide(station.id) }, modifier = Modifier.testTag("unhide-${station.id}")) {
-                                Text(stringResource(R.string.unhide_station))
-                            }
-                        }
-                    }
                 }
                 Text(stringResource(R.string.privacy_delete_title), Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold)
                 Removal(R.string.clear_recents, "clearSearches", clearSearches)

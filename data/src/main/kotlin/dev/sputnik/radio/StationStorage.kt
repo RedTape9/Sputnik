@@ -14,7 +14,7 @@ object StationStorage {
 }
 
 private class SavedStream(val url: String?, val codec: String?, val kbps: Int?, val hls: Boolean?) {
-    fun toStream(): Stream? = url?.takeIf(::isSecureStream)?.let { Stream(it, codec.orEmpty(), kbps, hls == true) }
+    fun toStream(): Stream? = url?.takeIf(::isWebStream)?.let { Stream(it, codec.orEmpty(), kbps, hls == true) }
 }
 
 private class SavedStation(

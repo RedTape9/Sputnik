@@ -4,7 +4,7 @@ package dev.sputnik.radio
 data class ImportPreview(val stations: List<Station>, val duplicates: Int, val rejected: Int)
 
 /** Reads an M3U, M3U8 or PLS station list. Null when the text is no such list. Nothing is fetched. */
-fun previewImport(text: String, existing: List<Station>): ImportPreview? {
+fun previewImport(text: String, existing: List<Station>, plain: Boolean = false): ImportPreview? {
     val entries = (parsePlaylist(text) as? Playlist.Entries)?.items ?: return null
     val known = existing.flatMap { station -> station.streams.map { it.url } }.toMutableSet()
     val stations = mutableListOf<Station>()
@@ -12,7 +12,7 @@ fun previewImport(text: String, existing: List<Station>): ImportPreview? {
     var rejected = 0
     for (entry in entries) {
         when {
-            checkAddress(entry.url) != null -> rejected++
+            checkAddress(entry.url, plain) != null -> rejected++
             !known.add(entry.url.trim()) -> duplicates++
             else -> stations += customStation(Resolution.Audio(Stream(entry.url.trim(), "", null), entry.title))
         }

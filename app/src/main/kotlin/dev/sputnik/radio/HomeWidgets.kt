@@ -68,6 +68,7 @@ internal fun Header(
     transfer: () -> Unit,
     alarms: () -> Unit = {},
     view: () -> Unit = {},
+    security: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
     var languages by remember { mutableStateOf(false) }
@@ -124,6 +125,12 @@ internal fun Header(
                     text = { Text(stringResource(R.string.language)) },
                     leadingIcon = { Icon(painterResource(R.drawable.language), null) },
                     onClick = close({ languages = true }), modifier = Modifier.testTag("language"),
+                )
+                MenuSection(R.string.settings_security)
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plain_streams)) },
+                    leadingIcon = { Icon(Icons.Default.Lock, null) },
+                    onClick = close(security), modifier = Modifier.testTag("security"),
                 )
                 MenuSection(R.string.settings_about)
                 DropdownMenuItem(

@@ -38,6 +38,31 @@ class CastTest {
         assertNull(jazz.copy(logo = "").mediaItem(hls).mediaMetadata.artworkUri)
     }
 
+    @Test fun aStationIsDescribedToTheTvAsALiveBroadcastWithItsNameAndPicture() {
+        val sent = RadioCastConverter().toMediaQueueItem(jazz.mediaItem(mp3)).media!!
+        assertEquals(com.google.android.gms.cast.MediaInfo.STREAM_TYPE_LIVE, sent.streamType)
+        assertEquals("https://a.example/live.mp3", sent.contentUrl)
+        assertEquals("audio/mpeg", sent.contentType)
+        assertEquals("Jazz One", sent.metadata!!.getString(com.google.android.gms.cast.MediaMetadata.KEY_TITLE))
+        assertEquals("https://a.example/logo.png", sent.metadata!!.images.single().url.toString())
+        val aac = Stream("https://a.example/live.aacp", "AAC+", 96)
+        assertEquals("audio/aac", RadioCastConverter().toMediaQueueItem(jazz.mediaItem(aac)).media!!.contentType)
+    }
+
+    @Test fun whatTheTvReportsBackIsRecognisedAsTheSameStation() {
+        val converter = RadioCastConverter()
+        val back = converter.toMediaItem(converter.toMediaQueueItem(jazz.mediaItem(mp3)))
+        assertEquals("a", back.mediaId)
+        assertEquals("https://a.example/live.mp3", back.localConfiguration?.uri.toString())
+    }
+
+    @Test fun stationsGoToGooglesStandardReceiver() {
+        assertEquals("CC1AD845", RadioCastOptions().getCastOptions(context).receiverApplicationId)
+        val declared = context.packageManager.getApplicationInfo(context.packageName, android.content.pm.PackageManager.GET_META_DATA)
+            .metaData.getString("com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME")
+        assertEquals(RadioCastOptions::class.java.name, declared)
+    }
+
     @Test fun thePlayerNamesTheDeviceThatIsPlaying() {
         show(playing.copy(castDevice = "Living room TV"))
         compose.onNodeWithTag("castDevice").assertTextEquals("Playing on Living room TV")

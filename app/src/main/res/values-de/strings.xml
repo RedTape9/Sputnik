@@ -98,12 +98,12 @@
     <string name="diagnostics_info">Prüfe den Text, bevor du ihn weitergibst. Adressen sind gekürzt, dein Hörverlauf ist nicht enthalten.</string>
     <string name="copy">Kopieren</string>
     <string name="add_station">Sender per Adresse hinzufügen</string>
-    <string name="address">Stream-Adresse (https)</string>
+    <string name="address">Stream-Adresse</string>
     <string name="add">Hinzufügen</string>
     <string name="add_info">Ein direkter Stream oder eine M3U-, PLS- oder HLS-Playlist.</string>
     <string name="checking">Adresse wird geprüft…</string>
     <string name="add_error_address">Das ist keine gültige Stream-Adresse.</string>
-    <string name="add_error_insecure">Es werden nur sichere https-Adressen angenommen.</string>
+    <string name="add_error_insecure">Diese Adresse ist unverschlüsselt (http). Solche Streams sind unter Einstellungen › Sicherheit ausgeschaltet.</string>
     <string name="add_error_page">Diese Adresse ist eine Webseite, kein Audiostream.</string>
     <string name="add_error_unreachable">Der Server hat keinen Stream geliefert.</string>
     <string name="add_error_format">Unter dieser Adresse wurde kein unterstützter Audiostream gefunden.</string>
@@ -133,7 +133,7 @@
     <string name="privacy">Datenschutz und Daten</string>
     <string name="privacy_local">Sputnik funktioniert ohne Konto und ohne eigene Werbung. Favoriten, Verläufe und Einstellungen bleiben auf diesem Gerät.</string>
     <string name="privacy_network_title">Server, die die App anspricht</string>
-    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\nJeder dieser Server sieht deine IP-Adresse. An Sputnik wird nichts gesendet.</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\nJeder dieser Server sieht deine IP-Adresse. Ein Sender, der nur über http sendet, wird unverschlüsselt erreicht, sofern du das nicht unter Einstellungen › Sicherheit ausschaltest. An Sputnik wird nichts gesendet.</string>
     <string name="privacy_delete_title">Gespeicherte Daten löschen</string>
     <string name="clear_catalog">Gespeicherte Senderliste löschen</string>
     <string name="clear_listening">Hörverlauf löschen</string>
@@ -151,7 +151,7 @@
     <string name="help_data">Wie viel mobile Daten verbraucht das?</string>
     <string name="help_data_answer">Jeder Stream zeigt seine Megabyte pro Stunde. Unter Einstellungen › Netzwerkprofile kannst du ein Limit für mobile Daten setzen oder nur WLAN erlauben.</string>
     <string name="help_add">Mein Sender fehlt</string>
-    <string name="help_add_answer">Suche nach Name, Ort oder Genre. Fehlt er weiterhin, trage seine Stream-Adresse unter Einstellungen › Sender per Adresse hinzufügen ein. Es funktionieren nur sichere https-Adressen.</string>
+    <string name="help_add_answer">Suche nach Name, Ort oder Genre. Fehlt er weiterhin, trage seine Stream-Adresse unter Einstellungen › Sender per Adresse hinzufügen ein. Unverschlüsselte http-Adressen funktionieren nur, solange sie unter Einstellungen › Sicherheit erlaubt sind.</string>
     <string name="help_favorites">Favoriten und Widget</string>
     <string name="help_favorites_answer">Mit dem Stern speicherst du einen Sender. Das große Widget zeigt deine ersten vier Favoriten.</string>
     <string name="help_privacy">Was speichert die App?</string>
@@ -254,9 +254,6 @@
     <string name="pick_random">Überrasch mich</string>
     <string name="shuffle">Neu mischen</string>
     <string name="no_picks">Zu den aktuellen Filtern passt nichts.</string>
-    <string name="hide_station">Diesen Sender ausblenden</string>
-    <string name="unhide_station">Wieder anzeigen</string>
-    <string name="hidden_stations">Ausgeblendete Sender</string>
     <string name="personal_picks">Vorschläge aus meinen Favoriten und meinem Hören</string>
     <string name="view_options">Ansicht</string>
     <string name="view_grid">Kacheln statt Liste</string>
@@ -288,4 +285,11 @@
     <string name="settings_stations">Sender</string>
     <string name="settings_look">Aussehen</string>
     <string name="settings_about">Über die App</string>
+    <string name="settings_security">Sicherheit</string>
+    <string name="plain_streams">Unverschlüsselte Streams (http)</string>
+    <string name="plain_streams_on">An: Sender, die unverschlüsselt senden, werden angezeigt und abgespielt.</string>
+    <string name="plain_streams_off">Aus: Nur verschlüsselte Streams (https) werden angezeigt und abgespielt.</string>
+    <string name="plain_streams_risk">Einen unverschlüsselten Stream können andere im selben Netz mitlesen, etwa in einem öffentlichen WLAN: Sie sehen, was du hörst, und könnten den Ton verändern. Sputnik sendet keine Passwörter oder persönlichen Daten an Sender.</string>
+    <string name="failure_plain_off">Dieser Stream ist unverschlüsselt. Erlaube solche Streams unter Einstellungen › Sicherheit, um ihn zu hören.</string>
+    <string name="unencrypted">unverschlüsselt</string>
 </resources>

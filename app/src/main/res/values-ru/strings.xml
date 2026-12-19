@@ -98,12 +98,12 @@
     <string name="diagnostics_info">Проверьте текст перед отправкой. Адреса сокращены, история прослушивания не включена.</string>
     <string name="copy">Копировать</string>
     <string name="add_station">Добавить станцию по адресу</string>
-    <string name="address">Адрес потока (https)</string>
+    <string name="address">Адрес потока</string>
     <string name="add">Добавить</string>
     <string name="add_info">Прямой поток или плейлист M3U, PLS или HLS.</string>
     <string name="checking">Проверка адреса…</string>
     <string name="add_error_address">Это недействительный адрес потока.</string>
-    <string name="add_error_insecure">Принимаются только защищённые адреса https.</string>
+    <string name="add_error_insecure">Этот адрес не зашифрован (http). Такие потоки выключены в разделе Настройки › Безопасность.</string>
     <string name="add_error_page">Это веб-страница, а не аудиопоток.</string>
     <string name="add_error_unreachable">Сервер не передал поток.</string>
     <string name="add_error_format">По этому адресу нет поддерживаемого аудиопотока.</string>
@@ -133,7 +133,7 @@
     <string name="privacy">Приватность и данные</string>
     <string name="privacy_local">Sputnik работает без аккаунта и без собственной рекламы. Избранное, история и настройки остаются на этом устройстве.</string>
     <string name="privacy_network_title">Серверы, к которым обращается приложение</string>
-    <string name="privacy_network">• Radio Browser (radio-browser.info): список станций и поиск.\n• Вещатели вашей страны, а при поиске все подключённые вещатели: их собственные файлы станций.\n• Сервер станции, которую вы слушаете, и серверы с логотипами станций.\n• Адреса, которые вы вводите сами, проверяются напрямую.\nКаждый из них видит ваш IP-адрес. В Sputnik ничего не отправляется.</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): список станций и поиск.\n• Вещатели вашей страны, а при поиске все подключённые вещатели: их собственные файлы станций.\n• Сервер станции, которую вы слушаете, и серверы с логотипами станций.\n• Адреса, которые вы вводите сами, проверяются напрямую.\nКаждый из них видит ваш IP-адрес. Станция, вещающая только по http, открывается без шифрования, если вы не выключите это в разделе Настройки › Безопасность. В Sputnik ничего не отправляется.</string>
     <string name="privacy_delete_title">Удаление сохранённых данных</string>
     <string name="clear_catalog">Удалить сохранённый список станций</string>
     <string name="clear_listening">Очистить историю прослушивания</string>
@@ -151,7 +151,7 @@
     <string name="help_data">Сколько мобильного трафика это расходует?</string>
     <string name="help_data_answer">У каждого потока указаны мегабайты в час. В разделе Настройки › Профили сети можно задать лимит для мобильной сети или разрешить только Wi-Fi.</string>
     <string name="help_add">Моей станции нет</string>
-    <string name="help_add_answer">Ищите по названию, месту или жанру. Если станции всё равно нет, добавьте адрес её потока в разделе Настройки › Добавить станцию по адресу. Работают только защищённые адреса https.</string>
+    <string name="help_add_answer">Ищите по названию, месту или жанру. Если станции всё равно нет, добавьте адрес её потока в разделе Настройки › Добавить станцию по адресу. Незашифрованные адреса http работают, только пока они разрешены в разделе Настройки › Безопасность.</string>
     <string name="help_favorites">Избранное и виджет</string>
     <string name="help_favorites_answer">Нажмите на звезду, чтобы сохранить станцию. Большой виджет показывает первые четыре избранные станции.</string>
     <string name="help_privacy">Что хранит приложение?</string>
@@ -254,9 +254,6 @@
     <string name="pick_random">Удиви меня</string>
     <string name="shuffle">Перемешать</string>
     <string name="no_picks">Под текущие фильтры ничего не подходит.</string>
-    <string name="hide_station">Скрыть эту станцию</string>
-    <string name="unhide_station">Показывать снова</string>
-    <string name="hidden_stations">Скрытые станции</string>
     <string name="personal_picks">Подсказки по моему избранному и прослушиванию</string>
     <string name="view_options">Вид</string>
     <string name="view_grid">Плитки вместо списка</string>
@@ -288,4 +285,11 @@
     <string name="settings_stations">Станции</string>
     <string name="settings_look">Внешний вид</string>
     <string name="settings_about">О приложении</string>
+    <string name="settings_security">Безопасность</string>
+    <string name="plain_streams">Незашифрованные потоки (http)</string>
+    <string name="plain_streams_on">Включено: станции, вещающие без шифрования, показываются и играют.</string>
+    <string name="plain_streams_off">Выключено: показываются и играют только зашифрованные потоки (https).</string>
+    <string name="plain_streams_risk">Незашифрованный поток виден другим в той же сети, например в общественном Wi-Fi: они могут узнать, что вы слушаете, и подменить звук. Sputnik не передаёт станциям пароли и личные данные.</string>
+    <string name="failure_plain_off">Этот поток не зашифрован. Чтобы его слушать, разрешите такие потоки в разделе Настройки › Безопасность.</string>
+    <string name="unencrypted">без шифрования</string>
 </resources>

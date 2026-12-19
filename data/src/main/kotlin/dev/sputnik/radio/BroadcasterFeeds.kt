@@ -31,6 +31,7 @@ class BroadcasterFeeds(
     private val feeds: List<Feed> = officialFeeds,
     private val patienceMs: Long = PATIENCE_MS,
     private val now: () -> Long = System::currentTimeMillis,
+    private val plain: () -> Boolean = { false },
     private val load: (String) -> String = ::fetch,
 ) : StationDirectory, StationLookup {
     private val loaded = ConcurrentHashMap<Feed, List<Station>>()
@@ -46,6 +47,7 @@ class BroadcasterFeeds(
 
     override fun byId(id: String): Station? = stations(feeds).find { it.id == id }
 
+    /** Files are kept with every stream they list; what the listener may have is decided at each request. */
     private fun stations(wanted: List<Feed>): List<Station> {
         val deadline = System.nanoTime() + patienceMs * 1_000_000
         return wanted.map { it to request(it) }.flatMap { (_, answer) ->
@@ -56,7 +58,7 @@ class BroadcasterFeeds(
             } catch (_: ExecutionException) {
                 emptyList()
             }
-        }
+        }.permitted(plain())
     }
 
     private fun request(feed: Feed): Future<List<Station>> {
@@ -66,7 +68,7 @@ class BroadcasterFeeds(
         return loading.computeIfAbsent(feed) {
             workers.submit<List<Station>> {
                 try {
-                    parseServiceInformation(load(feed.url), feed).also { if (it.isNotEmpty()) loaded[feed] = it }
+                    parseServiceInformation(load(feed.url), feed, plain = true).also { if (it.isNotEmpty()) loaded[feed] = it }
                 } catch (_: IOException) {
                     failedAt[feed] = now()
                     emptyList()

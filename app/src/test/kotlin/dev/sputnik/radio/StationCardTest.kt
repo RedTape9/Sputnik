@@ -47,6 +47,18 @@ class StationCardTest {
         compose.onNodeWithTag("cardWebsite").assertDoesNotExist()
     }
 
+    @Test fun theCardOfTheStationOnTheAirOffersNoSecondButtonToStartIt() {
+        val model = model(home = arrayOf(jazz, plain))
+        val playing = Playback(stationId = jazz.id, title = jazz.name, station = jazz, stream = jazz.streams.first(), active = true)
+        compose.setContent { RadioScreen(model, playing, { _, _ -> }, {}, {}, {}) }
+        model.showCard(jazz)
+        compose.onNodeWithTag("cardPlay").assertDoesNotExist()
+        compose.onNodeWithTag("cardClose").performClick()
+        compose.runOnIdle { assertNull(model.state.value.card) }
+        model.showCard(plain)
+        compose.onNodeWithTag("cardPlay").assertExists()
+    }
+
     @Test fun theCardSavesSharesAndPlays() {
         val model = model(home = arrayOf(jazz))
         var played: Station? = null

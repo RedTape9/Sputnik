@@ -104,8 +104,32 @@ class RadioBrowserTest {
 
     @Test fun damagedEntriesAreDroppedWithoutLosingTheRest() {
         val text = """[{"id":"1","name":"Ok","streams":[{"url":"https://example.org/a"}]},
-            {"id":"2","name":"No streams"}, null, {"id":"3","name":"Http","streams":[{"url":"http://example.org"}]}]"""
+            {"id":"2","name":"No streams"}, null, {"id":"3","name":"Ftp","streams":[{"url":"ftp://example.org"}]}]"""
         assertEquals(listOf(Station("1", "Ok", "", "", listOf(Stream("https://example.org/a", "", null)))), StationStorage.decode(text))
+    }
+
+    @Test fun aListenerWhoAllowsPlainStreamsAlsoGetsStationsThatBroadcastOverHttp() {
+        val requests = mutableListOf<String>()
+        val result = RadioBrowser(plain = { true }) { url -> requests += url; sample }.search("Radio")
+        assertEquals(listOf("x", "y", "z"), result.map { it.id })
+        assertEquals("https://radio.example/hq", result.first().streams.single().url)
+        assertEquals("http://notsecure.example", result.last().streams.single().url)
+        assertFalse(requests.single().contains("is_https"))
+    }
+
+    @Test fun theSwitchForPlainStreamsIsReadAtEveryRequest() {
+        var allowed = false
+        val requests = mutableListOf<String>()
+        val catalog = RadioBrowser(plain = { allowed }) { url -> requests += url; sample }
+        assertEquals(listOf("x", "y"), catalog.popular("de").map { it.id })
+        allowed = true
+        assertEquals(listOf("x", "y", "z"), catalog.popular("de").map { it.id })
+        assertEquals(listOf(true, false), requests.map { "is_https=true" in it })
+    }
+
+    @Test fun aSavedStationWithAPlainStreamSurvivesStorage() {
+        val plain = Station("1", "Plain", "", "", listOf(Stream("http://example.org:8000/live", "MP3", 128)))
+        assertEquals(listOf(plain), StationStorage.decode(StationStorage.encode(listOf(plain))))
     }
 
     @Test fun popularStationsOfACountryAreRequestedBySecureStreamAndClicks() {
@@ -158,7 +182,7 @@ class RadioBrowserTest {
         assertEquals(history, HistoryStorage.decode(HistoryStorage.encode(history)))
         assertEquals(ListeningHistory(), HistoryStorage.decode("{broken"))
         assertEquals(ListeningHistory(), HistoryStorage.decode("null"))
-        val damaged = HistoryStorage.encode(history).replace("https://example.org/a", "http://example.org/a", false)
+        val damaged = HistoryStorage.encode(history).replace("https://example.org/a", "ftp://example.org/a", false)
         assertTrue(HistoryStorage.decode(damaged).entries.isEmpty())
         assertFalse(HistoryStorage.decode(damaged).enabled)
     }

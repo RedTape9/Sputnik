@@ -3,7 +3,14 @@ package dev.sputnik.radio
 import android.content.Context
 import androidx.core.content.edit
 
-class ListeningPreferences(context: Context) {
+/** Whether the listener allows unencrypted http streams. */
+interface StreamPolicy {
+    var plain: Boolean
+}
+
+class RememberedPolicy(override var plain: Boolean = false) : StreamPolicy
+
+class ListeningPreferences(context: Context) : StreamPolicy {
     private val storage = context.getSharedPreferences("listening", Context.MODE_PRIVATE)
 
     private fun profile(key: String) = Profile(
@@ -28,6 +35,11 @@ class ListeningPreferences(context: Context) {
                 putBoolean("block-roaming", value.blockRoaming)
             }
         }
+
+    /** On unless the listener switches it off: many stations broadcast over plain http only. */
+    override var plain: Boolean
+        get() = storage.getBoolean("plain-streams", true)
+        set(value) = storage.edit { putBoolean("plain-streams", value) }
 
     var buffer: BufferProfile
         get() = BufferProfile.entries.find { it.name == storage.getString("buffer", null) } ?: BufferProfile.Normal

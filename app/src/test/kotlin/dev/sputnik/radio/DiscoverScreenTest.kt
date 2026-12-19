@@ -52,24 +52,15 @@ class DiscoverScreenTest {
         compose.onNodeWithTag("shuffle").assertExists()
     }
 
-    @Test fun aHiddenStationLeavesListAndSuggestionsButStaysAFavoriteAndCanComeBack() {
+    @Test fun stationsCannotBeHiddenAndWhatAnOlderVersionHidIsShownAgain() {
+        context.getSharedPreferences("discovery", Context.MODE_PRIVATE).edit().putString("hidden", StationStorage.encode(listOf(rock))).commit()
         val model = model()
-        model.toggleFavorite(rock)
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
-        model.showCard(rock)
-        compose.onNodeWithTag("cardHide").performScrollTo().performClick()
-        compose.runOnIdle {
-            assertEquals(listOf(jazz, bebop), model.state.value.visible)
-            assertEquals(listOf(jazz, bebop), model.state.value.othersLike)
-            assertEquals(listOf(rock), model.state.value.saved)
-        }
-        assertEquals(listOf(rock), LocalDiscovery(context).hidden)
-        compose.runOnIdle { model.closeCard() }
-        compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("privacy").performScrollTo().performClick()
-        compose.onNodeWithTag("unhide-c").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(all, model.state.value.visible) }
-        assertTrue(LocalDiscovery(context).hidden.isEmpty())
+        model.showCard(rock)
+        compose.onNodeWithTag("cardSave").assertExists()
+        compose.onNodeWithTag("cardHide").assertDoesNotExist()
+        assertFalse(context.getSharedPreferences("discovery", Context.MODE_PRIVATE).contains("hidden"))
     }
 
     @Test fun personalSuggestionsCanBeSwitchedOffAndStayOffAfterARestart() {

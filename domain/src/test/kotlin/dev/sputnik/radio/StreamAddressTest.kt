@@ -53,6 +53,17 @@ class StreamAddressTest {
         assertEquals(references.map { null }, references.map { resolveReference(base, it) })
         assertNull(resolveReference("file:///sdcard/list.m3u", "a.mp3"))
     }
+
+    @Test fun plainHttpPassesOnlyWhenTheListenerAllowsIt() {
+        assertNull(checkAddress("http://example.org/live", plain = true))
+        assertEquals(AddressProblem.INSECURE, checkAddress("http://example.org/live", plain = false))
+        assertEquals(AddressProblem.SCHEME, checkAddress("ftp://example.org/live", plain = true))
+    }
+
+    @Test fun anAddressIsPlainWhenItTravelsUnencrypted() {
+        assertTrue(isPlainAddress(" HTTP://example.org/live"))
+        assertFalse(isPlainAddress("https://example.org/http://x"))
+    }
 }
 
 /** Assembled at run time so that secret scanners do not mistake the made-up login for a real one. */
