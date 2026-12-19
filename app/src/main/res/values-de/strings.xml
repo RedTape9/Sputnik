@@ -123,7 +123,7 @@
     <string name="copy_song">%1$s kopieren</string>
     <string name="widget_name">Sputnik-Player</string>
     <string name="widget_description">Zeigt Sender und Titel mit Wiedergabe, Pause und Senderwechsel.</string>
-    <string name="widget_idle">Tippen, um einen Sender zu wählen</string>
+    <string name="widget_idle">Tippen, um weiterzuhören</string>
     <string name="settings">Einstellungen</string>
     <string name="history">Hörverlauf</string>
     <string name="recently_heard">Zuletzt gehört</string>
@@ -141,4 +141,6 @@
     <string name="clear_favorites">Alle Favoriten löschen</string>
     <string name="clear_favorites_warning">Alle gespeicherten Sender werden entfernt. Das lässt sich nicht rückgängig machen.</string>
     <string name="delete">Löschen</string>
+    <string name="widget_favorites_name">Sputnik-Favoriten</string>
+    <string name="widget_favorites_description">Der Player mit deinen ersten vier Favoriten, jeder mit einem Tipp.</string>
 </resources>

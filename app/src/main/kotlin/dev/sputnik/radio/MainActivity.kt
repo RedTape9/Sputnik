@@ -54,9 +54,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** A tap on a widget asks for a station; it starts as soon as the player is connected. */
+    private fun playRequested(intent: Intent?) {
+        if (intent?.action != PLAY_STATION) return
+        val wanted = intent.getStringExtra(STATION_ID)
+        intent.action = null
+        val start: (RadioPlayer) -> Unit = { player ->
+            resume(wanted, model.state.value.saved, player.state.value.listened)?.let { player.resume(it.queue, it.station) }
+        }
+        radio?.let(start) ?: run { pending = start }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        playRequested(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) playRequested(intent)
         setContent {
             val state = radio?.state?.collectAsStateWithLifecycle()?.value
             RadioScreen(
@@ -82,6 +99,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        PlayerWidget.redraw(this)
         if (bound) unbindService(connection)
         bound = false
         radio = null

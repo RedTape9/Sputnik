@@ -125,7 +125,7 @@
     <string name="copy_song">Copy %1$s</string>
     <string name="widget_name">Sputnik player</string>
     <string name="widget_description">Shows the current station and song with play, pause and skip.</string>
-    <string name="widget_idle">Tap to choose a station</string>
+    <string name="widget_idle">Tap to continue listening</string>
     <string name="settings">Settings</string>
     <string name="history">Listening history</string>
     <string name="recently_heard">Recently heard</string>
@@ -143,4 +143,6 @@
     <string name="clear_favorites">Delete all favorites</string>
     <string name="clear_favorites_warning">All saved stations will be removed. This cannot be undone.</string>
     <string name="delete">Delete</string>
+    <string name="widget_favorites_name">Sputnik favorites</string>
+    <string name="widget_favorites_description">The player with your first four favorites, each one tap away.</string>
 </resources>
