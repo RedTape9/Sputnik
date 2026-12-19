@@ -271,4 +271,11 @@
     <string name="limit_conflict_all">Kein Stream dieses Senders passt zum Limit von %1$d kbit/s für dieses Netz. Erhöhe das Limit, um ihn zu hören.</string>
     <string name="limit_conflict_some">Einige Streams liegen über dem Limit von %1$d kbit/s für dieses Netz.</string>
     <string name="to_top">Nach oben</string>
+    <string name="recognize">Mit Shazam erkennen</string>
+    <string name="recognize_listening">Shazam hört zu. Der Titel erscheint gleich hier.</string>
+    <string name="recognize_opened">Shazam wurde geöffnet. Teile den Song von dort an Sputnik, um den Titel zu übernehmen.</string>
+    <string name="recognize_explain">Sputnik kann Shazam starten und den Titel von selbst übernehmen. Dafür braucht es den Zugriff auf Benachrichtigungen: Es tippt die Benachrichtigung „Tippen zum Shazamen“ an und liest das Ergebnis. Sputnik beachtet nur Benachrichtigungen von Shazam, auch wenn das System den Zugriff auf alle erteilt. In Shazam muss „Benachrichtigungsleiste“ eingeschaltet sein. Ohne Zugriff öffnet Sputnik nur Shazam.</string>
+    <string name="recognize_allow">Zugriff erlauben</string>
+    <string name="recognize_without">Nur Shazam öffnen</string>
+    <string name="shazam_access_label">Sputnik: Songtitel aus Shazam</string>
 </resources>

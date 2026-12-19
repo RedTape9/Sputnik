@@ -87,6 +87,8 @@ class MainActivity : AppCompatActivity() {
             else -> null
         } ?: return
         intent?.action = null
+        // A song shared from the recognition app becomes the current title; anything else is tried as a station link.
+        sharedTrack(text)?.let { return radio?.command(Command.Recognized(it)) ?: Unit }
         model.openShared(text)
     }
 

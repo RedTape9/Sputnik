@@ -70,6 +70,15 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".AlarmReceiver" android:exported="false" />
+        <service
+            android:name=".ShazamListener"
+            android:exported="true"
+            android:label="@string/shazam_access_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <receiver android:name=".ClockChanges" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -86,4 +95,8 @@
             <meta-data android:name="autoStoreLocales" android:value="true" />
         </service>
     </application>
+    <!-- Lets the app see whether the song recognition app is installed. -->
+    <queries>
+        <package android:name="com.shazam.android" />
+    </queries>
 </manifest>

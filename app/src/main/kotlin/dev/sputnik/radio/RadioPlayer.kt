@@ -22,6 +22,7 @@ sealed interface Command {
     data class Buffer(val profile: BufferProfile) : Command
     data class DataLimit(val limitMb: Int?, val atLimit: AtLimit) : Command
     data object ResetData : Command
+    data class Recognized(val track: Track) : Command
     data class RestoreStations(val history: ListeningHistory) : Command
     data object Toggle : Command
     data object Stop : Command
@@ -69,6 +70,7 @@ class RadioPlayer(
     private var wake: Pair<Long, Int>? = null
     private var data = preferences.dataUse
     private var troubled = preferences.troubled
+    private var recognizedAt: Long? = null
     private var uncounted = 0L
     private var uncountedMobile = false
 
@@ -158,6 +160,7 @@ class RadioPlayer(
                 keep(data.copy(limitMb = command.limitMb, atLimit = command.atLimit))
                 reconcile()
             }
+            is Command.Recognized -> recognized(command.track)
             Command.ResetData -> {
                 uncounted = 0
                 keep(data.reset())
@@ -260,8 +263,21 @@ class RadioPlayer(
     }
 
     override fun onMetadata(metadata: Metadata) {
-        val target = station ?: return
         nowPlaying = nowPlaying.onTitle(metadata.streamTitle() ?: return)
+        recognizedAt = null
+        noteTrack()
+    }
+
+    /** A song named by a recognition app counts like a title from the stream, but only for a few minutes. */
+    private fun recognized(track: Track) {
+        val target = station ?: return
+        nowPlaying = nowPlaying.onStation(target.id).copy(track = track)
+        recognizedAt = now()
+        noteTrack()
+    }
+
+    private fun noteTrack() {
+        val target = station ?: return
         nowPlaying.track?.let { track ->
             val recorded = history.record(track, target, wallClock())
             if (recorded !== history) library.history = recorded
@@ -353,6 +369,10 @@ class RadioPlayer(
 
     fun tick() {
         measure()
+        if (recognizedAt?.let { recognitionExpired(it, now()) } == true) {
+            recognizedAt = null
+            nowPlaying = nowPlaying.copy(track = null)
+        }
         val countdown = timer.read(now())
         if (countdown?.expired == true) stop()
         remaining = countdown?.takeUnless { it.expired }?.remainingMs
