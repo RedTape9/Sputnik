@@ -42,8 +42,26 @@ class PlayerExtrasTest {
         compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
         compose.onNodeWithTag("shareSong").performScrollTo().performClick()
+        compose.onNodeWithTag("openIn-Spotify").assertDoesNotExist()
+        compose.onNodeWithTag("shareAsText").performClick()
         val send = shadowOf(context as Application).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
         assertEquals("Miles Davis — So What", send.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
+    @Test fun aSongIsLookedUpInTheMusicAppsThatAreInstalled() {
+        val packages = shadowOf(context.packageManager)
+        packages.installPackage(android.content.pm.PackageInfo().apply { packageName = "com.spotify.music" })
+        packages.installPackage(android.content.pm.PackageInfo().apply { packageName = "com.google.android.youtube" })
+        compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("shareSong").performScrollTo().performClick()
+        compose.onNodeWithTag("openIn-Deezer").assertDoesNotExist()
+        compose.onNodeWithText("Find in YouTube").assertExists()
+        compose.onNodeWithTag("openIn-Spotify").performClick()
+        val opened = shadowOf(context as Application).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened.action)
+        assertEquals("com.spotify.music", opened.`package`)
+        assertEquals("https://open.spotify.com/search/Miles%20Davis%20So%20What", opened.dataString)
     }
 
     @Test fun ownStationIsRenamedFromTheFavorites() {

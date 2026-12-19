@@ -275,4 +275,6 @@
     <string name="to_top">Back to top</string>
     <string name="recognize">Recognize with Shazam</string>
     <string name="recognize_opened">Shazam was opened. Share the song from there to Sputnik to keep its title.</string>
+    <string name="share_as_text">Share as text</string>
+    <string name="find_in">Find in %1$s</string>
 </resources>

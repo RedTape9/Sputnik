@@ -89,5 +89,11 @@
     <!-- Lets the app see whether the song recognition app is installed. -->
     <queries>
         <package android:name="com.shazam.android" />
+        <!-- Music apps a song can be looked up in. -->
+        <package android:name="com.spotify.music" />
+        <package android:name="deezer.android.app" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.apple.android.music" />
     </queries>
 </manifest>
