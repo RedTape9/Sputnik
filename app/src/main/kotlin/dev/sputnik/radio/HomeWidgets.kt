@@ -485,8 +485,7 @@ private fun PickTile(station: Station, group: String, onForget: (() -> Unit)? = 
                 maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                listOfNotNull(station.tags.firstOrNull(), station.bestKbps?.let { stringResource(R.string.bitrate, it) })
-                    .joinToString(" · "),
+                station.tags.take(2).joinToString(", ").ifBlank { station.country },
                 style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = .8f),
             )
@@ -507,7 +506,7 @@ internal fun StationRow(
     onDetails: (() -> Unit)? = null,
     troubled: Boolean = false,
     compact: Boolean = false,
-    streamDetails: Boolean = true,
+    streamDetails: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -524,13 +523,15 @@ internal fun StationRow(
         else StationAvatar(station, 48.dp, RoundedCornerShape(16.dp))
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Text(station.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // What a station plays tells stations apart; how it is transmitted is shown on request and in its card.
+            val genre = station.tags.take(2).joinToString(", ")
             val details = when {
                 !streamDetails -> ""
                 station.streams.size == 1 -> streamLabel(station.streams.single())
                 else -> variantsLabel(station)
             }
             Text(
-                if (troubled) stringResource(R.string.troubled) else listOf(station.country, details).filter(String::isNotBlank).joinToString("  ·  "),
+                if (troubled) stringResource(R.string.troubled) else listOf(station.country, genre, details).filter(String::isNotBlank).joinToString("  ·  "),
                 style = MaterialTheme.typography.bodySmall, color = if (troubled) colors.error else colors.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )

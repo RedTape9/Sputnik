@@ -58,7 +58,8 @@ class FoldersTest {
         model.toggleInFolder(2, "a")
         model.showFolder(1)
         show(model)
-        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("deleteFolder"))
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("folderTools"))
+        compose.onNodeWithTag("folderTools").assertTextContains("Edit “One”").performClick()
         compose.onNodeWithTag("deleteFolder").performClick()
         compose.runOnIdle {
             assertNull(model.state.value.folder)

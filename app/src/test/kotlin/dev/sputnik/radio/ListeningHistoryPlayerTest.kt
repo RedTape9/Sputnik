@@ -91,6 +91,9 @@ class ListeningHistoryPlayerTest {
         compose.onNodeWithTag("statsMonth").performClick()
         compose.onNodeWithTag("statsTotal").assertTextEquals("Total: 1 h 56 min")
         compose.onNodeWithTag("clearStatistics").performScrollTo().performClick()
+        assertTrue("nothing is deleted before the listener confirms", commands.isEmpty())
+        compose.onNodeWithText("Clear the listening time?").assertIsDisplayed()
+        compose.onNodeWithTag("confirmClear").performClick()
         assertEquals(listOf<Command>(Command.ClearStatistics), commands)
     }
 
@@ -177,6 +180,8 @@ class ListeningHistoryPlayerTest {
         compose.onNodeWithContentDescription("Remove Jazz One from history").performClick()
         compose.onNodeWithTag("recordHistory").performClick()
         compose.onNodeWithTag("clearHistory").performScrollTo().performClick()
+        compose.onNodeWithText("This cannot be undone.").assertIsDisplayed()
+        compose.onNodeWithTag("confirmClear").performClick()
         compose.runOnIdle {
             assertEquals(listOf(Command.ForgetStation("a"), Command.RecordStations(false), Command.ClearStations), commands)
         }

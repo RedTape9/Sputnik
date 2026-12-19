@@ -293,4 +293,18 @@
     <string name="failure_plain_off">Этот поток не зашифрован. Чтобы его слушать, разрешите такие потоки в разделе Настройки › Безопасность.</string>
     <string name="unencrypted">без шифрования</string>
     <string name="retry_search">Повторить поиск</string>
+    <string name="undo">Отменить</string>
+    <string name="favorite_removed">«%1$s» удалена из избранного</string>
+    <string name="song_saved">Сохранено в разделе «Песни и история»</string>
+    <string name="song_removed">Удалено из сохранённых песен</string>
+    <string name="clear_history_question">Очистить историю прослушивания?</string>
+    <string name="clear_statistics_question">Очистить время прослушивания?</string>
+    <string name="cannot_undo">Это действие нельзя отменить.</string>
+    <string name="folder_tools">Изменить «%1$s»</string>
+    <string name="choose_stream">Выбрать поток</string>
+    <string name="hide_streams">Скрыть потоки</string>
+    <string name="hint_save">Сохранить песню</string>
+    <string name="hint_unsave">Убрать песню</string>
+    <string name="hint_copy">Скопировать</string>
+    <string name="hint_web">Найти в интернете</string>
 </resources>

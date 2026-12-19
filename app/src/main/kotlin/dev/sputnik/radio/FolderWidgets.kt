@@ -1,5 +1,7 @@
 package dev.sputnik.radio
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -38,16 +40,19 @@ internal fun FolderBar(shelves: Shelves, chosen: Int?, model: RadioModel) {
         )
     }
     shelves.folders.find { it.id == chosen }?.let { folder ->
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            TextButton(onClick = { renaming = folder }, modifier = Modifier.testTag("renameFolder")) { Text(stringResource(R.string.rename_short)) }
-            TextButton(onClick = { model.moveFolder(folder.id, -1) }, modifier = Modifier.testTag("folderEarlier")) {
-                Text(stringResource(R.string.move_earlier))
+        // One labelled button instead of a row of four that ran off the screen.
+        var tools by remember(folder.id) { mutableStateOf(false) }
+        fun then(action: () -> Unit): () -> Unit = { tools = false; action() }
+        Box {
+            TextButton(onClick = { tools = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("folderTools")) {
+                Icon(painterResource(R.drawable.tune), null, Modifier.size(18.dp))
+                Text(stringResource(R.string.folder_tools, folder.name), Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            TextButton(onClick = { model.moveFolder(folder.id, 1) }, modifier = Modifier.testTag("folderLater")) {
-                Text(stringResource(R.string.move_later))
-            }
-            TextButton(onClick = { model.deleteFolder(folder.id) }, modifier = Modifier.testTag("deleteFolder")) {
-                Text(stringResource(R.string.delete_folder))
+            DropdownMenu(expanded = tools, onDismissRequest = { tools = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.rename_short)) }, onClick = then { renaming = folder }, modifier = Modifier.testTag("renameFolder"))
+                DropdownMenuItem(text = { Text(stringResource(R.string.move_earlier)) }, onClick = then { model.moveFolder(folder.id, -1) }, modifier = Modifier.testTag("folderEarlier"))
+                DropdownMenuItem(text = { Text(stringResource(R.string.move_later)) }, onClick = then { model.moveFolder(folder.id, 1) }, modifier = Modifier.testTag("folderLater"))
+                DropdownMenuItem(text = { Text(stringResource(R.string.delete_folder)) }, onClick = then { model.deleteFolder(folder.id) }, modifier = Modifier.testTag("deleteFolder"))
             }
         }
     }

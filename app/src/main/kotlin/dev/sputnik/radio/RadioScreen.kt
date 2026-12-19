@@ -15,6 +15,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -88,9 +89,23 @@ fun RadioScreen(
         if (playback.stationId == null) expanded = false
     }
     val columns = if (LocalConfiguration.current.screenWidthDp < 600) 2 else 3
+    val notices = remember { Notices() }
+    val resources = LocalContext.current.resources
+    // Taking a station out of the favorites also drops its place and its collections, so it can be taken back.
+    fun star(station: Station) {
+        val before = model.state.value
+        model.toggleFavorite(station)
+        if (before.saved.any { it.id == station.id }) {
+            notices.show(Notice(resources.getString(R.string.favorite_removed, station.name), resources.getString(R.string.undo)) {
+                model.restoreFavorites(before.saved, before.shelves)
+            })
+        }
+    }
     SputnikTheme(dark, state.view.black, state.view.calm) {
+        CompositionLocalProvider(LocalNotices provides notices) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { NoticeBar(notices) },
             bottomBar = {
                 // The bar grows into place when listening starts and folds away when it stops, so the list
                 // underneath is never jolted. What it showed last stays readable while it leaves.
@@ -204,7 +219,7 @@ fun RadioScreen(
                                     station = station,
                                     saved = state.saved.any { it.id == station.id },
                                     current = station.id == playback.stationId,
-                                    onSave = { model.toggleFavorite(station) },
+                                    onSave = { star(station) },
                                     onSelect = { select(station) },
                                     onDetails = { model.showCard(station) },
                                     modifier = Modifier.weight(1f),
@@ -219,7 +234,7 @@ fun RadioScreen(
                             station = station,
                             saved = state.saved.any { it.id == station.id },
                             current = station.id == playback.stationId,
-                            onSave = { model.toggleFavorite(station) },
+                            onSave = { star(station) },
                             onSelect = { select(station) },
                             onDetails = { model.showCard(station) },
                             troubled = station.id in state.troubled,
@@ -293,7 +308,7 @@ fun RadioScreen(
             PlayerScreen(
                 playback, command, onToggle, onStop,
                 favorite = state.saved.any { it.id == station.id },
-                onFavorite = { model.toggleFavorite(station) },
+                onFavorite = { star(station) },
                 recognizer = recognizer,
                 onDetails = { model.showCard(station) },
                 onDismiss = { expanded = false },
@@ -345,6 +360,7 @@ fun RadioScreen(
                 station, limit, { stream -> onPlay(station, stream); chooseStream = null },
                 settings = { chooseStream = null; networkOpen = true },
             ) { chooseStream = null }
+        }
         }
     }
 }

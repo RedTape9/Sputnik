@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,11 +78,7 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
                 // A title longer than the bar scrolls through instead of being cut off.
                 val calm = LocalCalm.current
                 AnimatedContent(playback.track?.label ?: playback.title, transitionSpec = { lineChange(calm) }, label = "mini title") { line ->
-                    Text(
-                        line,
-                        if (calm) Modifier else Modifier.basicMarquee(),
-                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    TravellingText(line, fontWeight = FontWeight.SemiBold)
                 }
                 val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
                 Text(
@@ -91,7 +89,7 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
             }
             if (playback.blocked == null) PlayButton(playback, toggle, Modifier.size(52.dp))
             else IconButton(onClick = expand) { Icon(painterResource(R.drawable.network), stringResource(R.string.network)) }
-            IconButton(onClick = stop) { Icon(Icons.Default.Close, stringResource(R.string.stop)) }
+            IconButton(onClick = stop, modifier = Modifier.testTag("miniStop")) { Icon(painterResource(R.drawable.stop), stringResource(R.string.stop)) }
         }
     }
 }
@@ -148,10 +146,8 @@ internal fun PlayerScreen(
                         overflow = TextOverflow.Ellipsis,
                         autoSize = TextAutoSize.StepBased(minFontSize = shrinkFloor(), maxFontSize = 12.sp, stepSize = 0.5.sp),
                     )
-                    CastButton()
-                    FilledTonalIconButton(onClick = { stop(); onDismiss() }) {
-                        Icon(Icons.Default.Close, stringResource(R.string.stop))
-                    }
+                    // Only "put the player away" lives up here; stopping the station is a transport control further down.
+                    Spacer(Modifier.size(48.dp))
                 }
             }
             val disc: @Composable (Dp) -> Unit = { size ->
@@ -170,12 +166,9 @@ internal fun PlayerScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // The station stays on one modest line, so the song below it has the room.
                     // A name too long for the line travels across it; with reduced motion it is cut short instead.
-                    val calm = LocalCalm.current
-                    Text(
-                        station.name,
-                        Modifier.weight(1f, fill = false).then(if (calm) Modifier else Modifier.basicMarquee()).testTag("playerStation"),
-                        style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center, maxLines = 1, overflow = if (calm) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    TravellingText(
+                        station.name, Modifier.weight(1f, fill = false).testTag("playerStation"),
+                        style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
                     )
                     Box(Modifier.testTag("playerFavorite")) {
                         FavoriteStar(favorite, stringResource(if (favorite) R.string.remove else R.string.save, station.name), onFavorite)
@@ -197,19 +190,28 @@ internal fun PlayerScreen(
                 if (playback.track == null && playback.active && !playback.buffering && recognizer.available) {
                     RecognizeButton(recognizer)
                 }
-                Surface(
-                    // A fixed corner, so a five-line explanation stays a block instead of swelling into an oval that clips its text.
-                    shape = RoundedCornerShape(22.dp),
-                    color = if (playback.failed) colors.errorContainer else colors.secondaryContainer,
-                    contentColor = if (playback.failed) colors.onErrorContainer else colors.onSecondaryContainer,
-                    modifier = Modifier.widthIn(max = 540.dp).testTag("playerStatus").semantics { liveRegion = LiveRegionMode.Polite },
-                ) {
-                    Text(
-                        statusText(playback), Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                        style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-                    )
+                val announced = Modifier.testTag("playerStatus").semantics { liveRegion = LiveRegionMode.Polite }
+                if (playback.onAir && !playback.dataWarning) {
+                    // "On the air" is a state, not something to press: a lit dot and a word, no button shape.
+                    Row(announced.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(8.dp).background(colors.primary, CircleShape))
+                        Text(statusText(playback), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    }
+                } else {
+                    Surface(
+                        // A fixed corner, so a five-line explanation stays a block instead of swelling into an oval that clips its text.
+                        shape = RoundedCornerShape(22.dp),
+                        color = if (playback.failed) colors.errorContainer else colors.secondaryContainer,
+                        contentColor = if (playback.failed) colors.onErrorContainer else colors.onSecondaryContainer,
+                        modifier = announced.widthIn(max = 540.dp),
+                    ) {
+                        Text(
+                            statusText(playback), Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                            style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                        )
+                    }
                 }
-                PlaybackControls(playback, command, toggle)
+                PlaybackControls(playback, command, toggle) { stop(); onDismiss() }
                 Row(Modifier.widthIn(max = 540.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ActionTile(
                         playback.remainingMs?.let(::countdownLabel) ?: stringResource(R.string.sleep),
@@ -235,6 +237,7 @@ internal fun PlayerScreen(
             }
             // In a low, wide window the station sits beside the controls, so play and pause need no scrolling.
             BoxWithConstraints(Modifier.safeDrawingPadding()) {
+                NoticeBar(LocalNotices.current, Modifier.align(Alignment.BottomCenter).zIndex(1f))
                 if (maxWidth > maxHeight && maxHeight < 600.dp) {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         header()
@@ -286,8 +289,15 @@ private fun ActionTile(label: String, icon: Int, modifier: Modifier = Modifier, 
 }
 
 @Composable
-private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, toggle: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, toggle: () -> Unit, stop: () -> Unit) {
+    // Stop and cast frame the transport, so play stays in the middle; evenly spread, the five fit a 320 dp phone.
+    Row(
+        Modifier.widthIn(max = 380.dp).fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = stop, modifier = Modifier.testTag("playerStop")) {
+            Icon(painterResource(R.drawable.stop), stringResource(R.string.stop))
+        }
         IconButton(
             onClick = { command(Command.Skip(-1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("previous"),
         ) { Icon(painterResource(R.drawable.previous), stringResource(R.string.previous)) }
@@ -295,6 +305,7 @@ private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, tog
         IconButton(
             onClick = { command(Command.Skip(1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("next"),
         ) { Icon(painterResource(R.drawable.next), stringResource(R.string.next)) }
+        Box(Modifier.size(48.dp), Alignment.Center) { CastButton() }
     }
 }
 
@@ -317,10 +328,15 @@ private fun StreamChoices(playback: Playback, station: Station, command: (Comman
                     Modifier.testTag("detected"), style = MaterialTheme.typography.bodySmall,
                 )
             }
-            TextButton(onClick = { command(Command.Choose(null)) }) {
+            // The choice of streams is for the few who want it; folded away, the player ends sooner.
+            var open by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { open = !open }, modifier = Modifier.testTag("qualityToggle")) {
+                Text(stringResource(if (open) R.string.hide_streams else R.string.choose_stream))
+            }
+            if (open) TextButton(onClick = { command(Command.Choose(null)) }) {
                 Text(stringResource(R.string.network_choice))
             }
-            station.streams.forEach { stream ->
+            if (open) station.streams.forEach { stream ->
                 val allowed = profile?.permits(stream) ?: false
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp)
