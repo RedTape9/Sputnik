@@ -71,6 +71,7 @@ private fun JsonObject.toStation(): Station? {
         checkedAt = runCatching { Instant.parse(text("lastcheckoktime_iso8601")).toEpochMilli() }.getOrNull(),
         logo = text("favicon").takeIf(::isSecureStream).orEmpty(),
         homepage = text("homepage").takeIf(::isSecureStream).orEmpty(),
+        changedAt = runCatching { Instant.parse(text("lastchangetime_iso8601")).toEpochMilli() }.getOrNull(),
     )
 }
 

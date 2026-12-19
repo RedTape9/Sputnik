@@ -162,23 +162,26 @@ internal fun QueryBox(state: RadioState, onQuery: (String) -> Unit, search: () -
 
 /** Two-way switch drawn as one pill; the chosen side is filled with the accent colour. */
 @Composable
-internal fun Segments(left: String, right: String, rightChosen: Boolean, tags: Pair<String, String>? = null, choose: (Boolean) -> Unit) {
+internal fun Segments(left: String, right: String, rightChosen: Boolean, tags: Pair<String, String>? = null, choose: (Boolean) -> Unit) =
+    PillSwitch(listOf(left to tags?.first, right to tags?.second), if (rightChosen) 1 else 0) { choose(it == 1) }
+
+/** One choice out of a few, drawn as one pill. Each option is a label and, for tests, a tag. */
+@Composable
+internal fun PillSwitch(options: List<Pair<String, String?>>, chosenIndex: Int, choose: (Int) -> Unit) {
     // On a narrow screen or with large type the switch scrolls sideways instead of cutting a label off.
     Row(
         Modifier.clip(Pill).background(MaterialTheme.colorScheme.surface)
             .horizontalScroll(rememberScrollState()).padding(4.dp),
     ) {
-        listOf(left to false, right to true).forEach { (label, value) ->
-            val chosen = value == rightChosen
+        options.forEachIndexed { index, (label, tag) ->
+            val chosen = index == chosenIndex
             val colours = MaterialTheme.colorScheme
             Surface(
-                onClick = { choose(value) },
+                onClick = { choose(index) },
                 shape = Pill,
                 color = if (chosen) colours.primary else Color.Transparent,
                 contentColor = if (chosen) colours.onPrimary else colours.onSurfaceVariant,
-                modifier = Modifier.heightIn(min = 40.dp).then(
-                    if (tags == null) Modifier else Modifier.testTag(if (value) tags.second else tags.first),
-                ),
+                modifier = Modifier.heightIn(min = 40.dp).then(if (tag == null) Modifier else Modifier.testTag(tag)),
             ) {
                 Box(Modifier.padding(horizontal = 14.dp), Alignment.Center) {
                     Text(
@@ -332,23 +335,42 @@ internal fun Notice(message: Int, error: Boolean = false) {
     )
 }
 
+/** The kinds of suggestions on the start screen. */
+internal enum class Pick(val label: Int, val tag: String) {
+    Popular(R.string.others_like, "recommend-others"),
+    ForYou(R.string.for_you, "recommend-personal"),
+    New(R.string.pick_new, "recommend-new"),
+    Random(R.string.pick_random, "recommend-random"),
+}
+
 /** What others listen to, or what resembles the listener's favorites; both lists scroll sideways. */
 @Composable
 internal fun Recommendations(
-    stations: List<Station>,
-    personal: Boolean,
-    onPersonal: (Boolean) -> Unit,
+    state: RadioState,
+    pick: Pick,
+    seed: Int,
+    onPick: (Pick) -> Unit,
+    onShuffle: () -> Unit,
     onSelect: (Station) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Without permission to use the listener's own taste, that choice is not offered at all.
+    val kinds = Pick.entries.filter { it != Pick.ForYou || state.personal }
+    val shown = pick.takeIf { it in kinds } ?: Pick.Popular
+    val stations = when (shown) {
+        Pick.Popular -> state.othersLike
+        Pick.ForYou -> state.forYou
+        Pick.New -> state.fresh
+        Pick.Random -> state.surprise(seed)
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.recommendation), style = MaterialTheme.typography.titleMedium)
-            Segments(
-                stringResource(R.string.others_like), stringResource(R.string.for_you), personal,
-                tags = "recommend-others" to "recommend-personal", choose = onPersonal,
-            )
-            if (stations.isEmpty()) Notice(R.string.for_you_empty)
+            PillSwitch(kinds.map { stringResource(it.label) to it.tag }, kinds.indexOf(shown)) { onPick(kinds[it]) }
+            if (shown == Pick.Random) {
+                TextButton(onClick = onShuffle, modifier = Modifier.testTag("shuffle")) { Text(stringResource(R.string.shuffle)) }
+            }
+            if (stations.isEmpty()) Notice(if (shown == Pick.ForYou) R.string.for_you_empty else R.string.no_picks)
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(stations, key = { it.id }) { station -> PickTile(station, "pick") { onSelect(station) } }

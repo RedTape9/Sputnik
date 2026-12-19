@@ -28,6 +28,17 @@ private class RememberedShelves : ShelfBook {
     override fun save(shelves: Shelves) { kept = shelves }
 }
 
+/** What the listener hid and whether suggestions may use their own listening. */
+interface DiscoveryBook {
+    var hidden: List<Station>
+    var personal: Boolean
+}
+
+private class RememberedDiscovery : DiscoveryBook {
+    override var hidden: List<Station> = emptyList()
+    override var personal: Boolean = true
+}
+
 interface SearchBook {
     fun load(): SavedSearches
     fun save(searches: SavedSearches)
@@ -95,15 +106,24 @@ data class RadioState(
     val sharedMissing: Boolean = false,
     val troubled: Set<String> = emptySet(),
     val searches: SavedSearches = SavedSearches(),
+    val hidden: List<Station> = emptyList(),
+    val personal: Boolean = true,
 ) {
-    private val source = if (favoritesOnly) shelves.arrange(saved, folder) else stations
+    private val shown = withoutHidden(stations, hidden)
+    private val source = if (favoritesOnly) shelves.arrange(saved, folder) else shown
     val facets = facets(source)
     val visible = sortStations(selectStations(source, filters, troubled), sort)
 
     /** Recommendations belong to the start list; they step aside for a search and for the favorites. */
     val recommending = !favoritesOnly && !online && filters.query.isBlank()
-    val othersLike = if (recommending) mostListened(stations, PICKS) else emptyList()
-    val forYou = if (recommending) recommend(stations, saved + listened, PICKS) else emptyList()
+
+    /** Suggestions respect the active filters and never show what was hidden. */
+    val candidates = if (recommending) selectStations(shown, filters, troubled) else emptyList()
+    val othersLike = mostListened(candidates, PICKS)
+    val forYou = if (personal) recommend(candidates, saved + listened, PICKS) else emptyList()
+    val fresh = newest(candidates, PICKS)
+
+    fun surprise(seed: Int) = randomPicks(candidates, seed, PICKS)
 }
 
 private const val PICKS = 12
@@ -122,10 +142,13 @@ class RadioModel(
     private val shelves: ShelfBook = RememberedShelves(),
     private val lookup: StationLookup = StationLookup { null },
     private val searches: SearchBook = RememberedSearches(),
+    private val discovery: DiscoveryBook = RememberedDiscovery(),
 ) : ViewModel() {
     private var home = cache.load().ifEmpty { seed }
     private val current = MutableStateFlow(
-        RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark, shelves = shelves.load(), searches = searches.load()),
+        RadioState(home, favorites.load(), recents = Recents(queries.load()), dark = appearance.dark, shelves = shelves.load(), searches = searches.load(),
+            hidden = discovery.hidden, personal = discovery.personal,
+        ),
     )
     val state = current.asStateFlow()
     private var request: Job? = null
@@ -174,6 +197,21 @@ class RadioModel(
 
     fun setFilters(filters: Filters) {
         current.update { it.copy(filters = filters) }
+    }
+
+    private fun hide(stations: List<Station>) {
+        discovery.hidden = stations
+        current.update { it.copy(hidden = stations) }
+    }
+
+    /** Takes a station out of lists and suggestions. Favorites stay where they are. */
+    fun hideStation(station: Station) = hide((current.value.hidden + station).distinctBy { it.id })
+
+    fun unhideStation(id: String) = hide(current.value.hidden.filterNot { it.id == id })
+
+    fun setPersonal(allowed: Boolean) {
+        discovery.personal = allowed
+        current.update { it.copy(personal = allowed) }
     }
 
     private fun keepSearches(changed: SavedSearches) {

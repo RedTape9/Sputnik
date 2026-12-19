@@ -26,3 +26,18 @@ fun recommend(candidates: List<Station>, liked: List<Station>, limit: Int): List
         .sortedWith(compareByDescending<Pair<Station, Int>> { it.second }.thenByDescending { it.first.popularity ?: 0 })
         .take(limit).map { it.first }
 }
+
+/** "New here": stations the directory added or changed most recently. Entries without a date are not guessed in. */
+fun newest(stations: List<Station>, limit: Int): List<Station> =
+    stations.filter { it.changedAt != null }.sortedByDescending { it.changedAt }.take(limit)
+
+/** "Surprise me": a different handful for every [seed], the same handful for the same seed. */
+fun randomPicks(stations: List<Station>, seed: Int, limit: Int): List<Station> =
+    stations.shuffled(java.util.Random(seed.toLong())).take(limit)
+
+/** Stations the listener chose not to see. Favorites are never hidden by this. */
+fun withoutHidden(stations: List<Station>, hidden: List<Station>): List<Station> {
+    if (hidden.isEmpty()) return stations
+    val ids = hidden.map { it.id }.toSet()
+    return stations.filterNot { it.id in ids }
+}

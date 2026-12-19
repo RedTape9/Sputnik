@@ -39,7 +39,8 @@ fun RadioScreen(
     var filtersOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
     var chooseStream by remember { mutableStateOf<Station?>(null) }
-    var personal by rememberSaveable { mutableStateOf(false) }
+    var pick by rememberSaveable { mutableStateOf(Pick.Popular) }
+    var seed by rememberSaveable { mutableStateOf(1) }
     var historyOpen by remember { mutableStateOf(false) }
     var privacyOpen by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
@@ -100,11 +101,12 @@ fun RadioScreen(
                         RecentlyHeard(heard, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp))
                     }
                 }
-                if (state.recommending && state.othersLike.isNotEmpty()) {
+                // Suggestions need directory data; the few built-in stations of a first offline start are simply listed.
+                if (state.recommending && (state.othersLike.isNotEmpty() || state.fresh.isNotEmpty())) {
                     item {
                         Recommendations(
-                            stations = if (personal) state.forYou else state.othersLike,
-                            personal = personal, onPersonal = { personal = it }, onSelect = select,
+                            state = state, pick = pick, seed = seed,
+                            onPick = { pick = it }, onShuffle = { seed++ }, onSelect = select,
                             modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp),
                         )
                     }
@@ -207,7 +209,10 @@ fun RadioScreen(
         state.card?.let { station ->
             StationCard(
                 station, saved = state.saved.any { it.id == station.id }, troubled = station.id in state.troubled,
-                play = { model.closeCard(); select(station) }, save = { model.toggleFavorite(station) }, dismiss = model::closeCard,
+                play = { model.closeCard(); select(station) }, save = { model.toggleFavorite(station) },
+                hidden = state.hidden.any { it.id == station.id },
+                hide = { hide -> if (hide) model.hideStation(station) else model.unhideStation(station.id) },
+                dismiss = model::closeCard,
             )
         }
         if (state.sharedMissing) {
@@ -226,6 +231,8 @@ fun RadioScreen(
             PrivacyDialog(
                 clearSearches = model::clearRecents, clearCatalog = model::clearCache,
                 clearFavorites = model::clearFavorites, command = command,
+                personal = state.personal, setPersonal = model::setPersonal,
+                hidden = state.hidden, unhide = model::unhideStation,
             ) { privacyOpen = false }
         }
         if (addOpen) {

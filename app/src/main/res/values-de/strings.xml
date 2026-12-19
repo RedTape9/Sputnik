@@ -250,4 +250,12 @@
     <string name="checked_only">Nur Sender mit bestandener letzter Prüfung</string>
     <string name="save_search">Suche speichern</string>
     <string name="remove_search">Suche %1$s vergessen</string>
+    <string name="pick_new">Neu oder geändert</string>
+    <string name="pick_random">Überrasch mich</string>
+    <string name="shuffle">Neu mischen</string>
+    <string name="no_picks">Zu den aktuellen Filtern passt nichts.</string>
+    <string name="hide_station">Diesen Sender ausblenden</string>
+    <string name="unhide_station">Wieder anzeigen</string>
+    <string name="hidden_stations">Ausgeblendete Sender</string>
+    <string name="personal_picks">Vorschläge aus meinen Favoriten und meinem Hören</string>
 </resources>
