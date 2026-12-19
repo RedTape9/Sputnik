@@ -302,6 +302,13 @@ class RadioModel(
         return restored
     }
 
+    /** Puts the favorites, their order and their collections back exactly as they were, to take a removal back. */
+    fun restoreFavorites(stations: List<Station>, kept: Shelves) {
+        favorites.save(stations)
+        current.update { it.copy(saved = stations) }
+        arrange { kept }
+    }
+
     private fun saveFavorites(stations: List<Station>) {
         favorites.save(stations)
         current.update { it.copy(saved = stations) }

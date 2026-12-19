@@ -14,7 +14,8 @@ class LocalAppearance(context: Context) : Appearance {
         get() = ViewOptions(
             grid = preferences.getBoolean("grid", false),
             compact = preferences.getBoolean("compact", false),
-            streamDetails = preferences.getBoolean("stream-details", true),
+            // A new key: rows used to show the stream facts by default, and that old default must not stick.
+            streamDetails = preferences.getBoolean("stream-facts", false),
             picksFirst = preferences.getBoolean("picks-first", false),
             black = preferences.getBoolean("black", false),
             calm = preferences.getBoolean("calm", false),
@@ -22,7 +23,7 @@ class LocalAppearance(context: Context) : Appearance {
         set(value) = preferences.edit {
             putBoolean("grid", value.grid)
             putBoolean("compact", value.compact)
-            putBoolean("stream-details", value.streamDetails)
+            putBoolean("stream-facts", value.streamDetails)
             putBoolean("picks-first", value.picksFirst)
             putBoolean("black", value.black)
             putBoolean("calm", value.calm)

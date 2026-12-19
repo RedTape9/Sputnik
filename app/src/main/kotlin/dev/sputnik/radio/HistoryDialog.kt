@@ -33,6 +33,21 @@ internal fun HistoryDialog(
 ) {
     val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
     var query by remember { mutableStateOf("") }
+    // What is deleted here cannot be brought back, so it is asked for twice.
+    var clearing by remember { mutableStateOf<Command?>(null) }
+    clearing?.let { pending ->
+        AlertDialog(
+            onDismissRequest = { clearing = null },
+            title = { Text(stringResource(if (pending == Command.ClearStatistics) R.string.clear_statistics_question else R.string.clear_history_question)) },
+            text = { Text(stringResource(R.string.cannot_undo)) },
+            confirmButton = {
+                TextButton(onClick = { command(pending); clearing = null }, modifier = Modifier.testTag("confirmClear")) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { clearing = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.history)) },
@@ -47,7 +62,7 @@ internal fun HistoryDialog(
                     Switch(checked = history.enabled, onCheckedChange = null)
                 }
                 Text(stringResource(R.string.history_info), style = MaterialTheme.typography.bodySmall)
-                Statistics(history.stats, today) { command(Command.ClearStatistics) }
+                Statistics(history.stats, today) { clearing = Command.ClearStatistics }
                 if (history.entries.isEmpty()) Text(stringResource(R.string.no_tracks), Modifier.padding(top = 12.dp))
                 if (history.entries.size > 1) {
                     OutlinedTextField(
@@ -69,7 +84,7 @@ internal fun HistoryDialog(
                     }
                 }
                 if (history.entries.isNotEmpty()) {
-                    TextButton(onClick = { command(Command.ClearStations) }, modifier = Modifier.testTag("clearHistory")) {
+                    TextButton(onClick = { clearing = Command.ClearStations }, modifier = Modifier.testTag("clearHistory")) {
                         Text(stringResource(R.string.clear_history))
                     }
                 }

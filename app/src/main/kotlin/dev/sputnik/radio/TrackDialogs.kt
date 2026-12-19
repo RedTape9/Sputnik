@@ -140,10 +140,7 @@ internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit, s
     // In the player the song gets a line of its own with the actions below; in lists both share one row.
     if (stacked) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                track.label, (if (LocalCalm.current) Modifier else Modifier.basicMarquee()).testTag("playerSong"),
-                style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            TravellingText(track.label, Modifier.testTag("playerSong"), style = MaterialTheme.typography.headlineSmall)
             Row(verticalAlignment = Alignment.CenterVertically) { SongActions(track, saved, command) }
         }
     } else {
@@ -161,24 +158,41 @@ internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit, s
 private fun SongActions(track: Track, saved: Boolean, command: (Command) -> Unit) {
     val context = LocalContext.current
     run {
-        IconButton(onClick = { command(Command.SaveSong(track)) }, modifier = Modifier.testTag("saveSong")) {
+        val notices = LocalNotices.current
+        val kept = stringResource(R.string.song_saved)
+        val dropped = stringResource(R.string.song_removed)
+        val undo = stringResource(R.string.undo)
+        Hinted(stringResource(if (saved) R.string.hint_unsave else R.string.hint_save)) { IconButton(
+            onClick = {
+                command(Command.SaveSong(track))
+                // Saving says where the song went; removing can be taken back.
+                notices.show(if (saved) Notice(dropped, undo) { command(Command.SaveSong(track)) } else Notice(kept))
+            },
+            modifier = Modifier.testTag("saveSong"),
+        ) {
             Icon(
                 if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                 stringResource(if (saved) R.string.remove_song else R.string.save_song, track.label),
             )
-        }
-        IconButton(onClick = { context.copy(track.label) }, modifier = Modifier.testTag("copySong")) {
-            Icon(painterResource(R.drawable.copy), stringResource(R.string.copy_song, track.label))
+        } }
+        Hinted(stringResource(R.string.hint_copy)) {
+            IconButton(onClick = { context.copy(track.label) }, modifier = Modifier.testTag("copySong")) {
+                Icon(painterResource(R.drawable.copy), stringResource(R.string.copy_song, track.label))
+            }
         }
         var sharing by remember { mutableStateOf(false) }
         Box {
-            IconButton(onClick = { sharing = true }, modifier = Modifier.testTag("shareSong")) {
-                Icon(Icons.Default.Share, stringResource(R.string.share_song, track.label))
+            Hinted(stringResource(R.string.share)) {
+                IconButton(onClick = { sharing = true }, modifier = Modifier.testTag("shareSong")) {
+                    Icon(Icons.Default.Share, stringResource(R.string.share_song, track.label))
+                }
             }
             DropdownMenu(expanded = sharing, onDismissRequest = { sharing = false }) { ShareItems(track) { sharing = false } }
         }
-        IconButton(onClick = { context.searchWeb(track) }) {
-            Icon(Icons.Default.Search, stringResource(R.string.find_song, track.label))
+        Hinted(stringResource(R.string.hint_web)) {
+            IconButton(onClick = { context.searchWeb(track) }, modifier = Modifier.testTag("findSong")) {
+                Icon(Icons.Default.Search, stringResource(R.string.find_song, track.label))
+            }
         }
     }
 }

@@ -4,7 +4,8 @@ package dev.sputnik.radio
 data class ViewOptions(
     val grid: Boolean = false,
     val compact: Boolean = false,
-    val streamDetails: Boolean = true,
+    /** Codec, bitrate and data use in every list row; off by default, the station card always has them. */
+    val streamDetails: Boolean = false,
     val picksFirst: Boolean = false,
     val black: Boolean = false,
     val calm: Boolean = false,

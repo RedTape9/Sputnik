@@ -92,8 +92,10 @@ class CatalogScreenTest {
 
     @Test fun stationWithSeveralStreamsIsSummarizedInOneShortLine() {
         val streams = listOf(mp3, Stream("https://example.org/c", "AAC+", 64), mp3.copy(url = "https://example.org/d", kbps = 192), Stream("https://example.org/e", "", null))
-        show(model(listOf(zulu.copy(streams = streams))))
-        row(hasText("DE  ·  MP3 / AAC+ · up to 192 kbit/s")).assertIsDisplayed()
+        val model = model(listOf(zulu.copy(streams = streams)))
+        model.setView(ViewOptions(streamDetails = true))
+        show(model)
+        row(hasText("MP3 / AAC+ · up to 192 kbit/s", substring = true)).assertIsDisplayed()
     }
 
     @Test fun recentQueriesSurviveARestartAndCanBeReusedOrCleared() {

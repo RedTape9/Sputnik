@@ -293,4 +293,18 @@
     <string name="failure_plain_off">Dieser Stream ist unverschlüsselt. Erlaube solche Streams unter Einstellungen › Sicherheit, um ihn zu hören.</string>
     <string name="unencrypted">unverschlüsselt</string>
     <string name="retry_search">Erneut versuchen</string>
+    <string name="undo">Rückgängig</string>
+    <string name="favorite_removed">%1$s aus den Favoriten entfernt</string>
+    <string name="song_saved">Gespeichert unter „Titel und Verlauf“</string>
+    <string name="song_removed">Aus den gespeicherten Titeln entfernt</string>
+    <string name="clear_history_question">Hörverlauf löschen?</string>
+    <string name="clear_statistics_question">Hörzeit löschen?</string>
+    <string name="cannot_undo">Das lässt sich nicht rückgängig machen.</string>
+    <string name="folder_tools">„%1$s“ bearbeiten</string>
+    <string name="choose_stream">Stream wählen</string>
+    <string name="hide_streams">Streams ausblenden</string>
+    <string name="hint_save">Titel merken</string>
+    <string name="hint_unsave">Titel entfernen</string>
+    <string name="hint_copy">Kopieren</string>
+    <string name="hint_web">Im Web suchen</string>
 </resources>

@@ -295,4 +295,18 @@
     <string name="failure_plain_off">This stream is not encrypted. Allow such streams under Settings › Security to play it.</string>
     <string name="unencrypted">not encrypted</string>
     <string name="retry_search">Try again</string>
+    <string name="undo">Undo</string>
+    <string name="favorite_removed">%1$s removed from favorites</string>
+    <string name="song_saved">Saved under Songs and history</string>
+    <string name="song_removed">Removed from saved songs</string>
+    <string name="clear_history_question">Clear the listening history?</string>
+    <string name="clear_statistics_question">Clear the listening time?</string>
+    <string name="cannot_undo">This cannot be undone.</string>
+    <string name="folder_tools">Edit “%1$s”</string>
+    <string name="choose_stream">Choose a stream</string>
+    <string name="hide_streams">Hide streams</string>
+    <string name="hint_save">Save song</string>
+    <string name="hint_unsave">Remove song</string>
+    <string name="hint_copy">Copy</string>
+    <string name="hint_web">Search the web</string>
 </resources>

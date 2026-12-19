@@ -35,7 +35,7 @@ class ViewOptionsScreenTest {
         compose.onNodeWithTag("viewOptions").performScrollTo().performClick()
         for (tag in listOf("view-grid", "view-compact", "view-details", "view-picks", "view-black", "view-calm"))
             compose.onNodeWithTag(tag).performScrollTo().performClick()
-        val all = ViewOptions(grid = true, compact = true, streamDetails = false, picksFirst = true, black = true, calm = true)
+        val all = ViewOptions(grid = true, compact = true, streamDetails = true, picksFirst = true, black = true, calm = true)
         compose.runOnIdle { assertEquals(all, model.state.value.view) }
         assertEquals(all, model().state.value.view)
     }
@@ -69,12 +69,19 @@ class ViewOptionsScreenTest {
         compose.onNodeWithTag("tile-a").assertDoesNotExist()
     }
 
-    @Test fun streamDetailsCanBeHiddenInTheRows() {
-        val model = model()
+    @Test fun rowsSayWhatAStationPlaysAndShowTheStreamFactsOnlyOnRequest() {
+        val jazz = a.copy(tags = listOf("jazz", "bebop", "swing"))
+        val model = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), listOf(jazz, b), Dispatchers.Unconfined, appearance = LocalAppearance(context))
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio a"))
-        compose.onAllNodesWithText("128 kbit/s", substring = true).onFirst().assertExists()
-        compose.runOnIdle { model.setView(ViewOptions(streamDetails = false)) }
+        compose.onNodeWithText("DE  ·  jazz, bebop").assertExists()
         compose.onAllNodesWithText("128 kbit/s", substring = true).assertCountEquals(0)
+        compose.runOnIdle { model.setView(ViewOptions(streamDetails = true)) }
+        compose.onNodeWithText("DE  ·  jazz, bebop  ·  MP3 · 128 kbit/s · ≈ 57.6 MB/h").assertExists()
+    }
+
+    @Test fun rowsOfAnOlderInstallationAlsoStartWithoutTheStreamFacts() {
+        context.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit().putBoolean("stream-details", true).commit()
+        assertFalse(LocalAppearance(context).view.streamDetails)
     }
 }
