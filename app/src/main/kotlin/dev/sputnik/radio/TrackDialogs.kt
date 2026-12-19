@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import android.net.Uri
@@ -41,14 +42,32 @@ import java.util.Locale
 @Composable
 private fun ShareItems(track: Track, close: () -> Unit) {
     val context = LocalContext.current
+    val apps = remember { MusicService.entries.filter { context.hasApp(it.appId) } }
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) {
+        // The second step: which of the installed music apps should look the song up.
+        apps.forEach { service ->
+            DropdownMenuItem(
+                text = { Text(service.label) },
+                onClick = { close(); context.openIn(service, track) }, modifier = Modifier.testTag("openIn-${service.name}"),
+            )
+        }
+        return
+    }
     DropdownMenuItem(
         text = { Text(stringResource(R.string.share_as_text)) },
         onClick = { close(); context.shareText(track.label) }, modifier = Modifier.testTag("shareAsText"),
     )
-    MusicService.entries.filter { context.hasApp(it.appId) }.forEach { service ->
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.find_in, service.label)) },
-            onClick = { close(); context.openIn(service, track) }, modifier = Modifier.testTag("openIn-${service.name}"),
+    // One entry for all music apps; with a single app installed there is nothing to choose.
+    when (apps.size) {
+        0 -> Unit
+        1 -> DropdownMenuItem(
+            text = { Text(stringResource(R.string.find_in, apps.single().label)) },
+            onClick = { close(); context.openIn(apps.single(), track) }, modifier = Modifier.testTag("openIn-${apps.single().name}"),
+        )
+        else -> DropdownMenuItem(
+            text = { Text(stringResource(R.string.find_in_app)) },
+            onClick = { choosing = true }, modifier = Modifier.testTag("findInApp"),
         )
     }
 }
@@ -117,13 +136,31 @@ private fun Context.copy(text: String) {
 
 /** Current song with the actions that need no audio file: save the title, copy it or look it up. */
 @Composable
-internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
+internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit, stacked: Boolean = false) {
+    // In the player the song gets a line of its own with the actions below; in lists both share one row.
+    if (stacked) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                track.label, (if (LocalCalm.current) Modifier else Modifier.basicMarquee()).testTag("playerSong"),
+                style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) { SongActions(track, saved, command) }
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                track.label, Modifier.weight(1f, fill = false).then(if (LocalCalm.current) Modifier else Modifier.basicMarquee()),
+                style = MaterialTheme.typography.titleMedium, maxLines = 1,
+            )
+            SongActions(track, saved, command)
+        }
+    }
+}
+
+@Composable
+private fun SongActions(track: Track, saved: Boolean, command: (Command) -> Unit) {
     val context = LocalContext.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            track.label, Modifier.weight(1f, fill = false).then(if (LocalCalm.current) Modifier else Modifier.basicMarquee()),
-            style = MaterialTheme.typography.titleMedium, maxLines = 1,
-        )
+    run {
         IconButton(onClick = { command(Command.SaveSong(track)) }, modifier = Modifier.testTag("saveSong")) {
             Icon(
                 if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,

@@ -55,9 +55,12 @@ class RedesignScreenTest {
         compose.onNodeWithTag("addStation").assertDoesNotExist()
         compose.onNodeWithTag("network").assertDoesNotExist()
         compose.onNodeWithTag("settings").performClick()
-        for (entry in listOf("Add station by address", "Network profiles", "Switch to dark mode", "Deutsch", "English", "Русский")) {
+        for (entry in listOf("Playback", "Look", "About", "Add station by address", "Network profiles", "Switch to dark mode")) {
             compose.onNodeWithText(entry).assertExists()
         }
+        compose.onNodeWithText("Deutsch").assertDoesNotExist()
+        compose.onNodeWithTag("language").performScrollTo().performClick()
+        for (entry in listOf("Deutsch", "English", "Русский")) compose.onNodeWithText(entry).assertExists()
     }
 
     @Test fun othersLikeShowsTheMostListenedStationsAndStartsOneWithATap() {
