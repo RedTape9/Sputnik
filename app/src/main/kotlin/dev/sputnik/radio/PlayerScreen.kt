@@ -1,5 +1,7 @@
 package dev.sputnik.radio
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -149,9 +152,17 @@ internal fun PlayerScreen(
                     ActionTile(stringResource(R.string.tracks), R.drawable.history, Modifier.weight(1f).testTag("tracks")) { tracks = true }
                 }
                 StreamChoices(playback, station, command)
-                if (playback.failed) {
-                    TextButton(onClick = { diagnostics = true }, modifier = Modifier.testTag("diagnostics")) {
-                        Text(stringResource(R.string.diagnostics))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val context = LocalContext.current
+                    shareText(station)?.let { text ->
+                        TextButton(onClick = { context.share(text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("shareStation")) {
+                            Text(stringResource(R.string.share_station))
+                        }
+                    }
+                    if (playback.failed) {
+                        TextButton(onClick = { diagnostics = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("diagnostics")) {
+                            Text(stringResource(R.string.diagnostics))
+                        }
                     }
                 }
             }
@@ -164,6 +175,12 @@ internal fun PlayerScreen(
             network = false
         }, { network = false })
     }
+}
+
+/** Hands plain text to whichever app the listener picks; nothing is sent by Sputnik itself. */
+private fun Context.share(text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 @Composable

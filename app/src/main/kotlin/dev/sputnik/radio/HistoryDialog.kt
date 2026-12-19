@@ -9,6 +9,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -22,6 +26,7 @@ import java.util.Date
 @Composable
 internal fun HistoryDialog(history: ListeningHistory, command: (Command) -> Unit, dismiss: () -> Unit) {
     val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+    var query by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.history)) },
@@ -37,7 +42,14 @@ internal fun HistoryDialog(history: ListeningHistory, command: (Command) -> Unit
                 }
                 Text(stringResource(R.string.history_info), style = MaterialTheme.typography.bodySmall)
                 if (history.entries.isEmpty()) Text(stringResource(R.string.no_tracks), Modifier.padding(top = 12.dp))
-                history.entries.forEach { entry ->
+                if (history.entries.size > 1) {
+                    OutlinedTextField(
+                        value = query, onValueChange = { query = it }, singleLine = true,
+                        label = { Text(stringResource(R.string.search_history)) },
+                        modifier = Modifier.fillMaxWidth().testTag("historySearch"),
+                    )
+                }
+                history.search(query).forEach { entry ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StationAvatar(entry.station, 40.dp, RoundedCornerShape(12.dp), MaterialTheme.typography.labelLarge)
                         Column(Modifier.padding(start = 12.dp).weight(1f)) {

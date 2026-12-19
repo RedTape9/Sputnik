@@ -63,7 +63,7 @@ class RadioScreenTest {
             RadioScreen(model, Playback(), { _, _ -> }, {}, {}, { tag = it })
         }
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithText("Deutsch").performClick()
+        compose.onNodeWithText("Deutsch").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals("de", tag)
             assertEquals(listOf(radio), model.state.value.visible)

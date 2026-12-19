@@ -60,6 +60,7 @@ internal fun Header(
     network: () -> Unit,
     history: () -> Unit,
     privacy: () -> Unit,
+    help: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     fun close(action: () -> Unit): () -> Unit = { open = false; action() }
@@ -96,6 +97,11 @@ internal fun Header(
                     text = { Text(stringResource(R.string.privacy)) },
                     leadingIcon = { Icon(painterResource(R.drawable.shield), null) },
                     onClick = close(privacy), modifier = Modifier.testTag("privacy"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.help)) },
+                    leadingIcon = { Icon(Icons.Default.Info, null) },
+                    onClick = close(help), modifier = Modifier.testTag("help"),
                 )
                 HorizontalDivider()
                 Text(

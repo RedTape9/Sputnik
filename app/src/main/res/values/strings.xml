@@ -145,4 +145,17 @@
     <string name="delete">Delete</string>
     <string name="widget_favorites_name">Sputnik favorites</string>
     <string name="widget_favorites_description">The player with your first four favorites, each one tap away.</string>
+    <string name="help">Help</string>
+    <string name="share_station">Share station</string>
+    <string name="search_history">Search history</string>
+    <string name="help_silent">A station does not play</string>
+    <string name="help_silent_answer">Open the player: the line under the station name says why. Choose another stream under Quality, or wait while the app reconnects. Under “Diagnostics” you can copy the details.</string>
+    <string name="help_data">How much mobile data does it use?</string>
+    <string name="help_data_answer">Each stream shows its megabytes per hour. Under Settings › Network profiles you can set a limit for mobile data or allow Wi-Fi only.</string>
+    <string name="help_add">My station is missing</string>
+    <string name="help_add_answer">Search by name, place or genre. If it is still missing, add its stream address under Settings › Add station by address. Only secure https addresses work.</string>
+    <string name="help_favorites">Favorites and the widget</string>
+    <string name="help_favorites_answer">Tap the star to save a station. The large widget shows your first four favorites.</string>
+    <string name="help_privacy">What does the app store?</string>
+    <string name="help_privacy_answer">Everything stays on this device. Under Settings › Privacy and data you can see which servers are contacted and delete each kind of data.</string>
 </resources>

@@ -143,4 +143,17 @@
     <string name="delete">Удалить</string>
     <string name="widget_favorites_name">Избранное Sputnik</string>
     <string name="widget_favorites_description">Плеер и первые четыре избранные станции, каждая в одно нажатие.</string>
+    <string name="help">Справка</string>
+    <string name="share_station">Поделиться станцией</string>
+    <string name="search_history">Поиск в истории</string>
+    <string name="help_silent">Станция не играет</string>
+    <string name="help_silent_answer">Откройте плеер: строка под названием станции объясняет причину. Выберите другой поток в разделе «Качество» или подождите, пока приложение восстановит связь. В «Диагностике» можно скопировать сведения.</string>
+    <string name="help_data">Сколько мобильного трафика это расходует?</string>
+    <string name="help_data_answer">У каждого потока указаны мегабайты в час. В разделе Настройки › Профили сети можно задать лимит для мобильной сети или разрешить только Wi-Fi.</string>
+    <string name="help_add">Моей станции нет</string>
+    <string name="help_add_answer">Ищите по названию, месту или жанру. Если станции всё равно нет, добавьте адрес её потока в разделе Настройки › Добавить станцию по адресу. Работают только защищённые адреса https.</string>
+    <string name="help_favorites">Избранное и виджет</string>
+    <string name="help_favorites_answer">Нажмите на звезду, чтобы сохранить станцию. Большой виджет показывает первые четыре избранные станции.</string>
+    <string name="help_privacy">Что хранит приложение?</string>
+    <string name="help_privacy_answer">Всё остаётся на этом устройстве. В разделе Настройки › Приватность и данные видно, к каким серверам обращается приложение, и можно удалить каждый вид данных.</string>
 </resources>
