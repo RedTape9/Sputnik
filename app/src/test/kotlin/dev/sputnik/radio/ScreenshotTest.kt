@@ -145,5 +145,7 @@ class ScreenshotTest {
         model.setView(ViewOptions(compact = true, streamDetails = false))
     })
 
+    @Test fun controlsRussianLargeType() = shoot("home-controls-ru-large-type", "ru", true, screen = "-w360dp-h780dp", fontScale = 1.3f)
+
     @Test fun settingsMenuGerman() = shoot("settings-dark-de", "de", true) { compose.onNodeWithTag("settings").performClick() }
 }

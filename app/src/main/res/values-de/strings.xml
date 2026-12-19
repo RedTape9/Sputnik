@@ -270,4 +270,5 @@
     <string name="unknown_value">unbekannt</string>
     <string name="limit_conflict_all">Kein Stream dieses Senders passt zum Limit von %1$d kbit/s für dieses Netz. Erhöhe das Limit, um ihn zu hören.</string>
     <string name="limit_conflict_some">Einige Streams liegen über dem Limit von %1$d kbit/s für dieses Netz.</string>
+    <string name="to_top">Nach oben</string>
 </resources>

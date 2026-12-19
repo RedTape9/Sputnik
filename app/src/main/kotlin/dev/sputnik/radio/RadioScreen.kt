@@ -1,5 +1,14 @@
 package dev.sputnik.radio
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -190,6 +199,10 @@ fun RadioScreen(
                     }
                 }
             }
+            val listState = rememberLazyListState()
+            val scope = rememberCoroutineScope()
+            val calm = LocalCalm.current
+            val farDown by remember { derivedStateOf { listState.firstVisibleItemIndex > 3 } }
             // A wide window shows search and suggestions next to the stations instead of above them.
             BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
                 if (maxWidth >= WideLayout) {
@@ -203,6 +216,7 @@ fun RadioScreen(
                         )
                         LazyColumn(
                             modifier = Modifier.weight(0.54f).fillMaxHeight().testTag("stations"),
+                            state = listState,
                             horizontalAlignment = Alignment.CenterHorizontally,
                             contentPadding = PaddingValues(vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -212,6 +226,7 @@ fun RadioScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().testTag("stations"),
+                            state = listState,
                         horizontalAlignment = Alignment.CenterHorizontally,
                         contentPadding = PaddingValues(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -219,6 +234,14 @@ fun RadioScreen(
                         overview()
                         list()
                     }
+                }
+                // Far down the list, one tap leads back to the search and the top of the stations.
+                AnimatedVisibility(farDown, Modifier.align(Alignment.BottomEnd).padding(16.dp), enter = fadeIn(), exit = fadeOut()) {
+                    SmallFloatingActionButton(
+                        onClick = { scope.launch { if (calm) listState.scrollToItem(0) else listState.animateScrollToItem(0) } },
+                        modifier = Modifier.size(48.dp).testTag("toTop"),
+                        containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ) { Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.to_top)) }
                 }
             }
         }

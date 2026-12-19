@@ -50,6 +50,25 @@ class WideLayoutTest {
         compose.onAllNodesWithContentDescription("Pause").onLast().assertIsDisplayed()
     }
 
+    @Test @Config(qualifiers = "en-w411dp-h891dp-port")
+    fun farDownTheListOneTapLeadsBackToTheTop() {
+        compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("toTop").assertDoesNotExist()
+        compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio 29"))
+        compose.onNodeWithTag("settings").assertDoesNotExist()
+        compose.onNodeWithTag("toTop").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("settings").assertIsDisplayed()
+        compose.onNodeWithTag("toTop").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "en-w1280dp-h800dp-land")
+    fun onAWideWindowTheButtonBringsTheStationListBackToItsStart() {
+        compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio 29"))
+        compose.onNodeWithTag("toTop").performClick()
+        compose.onNodeWithText("Radio 2").assertIsDisplayed()
+    }
+
     @Test @Config(qualifiers = "en-w1280dp-h800dp-land")
     fun closingAStationCardKeepsTheSearchAndThePlaceInTheList() {
         val model = model()
