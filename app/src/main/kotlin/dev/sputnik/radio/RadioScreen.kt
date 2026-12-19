@@ -49,6 +49,7 @@ fun RadioScreen(
     files: FileAccess = rememberFileAccess(),
     alarms: AlarmCenter = rememberAlarmCenter(),
     recognizer: Recognizer = rememberRecognizer(),
+    podcasts: PodcastCatalog = NoPodcasts,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var networkOpen by remember { mutableStateOf(false) }
@@ -56,8 +57,7 @@ fun RadioScreen(
     var filtersOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
     var chooseStream by remember { mutableStateOf<Station?>(null) }
-    var pick by rememberSaveable { mutableStateOf(Pick.Popular) }
-    var seed by rememberSaveable { mutableStateOf(1) }
+    var podcastsOpen by remember { mutableStateOf<PodcastRoute?>(null) }
     var historyOpen by remember { mutableStateOf(false) }
     var privacyOpen by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
@@ -161,12 +161,11 @@ fun RadioScreen(
                     }
                 }
                 val picksBlock: LazyListScope.() -> Unit = {
-                    // Suggestions need directory data; the few built-in stations of a first offline start are simply listed.
-                    if (state.recommending && (state.othersLike.isNotEmpty() || state.fresh.isNotEmpty())) {
+                    // Podcasts live where the station suggestions used to be: what to continue, what is followed, and the way in.
+                    if (state.recommending) {
                         item {
-                            Recommendations(
-                                state = state, pick = pick, seed = seed,
-                                onPick = { pick = it }, onShuffle = { seed++ }, onSelect = select,
+                            PodcastsBlock(
+                                playback.podcasts, command, open = { podcastsOpen = it },
                                 modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp),
                             )
                         }
@@ -314,6 +313,9 @@ fun RadioScreen(
                 onDismiss = { expanded = false },
             )
         }
+        podcastsOpen?.let { route ->
+            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, expandPlayer = { expanded = true }) { podcastsOpen = null }
+        }
         if (helpOpen) HelpDialog { helpOpen = false }
         if (viewOpen) ViewDialog(state.view, model::setView) { viewOpen = false }
         if (securityOpen) SecurityDialog(state.plainStreams, model::allowPlainStreams) { securityOpen = false }
@@ -343,7 +345,6 @@ fun RadioScreen(
             PrivacyDialog(
                 clearSearches = model::clearRecents, clearCatalog = model::clearCache,
                 clearFavorites = model::clearFavorites, command = command,
-                personal = state.personal, setPersonal = model::setPersonal,
             ) { privacyOpen = false }
         }
         if (addOpen) {

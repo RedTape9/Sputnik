@@ -135,7 +135,7 @@
     <string name="privacy">Privacy and data</string>
     <string name="privacy_local">Sputnik works with no account and without advertising of its own. Favorites, history and settings stay on this device.</string>
     <string name="privacy_network_title">Servers the app contacts</string>
-    <string name="privacy_network">• Radio Browser (radio-browser.info): station list and search.\n• Broadcasters of your country and, when you search, all listed broadcasters: their own station files.\n• The server of the station you play, and servers that host station logos.\n• Addresses you enter yourself are checked directly.\nEach of them sees your IP address. A station that broadcasts over plain http is reached without encryption, unless you switch that off under Settings › Security. Nothing is sent to Sputnik.</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): station list and search.\n• Broadcasters of your country and, when you search, all listed broadcasters: their own station files.\n• The server of the station you play, and servers that host station logos.\n• Addresses you enter yourself are checked directly.\n• Apple (itunes.apple.com): podcast search and chart.\n• The server of each podcast you open: its episode list, pictures and audio.\nEach of them sees your IP address. A station that broadcasts over plain http is reached without encryption, unless you switch that off under Settings › Security. Nothing is sent to Sputnik.</string>
     <string name="privacy_delete_title">Delete stored data</string>
     <string name="clear_catalog">Delete saved station list</string>
     <string name="clear_listening">Clear listening history</string>
@@ -261,7 +261,7 @@
     <string name="view_grid">Tiles instead of a list</string>
     <string name="view_compact">Compact rows</string>
     <string name="view_details">Show codec, bitrate and data use</string>
-    <string name="view_picks_first">Suggestions above “Recently heard”</string>
+    <string name="view_picks_first">Podcasts above “Recently heard”</string>
     <string name="view_black">Pure black in the dark theme</string>
     <string name="view_calm">Less motion</string>
     <string name="view_info">Tiles apply to the station directory; favorites stay a list. “Less motion” stops running titles and the sparkle of the star.</string>
@@ -310,4 +310,28 @@
     <string name="hint_copy">Copy</string>
     <string name="hint_web">Search the web</string>
     <string name="view_wallpaper">Colors from the wallpaper</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="podcasts_discover">Discover</string>
+    <string name="podcasts_invite">Find shows, follow them and pick up every episode where you left off.</string>
+    <string name="podcast_continue">Continue listening</string>
+    <string name="podcast_following">Your shows</string>
+    <string name="podcast_search">Show, topic or person</string>
+    <string name="podcast_top">Popular right now</string>
+    <string name="podcast_none">No shows found.</string>
+    <string name="podcast_unavailable">The podcast catalog cannot be reached.</string>
+    <string name="podcast_feed_unavailable">The episodes cannot be loaded.</string>
+    <string name="podcast_no_episodes">This show lists no episodes that can be played here.</string>
+    <string name="follow">Follow</string>
+    <string name="following">Following</string>
+    <string name="episodes_new">New: %1$d</string>
+    <string name="mark_heard">Mark as heard</string>
+    <string name="mark_unheard">Mark as not heard</string>
+    <string name="heard">Heard</string>
+    <string name="episode_left">%1$s left</string>
+    <string name="jump_back">Back 15 seconds</string>
+    <string name="jump_forward">Forward 30 seconds</string>
+    <string name="speed">Speed %1$s×</string>
+    <string name="catalog_credit">Catalog: Apple Podcasts</string>
+    <string name="podcast_back">Back</string>
+    <string name="episode_position">Position in the episode</string>
 </resources>

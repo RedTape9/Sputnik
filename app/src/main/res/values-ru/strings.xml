@@ -133,7 +133,7 @@
     <string name="privacy">Приватность и данные</string>
     <string name="privacy_local">Sputnik работает без аккаунта и без собственной рекламы. Избранное, история и настройки остаются на этом устройстве.</string>
     <string name="privacy_network_title">Серверы, к которым обращается приложение</string>
-    <string name="privacy_network">• Radio Browser (radio-browser.info): список станций и поиск.\n• Вещатели вашей страны, а при поиске все подключённые вещатели: их собственные файлы станций.\n• Сервер станции, которую вы слушаете, и серверы с логотипами станций.\n• Адреса, которые вы вводите сами, проверяются напрямую.\nКаждый из них видит ваш IP-адрес. Станция, вещающая только по http, открывается без шифрования, если вы не выключите это в разделе Настройки › Безопасность. В Sputnik ничего не отправляется.</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): список станций и поиск.\n• Вещатели вашей страны, а при поиске все подключённые вещатели: их собственные файлы станций.\n• Сервер станции, которую вы слушаете, и серверы с логотипами станций.\n• Адреса, которые вы вводите сами, проверяются напрямую.\n• Apple (itunes.apple.com): поиск и рейтинг подкастов.\n• Сервер каждого подкаста, который вы открываете: список выпусков, картинки и звук.\nКаждый из них видит ваш IP-адрес. Станция, вещающая только по http, открывается без шифрования, если вы не выключите это в разделе Настройки › Безопасность. В Sputnik ничего не отправляется.</string>
     <string name="privacy_delete_title">Удаление сохранённых данных</string>
     <string name="clear_catalog">Удалить сохранённый список станций</string>
     <string name="clear_listening">Очистить историю прослушивания</string>
@@ -259,7 +259,7 @@
     <string name="view_grid">Плитки вместо списка</string>
     <string name="view_compact">Компактные строки</string>
     <string name="view_details">Показывать кодек, битрейт и расход данных</string>
-    <string name="view_picks_first">Рекомендации над «Недавно слушали»</string>
+    <string name="view_picks_first">Подкасты над «Недавно слушали»</string>
     <string name="view_black">Чистый чёрный в тёмной теме</string>
     <string name="view_calm">Меньше движения</string>
     <string name="view_info">Плитки действуют в каталоге станций; избранное остаётся списком. «Меньше движения» останавливает бегущие названия и мерцание звезды.</string>
@@ -308,4 +308,28 @@
     <string name="hint_copy">Скопировать</string>
     <string name="hint_web">Найти в интернете</string>
     <string name="view_wallpaper">Цвета по обоям</string>
+    <string name="podcasts">Подкасты</string>
+    <string name="podcasts_discover">Найти</string>
+    <string name="podcasts_invite">Находите подкасты, подписывайтесь и продолжайте каждый выпуск с того места, где остановились.</string>
+    <string name="podcast_continue">Продолжить</string>
+    <string name="podcast_following">Ваши подписки</string>
+    <string name="podcast_search">Подкаст, тема или автор</string>
+    <string name="podcast_top">Сейчас популярно</string>
+    <string name="podcast_none">Подкасты не найдены.</string>
+    <string name="podcast_unavailable">Каталог подкастов недоступен.</string>
+    <string name="podcast_feed_unavailable">Не удалось загрузить выпуски.</string>
+    <string name="podcast_no_episodes">У этого подкаста нет выпусков, которые можно здесь слушать.</string>
+    <string name="follow">Подписаться</string>
+    <string name="following">Вы подписаны</string>
+    <string name="episodes_new">Новых: %1$d</string>
+    <string name="mark_heard">Отметить прослушанным</string>
+    <string name="mark_unheard">Отметить непрослушанным</string>
+    <string name="heard">Прослушано</string>
+    <string name="episode_left">осталось %1$s</string>
+    <string name="jump_back">Назад на 15 секунд</string>
+    <string name="jump_forward">Вперёд на 30 секунд</string>
+    <string name="speed">Скорость %1$s×</string>
+    <string name="catalog_credit">Каталог: Apple Podcasts</string>
+    <string name="podcast_back">Назад</string>
+    <string name="episode_position">Место в выпуске</string>
 </resources>

@@ -1,0 +1,112 @@
+package dev.sputnik.radio
+
+import java.io.IOException
+import org.junit.Assert.*
+import org.junit.Test
+
+class PodcastDirectoryTest {
+    private val results = """{"resultCount":4,"results":[
+        {"collectionId":11,"collectionName":" The Daily ","artistName":"A Paper","feedUrl":"https://feeds.example/daily","artworkUrl100":"https://img.example/100.jpg","artworkUrl600":"https://img.example/600.jpg"},
+        {"collectionId":12,"collectionName":"Plain Show","artistName":"B","feedUrl":"http://plain.example/feed","artworkUrl100":"http://img.example/p.jpg"},
+        {"collectionId":13,"collectionName":"No feed"},
+        {"collectionId":11,"collectionName":"Twice","feedUrl":"https://feeds.example/daily"}, null, 7]}"""
+    private val feed = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>The Show</title>
+          <item><title> Second &amp; last </title><guid>g2</guid><pubDate>Tue, 02 Jan 2024 10:00:00 +0000</pubDate>
+            <itunes:duration>1:02:03</itunes:duration><description><![CDATA[<p>Hello <b>there</b></p>   world]]></description>
+            <enclosure url="https://cdn.example/2.mp3" type="audio/mpeg" length="1"/></item>
+          <item><title>First</title><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate><itunes:duration>1800</itunes:duration>
+            <enclosure url="https://cdn.example/1.m4a" type="audio/x-m4a"/></item>
+          <item><title>Plain audio</title><guid>g3</guid><enclosure url="http://cdn.example/3.mp3" type="audio/mpeg"/></item>
+          <item><title>No audio</title><guid>g4</guid></item>
+          <item><guid>g5</guid><enclosure url="https://cdn.example/5.mp3"/></item>
+        </channel></rss>"""
+
+    @Test fun aSearchAsksAppleForShowsOfTheListenersCountryAndKeepsThoseThatCanBePlayed() {
+        val asked = mutableListOf<String>()
+        val found = PodcastDirectory { url -> asked += url; results }.search(" news & more ", "de")
+        assertEquals(listOf(Podcast("11", "The Daily", "A Paper", "https://feeds.example/daily", "https://img.example/600.jpg")), found)
+        val url = asked.single()
+        assertTrue(url, url.startsWith("https://itunes.apple.com/search?") && "country=DE" in url && "term=news+%26+more" in url && "media=podcast" in url)
+    }
+
+    @Test fun anEmptySearchAsksNobodyAndAnOddCountryFallsBackToAKnownOne() {
+        val asked = mutableListOf<String>()
+        val directory = PodcastDirectory { url -> asked += url; results }
+        assertTrue(directory.search("  ", "de").isEmpty())
+        assertTrue(asked.isEmpty())
+        directory.search("x", "../etc")
+        assertTrue("country=US" in asked.single())
+    }
+
+    @Test fun showsWithPlainFeedsAppearOnlyForAListenerWhoAllowsThem() {
+        val found = PodcastDirectory(plain = { true }) { results }.search("x", "de")
+        assertEquals(listOf("11", "12"), found.map { it.id })
+        assertEquals("", found.last().artwork)
+    }
+
+    @Test fun theChartKeepsItsOrderAndGetsItsFeedsInOneSecondRequest() {
+        val asked = mutableListOf<String>()
+        val chart = """{"feed":{"entry":[{"id":{"attributes":{"im:id":"12"}}},{"id":{"attributes":{"im:id":"11"}}},{"id":{"attributes":{"im:id":"x;rm"}}}]}}"""
+        val directory = PodcastDirectory(plain = { true }) { url -> asked += url; if ("/rss/" in url) chart else results }
+        assertEquals(listOf("12", "11"), directory.top("DE").map { it.id })
+        assertEquals(listOf("https://itunes.apple.com/de/rss/toppodcasts/limit=30/json", "https://itunes.apple.com/lookup?id=12,11"), asked)
+    }
+
+    @Test fun aChartWithOneShowOrNoneIsReadToo() {
+        val one = """{"feed":{"entry":{"id":{"attributes":{"im:id":"11"}}}}}"""
+        assertEquals(listOf("11"), PodcastDirectory { url -> if ("/rss/" in url) one else results }.top("de").map { it.id })
+        assertTrue(PodcastDirectory { """{"feed":{}}""" }.top("de").isEmpty())
+    }
+
+    @Test(expected = IOException::class) fun anAnswerThatIsNoCatalogIsReportedAsUnavailable() {
+        PodcastDirectory { "<html>blocked</html>" }.search("x", "de")
+    }
+
+    @Test fun episodesAreReadFromTheShowsFeedWithDateLengthAndPlainText() {
+        val episodes = parsePodcastFeed(feed)
+        assertEquals(listOf("Second & last", "First"), episodes.map { it.title })
+        val second = episodes.first()
+        assertEquals("g2", second.id)
+        assertEquals("https://cdn.example/2.mp3", second.audio)
+        assertEquals(1_704_189_600_000L, second.publishedAt)
+        assertEquals(3_723_000L, second.durationMs)
+        assertEquals("Hello there world", second.summary)
+        assertEquals("audio/mpeg", second.type)
+        assertEquals("https://cdn.example/1.m4a", episodes.last().id)
+        assertEquals(1_800_000L, episodes.last().durationMs)
+        assertEquals(1_704_103_200_000L, episodes.last().publishedAt)
+    }
+
+    @Test fun plainAudioIsListedOnlyForAListenerWhoAllowsIt() {
+        assertEquals(listOf("g2", "https://cdn.example/1.m4a", "g3"), parsePodcastFeed(feed, plain = true).map { it.id })
+    }
+
+    @Test fun whatIsNoFeedYieldsNoEpisodesAndAFeedCannotPullInOtherFiles() {
+        assertTrue(parsePodcastFeed("<html><body>404</body></html>").isEmpty())
+        assertTrue(parsePodcastFeed("").isEmpty())
+        val hostile = """<?xml version="1.0"?><!DOCTYPE rss [<!ENTITY x SYSTEM "file:///etc/passwd">]>
+            <rss><channel><item><title>&x;</title><enclosure url="https://cdn.example/1.mp3"/></item></channel></rss>"""
+        assertTrue(parsePodcastFeed(hostile).none { "root" in it.title })
+    }
+
+    @Test fun aFeedAtAnAddressTheListenersRulesExcludeIsNotFetched() {
+        var fetched = 0
+        val plainShow = Podcast("12", "Plain", "", "http://plain.example/feed")
+        val refused = runCatching { PodcastDirectory { fetched++; feed }.episodes(plainShow) }.exceptionOrNull()
+        assertTrue(refused is IOException)
+        assertEquals(0, fetched)
+        assertEquals(3, PodcastDirectory(plain = { true }) { fetched++; feed }.episodes(plainShow).size)
+    }
+
+    @Test fun theLibrarySurvivesStorageAndDamagedTextReadsAsNothing() {
+        val show = Podcast("11", "The Daily", "A Paper", "https://feeds.example/daily", "https://img.example/600.jpg")
+        val episode = parsePodcastFeed(feed).first()
+        val library = PodcastLibrary().follow(show, 5).heard(show, episode, 60_000, 3_723_000, 9).mark(show, parsePodcastFeed(feed).last(), true, 10)
+        assertEquals(library, PodcastStorage.decode(PodcastStorage.encode(library)))
+        assertEquals(PodcastLibrary(), PodcastStorage.decode("{broken"))
+        assertEquals(PodcastLibrary(), PodcastStorage.decode("null"))
+        val foreign = PodcastStorage.encode(library).replace("https://feeds.example/daily", "ftp://feeds.example/daily")
+        assertTrue(PodcastStorage.decode(foreign).subscriptions.isEmpty())
+    }
+}

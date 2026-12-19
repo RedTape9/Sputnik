@@ -133,7 +133,7 @@
     <string name="privacy">Datenschutz und Daten</string>
     <string name="privacy_local">Sputnik funktioniert ohne Konto und ohne eigene Werbung. Favoriten, Verläufe und Einstellungen bleiben auf diesem Gerät.</string>
     <string name="privacy_network_title">Server, die die App anspricht</string>
-    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\nJeder dieser Server sieht deine IP-Adresse. Ein Sender, der nur über http sendet, wird unverschlüsselt erreicht, sofern du das nicht unter Einstellungen › Sicherheit ausschaltest. An Sputnik wird nichts gesendet.</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\n• Apple (itunes.apple.com): Podcast-Suche und Charts.\n• Der Server jedes Podcasts, den du öffnest: Folgenliste, Bilder und Ton.\nJeder dieser Server sieht deine IP-Adresse. Ein Sender, der nur über http sendet, wird unverschlüsselt erreicht, sofern du das nicht unter Einstellungen › Sicherheit ausschaltest. An Sputnik wird nichts gesendet.</string>
     <string name="privacy_delete_title">Gespeicherte Daten löschen</string>
     <string name="clear_catalog">Gespeicherte Senderliste löschen</string>
     <string name="clear_listening">Hörverlauf löschen</string>
@@ -259,7 +259,7 @@
     <string name="view_grid">Kacheln statt Liste</string>
     <string name="view_compact">Kompakte Zeilen</string>
     <string name="view_details">Codec, Bitrate und Datenverbrauch zeigen</string>
-    <string name="view_picks_first">Empfehlungen über „Zuletzt gehört“</string>
+    <string name="view_picks_first">Podcasts über „Zuletzt gehört“</string>
     <string name="view_black">Reines Schwarz im dunklen Thema</string>
     <string name="view_calm">Weniger Bewegung</string>
     <string name="view_info">Kacheln gelten für das Senderverzeichnis; Favoriten bleiben eine Liste. „Weniger Bewegung“ hält Lauftexte und das Funkeln des Sterns an.</string>
@@ -308,4 +308,28 @@
     <string name="hint_copy">Kopieren</string>
     <string name="hint_web">Im Web suchen</string>
     <string name="view_wallpaper">Farben vom Hintergrundbild</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="podcasts_discover">Entdecken</string>
+    <string name="podcasts_invite">Podcasts finden, abonnieren und jede Folge dort weiterhören, wo du aufgehört hast.</string>
+    <string name="podcast_continue">Weiterhören</string>
+    <string name="podcast_following">Deine Abos</string>
+    <string name="podcast_search">Podcast, Thema oder Person</string>
+    <string name="podcast_top">Gerade beliebt</string>
+    <string name="podcast_none">Keine Podcasts gefunden.</string>
+    <string name="podcast_unavailable">Der Podcast-Katalog ist nicht erreichbar.</string>
+    <string name="podcast_feed_unavailable">Die Folgen lassen sich nicht laden.</string>
+    <string name="podcast_no_episodes">Dieser Podcast führt keine Folgen, die sich hier abspielen lassen.</string>
+    <string name="follow">Abonnieren</string>
+    <string name="following">Abonniert</string>
+    <string name="episodes_new">Neu: %1$d</string>
+    <string name="mark_heard">Als gehört markieren</string>
+    <string name="mark_unheard">Als nicht gehört markieren</string>
+    <string name="heard">Gehört</string>
+    <string name="episode_left">noch %1$s</string>
+    <string name="jump_back">15 Sekunden zurück</string>
+    <string name="jump_forward">30 Sekunden vor</string>
+    <string name="speed">Tempo %1$s×</string>
+    <string name="catalog_credit">Katalog: Apple Podcasts</string>
+    <string name="podcast_back">Zurück</string>
+    <string name="episode_position">Stelle in der Folge</string>
 </resources>

@@ -148,4 +148,49 @@ class ScreenshotTest {
     @Test fun controlsRussianLargeType() = shoot("home-controls-ru-large-type", "ru", true, screen = "-w360dp-h780dp", fontScale = 1.3f)
 
     @Test fun settingsMenuGerman() = shoot("settings-dark-de", "de", true) { compose.onNodeWithTag("settings").performClick() }
+
+    private val daily = Podcast("11", "Was jetzt? Der Nachrichtenpodcast am Morgen", "ZEIT ONLINE", "https://feeds.example/daily")
+    private val science = Podcast("12", "Sternengeschichten", "Florian Freistetter", "https://feeds.example/science")
+    private fun episode(n: Int) = Episode(
+        "e$n", "Folge $n: Warum die Nacht dunkel ist und was das mit dem Urknall zu tun hat", "https://cdn.example/$n.mp3",
+        publishedAt = 1_766_000_000_000 - n * 86_400_000L, durationMs = (20 + n) * 60_000L,
+        summary = "Eine einfache Frage mit einer überraschend tiefen Antwort: Olbers' Paradoxon und das Alter des Universums.",
+    )
+    private val shows = object : PodcastCatalog {
+        override fun search(term: String, country: String) = listOf(science)
+        override fun top(country: String) = listOf(daily, science, daily.copy(id = "13", title = "Lage der Nation"), science.copy(id = "14", title = "Geschichten aus der Geschichte"))
+        override fun episodes(podcast: Podcast) = (1..6).map(::episode)
+    }
+    private val library = PodcastLibrary().follow(science, 1_766_000_000_000 - 3 * 86_400_000L).follow(daily, 0)
+        .heard(science, episode(2), 9 * 60_000L, 22 * 60_000L, 5)
+
+    private fun podcastShot(name: String, language: String, dark: Boolean, playback: Playback, act: () -> Unit) {
+        RuntimeEnvironment.setQualifiers("+$language")
+        podcastLoading = Dispatchers.Unconfined
+        val model = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), stations, Dispatchers.Unconfined, appearance = LocalAppearance(context))
+        model.setDark(dark)
+        compose.setContent { RadioScreen(model, playback, { _, _ -> }, {}, {}, {}, podcasts = shows) }
+        act()
+        compose.waitForIdle()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/$name.png")
+        podcastLoading = Dispatchers.IO
+    }
+
+    @Test fun podcastsOnTheStartScreen() = podcastShot("podcasts-home-dark-de", "de", true, Playback(podcasts = library)) {}
+    @Test fun podcastChart() = podcastShot("podcasts-browse-dark-de", "de", true, Playback(podcasts = library)) {
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("podcastsOpen"))
+        compose.onNodeWithTag("podcastsOpen").performClick()
+    }
+    @Test fun podcastShow() = podcastShot("podcasts-show-light-ru", "ru", false, Playback(podcasts = library)) {
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("followed-12"))
+        compose.onNodeWithTag("followed-12").performClick()
+    }
+    @Test fun episodeInThePlayer() {
+        val carried = episode(2).asStation(science)
+        val on = Playback(
+            stationId = carried.id, title = carried.name, station = carried, stream = carried.streams.first(), active = true, podcasts = library,
+            episode = EpisodeOnAir(science, episode(2), 9 * 60_000L, 22 * 60_000L, 1.2f), connection = Connection(true),
+        )
+        podcastShot("podcasts-player-dark-de", "de", true, on) { compose.onNodeWithTag("expandPlayer").performClick() }
+    }
 }

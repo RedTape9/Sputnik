@@ -1,0 +1,173 @@
+package dev.sputnik.radio
+
+import com.google.gson.Gson
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import java.io.IOException
+import java.io.StringReader
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
+import org.xml.sax.InputSource
+
+private const val APPLE = "https://itunes.apple.com"
+private const val RESULTS = 40
+private const val CHART = 30
+private const val EPISODES = 300
+private const val SUMMARY = 600
+
+/**
+ * Shows come from Apple's public podcast catalog, which needs no key and no account: a search, the chart of a
+ * country, and for each show the address of its feed. Episodes are then read from the show's own feed.
+ * [plain] says whether the listener allows unencrypted addresses; without it only https feeds and audio are used.
+ */
+class PodcastDirectory(
+    private val plain: () -> Boolean = { false },
+    private val load: (String) -> String = ::fetch,
+) : PodcastCatalog {
+    override fun search(term: String, country: String): List<Podcast> {
+        val wanted = term.trim()
+        if (wanted.isEmpty()) return emptyList()
+        val query = "media=podcast&entity=podcast&limit=$RESULTS&country=${region(country)}&term=${URLEncoder.encode(wanted, "UTF-8")}"
+        return shows(json(load("$APPLE/search?$query")))
+    }
+
+    /** The chart names the shows; their feeds are asked for in one second request. */
+    override fun top(country: String): List<Podcast> {
+        val chart = json(load("$APPLE/${region(country).lowercase()}/rss/toppodcasts/limit=$CHART/json"))
+        val entries = chart.obj("feed")?.get("entry")?.let { if (it.isJsonArray) it.asJsonArray.toList() else listOf(it) }.orEmpty()
+        val ids = entries.mapNotNull { it.asObject()?.obj("id")?.obj("attributes")?.text("im:id")?.takeIf { id -> id.all(Char::isDigit) } }
+        if (ids.isEmpty()) return emptyList()
+        val known = shows(json(load("$APPLE/lookup?id=${ids.joinToString(",")}"))).associateBy { it.id }
+        return ids.mapNotNull(known::get)
+    }
+
+    override fun episodes(podcast: Podcast): List<Episode> {
+        val open = plain()
+        if (!isWebStream(podcast.feed) || (!open && !isSecureStream(podcast.feed))) throw IOException("Feed address is not allowed")
+        return parsePodcastFeed(load(podcast.feed), open)
+    }
+
+    private fun shows(answer: JsonObject): List<Podcast> {
+        val open = plain()
+        return answer.get("results")?.takeIf { it.isJsonArray }?.asJsonArray?.toList().orEmpty().mapNotNull { it.asObject()?.toPodcast(open) }.distinctBy { it.id }
+    }
+}
+
+private fun region(country: String) = country.trim().uppercase().takeIf { it.length == 2 && it.all(Char::isLetter) } ?: "US"
+
+private fun json(text: String): JsonObject = try {
+    JsonParser.parseString(text).takeIf { it.isJsonObject }?.asJsonObject ?: throw IOException("Unexpected answer")
+} catch (e: JsonParseException) {
+    throw IOException(e)
+}
+
+private fun JsonElement.asObject(): JsonObject? = takeIf { it.isJsonObject }?.asJsonObject
+private fun JsonObject.obj(key: String): JsonObject? = get(key)?.asObject()
+private fun JsonObject.text(key: String): String = get(key)?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
+
+private fun JsonObject.toPodcast(plain: Boolean): Podcast? {
+    val id = text("collectionId").takeIf { it.isNotEmpty() } ?: return null
+    val title = text("collectionName").takeIf { it.isNotEmpty() } ?: return null
+    // A show without a feed cannot be listened to here; neither can one whose feed the listener's rules exclude.
+    val feed = text("feedUrl").takeIf { isSecureStream(it) || (plain && isWebStream(it)) } ?: return null
+    val artwork = listOf("artworkUrl600", "artworkUrl100").map(::text).firstOrNull(::isSecureStream).orEmpty()
+    return Podcast(id, title, text("artistName"), feed, artwork)
+}
+
+/** Reads the episodes of an RSS feed, newest first as feeds list them. Anything that is not such a feed yields none. */
+fun parsePodcastFeed(xml: String, plain: Boolean = false): List<Episode> = runCatching {
+    val factory = DocumentBuilderFactory.newInstance().apply {
+        isNamespaceAware = true
+        isExpandEntityReferences = false
+        // No outside entities: a feed is somebody else's file and must not make the app read others.
+        runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+        runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+        runCatching { setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
+    }
+    val root = factory.newDocumentBuilder().apply { setErrorHandler(null) }.parse(InputSource(StringReader(xml.trim()))).documentElement
+    val items = root.getElementsByTagName("item")
+    (0 until minOf(items.length, EPISODES)).mapNotNull { (items.item(it) as? Element)?.toEpisode(plain) }.distinctBy { it.id }
+}.getOrDefault(emptyList())
+
+private fun Element.child(name: String): Element? {
+    var node = firstChild
+    while (node != null) {
+        if (node is Element && (node.localName ?: node.nodeName) == name) return node
+        node = node.nextSibling
+    }
+    return null
+}
+
+private fun Element.childText(name: String): String = child(name)?.textContent?.trim().orEmpty()
+
+private fun Element.toEpisode(plain: Boolean): Episode? {
+    val enclosure = child("enclosure") ?: return null
+    val audio = enclosure.getAttribute("url").trim().takeIf { isSecureStream(it) || (plain && isWebStream(it)) } ?: return null
+    val title = childText("title").ifEmpty { return null }
+    val summary = listOf("summary", "subtitle", "description").map(::childText).firstOrNull(String::isNotEmpty).orEmpty()
+    return Episode(
+        id = childText("guid").ifEmpty { audio },
+        title = title,
+        audio = audio,
+        publishedAt = published(childText("pubDate")),
+        durationMs = parseDuration(childText("duration")),
+        summary = summary.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(SUMMARY),
+        type = enclosure.getAttribute("type").trim().lowercase(),
+    )
+}
+
+private fun published(text: String): Long? {
+    if (text.isEmpty()) return null
+    runCatching { return ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }
+    return runCatching { SimpleDateFormat("EEE, d MMM yyyy HH:mm:ss zzz", Locale.US).parse(text)?.time }.getOrNull()
+}
+
+/** What is remembered about podcasts, as text for the device's storage. Damaged or foreign text reads as nothing. */
+object PodcastStorage {
+    private val gson = Gson()
+
+    fun encode(library: PodcastLibrary): String = gson.toJson(
+        Stored(
+            library.subscriptions.map { StoredFollow(it.podcast.stored(), it.seenAt) },
+            library.progress.map { (key, value) -> StoredProgress(key, value.positionMs, value.durationMs, value.done, value.at) },
+            library.started.map { StoredStarted(it.podcast.stored(), it.episode.stored()) },
+        ),
+    )
+
+    fun decode(text: String): PodcastLibrary = runCatching {
+        val stored = gson.fromJson(text, Stored::class.java)
+        PodcastLibrary(
+            stored.follows.orEmpty().mapNotNull { follow -> follow?.podcast?.podcast()?.let { Subscription(it, follow.seenAt ?: 0) } },
+            stored.progress.orEmpty().mapNotNull { p -> p?.key?.takeIf(String::isNotBlank)?.let { it to Progress(p.positionMs ?: 0, p.durationMs, p.done == true, p.at ?: 0) } }.toMap(),
+            stored.started.orEmpty().mapNotNull { s -> s?.podcast?.podcast()?.let { show -> s.episode?.episode()?.let { Started(show, it) } } },
+        )
+    }.getOrDefault(PodcastLibrary())
+
+    private fun Podcast.stored() = StoredPodcast(id, title, author, feed, artwork)
+    private fun Episode.stored() = StoredEpisode(id, title, audio, publishedAt, durationMs, summary, type)
+
+    /** Gson bypasses Kotlin null-safety, so stored shapes are nullable and validated before reaching the domain. */
+    private class Stored(val follows: List<StoredFollow?>?, val progress: List<StoredProgress?>?, val started: List<StoredStarted?>?)
+    private class StoredFollow(val podcast: StoredPodcast?, val seenAt: Long?)
+    private class StoredProgress(val key: String?, val positionMs: Long?, val durationMs: Long?, val done: Boolean?, val at: Long?)
+    private class StoredStarted(val podcast: StoredPodcast?, val episode: StoredEpisode?)
+    private class StoredPodcast(val id: String?, val title: String?, val author: String?, val feed: String?, val artwork: String?) {
+        fun podcast(): Podcast? {
+            val address = feed?.takeIf(::isWebStream) ?: return null
+            return Podcast(id?.takeIf(String::isNotBlank) ?: return null, title?.takeIf(String::isNotBlank) ?: return null, author.orEmpty(), address, artwork?.takeIf(::isSecureStream).orEmpty())
+        }
+    }
+    private class StoredEpisode(val id: String?, val title: String?, val audio: String?, val publishedAt: Long?, val durationMs: Long?, val summary: String?, val type: String?) {
+        fun episode(): Episode? {
+            val address = audio?.takeIf(::isWebStream) ?: return null
+            return Episode(id?.takeIf(String::isNotBlank) ?: return null, title?.takeIf(String::isNotBlank) ?: return null, address, publishedAt, durationMs, summary.orEmpty(), type.orEmpty())
+        }
+    }
+}

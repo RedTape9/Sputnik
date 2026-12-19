@@ -378,49 +378,6 @@ internal fun Notice(message: Int, error: Boolean = false) {
     )
 }
 
-/** The kinds of suggestions on the start screen. */
-internal enum class Pick(val label: Int, val tag: String) {
-    Popular(R.string.others_like, "recommend-others"),
-    ForYou(R.string.for_you, "recommend-personal"),
-    New(R.string.pick_new, "recommend-new"),
-    Random(R.string.pick_random, "recommend-random"),
-}
-
-/** What others listen to, or what resembles the listener's favorites; both lists scroll sideways. */
-@Composable
-internal fun Recommendations(
-    state: RadioState,
-    pick: Pick,
-    seed: Int,
-    onPick: (Pick) -> Unit,
-    onShuffle: () -> Unit,
-    onSelect: (Station) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    // Without permission to use the listener's own taste, that choice is not offered at all.
-    val kinds = Pick.entries.filter { it != Pick.ForYou || state.personal }
-    val shown = pick.takeIf { it in kinds } ?: Pick.Popular
-    val stations = when (shown) {
-        Pick.Popular -> state.othersLike
-        Pick.ForYou -> state.forYou
-        Pick.New -> state.fresh
-        Pick.Random -> state.surprise(seed)
-    }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.recommendation), style = MaterialTheme.typography.titleMedium)
-            PillSwitch(kinds.map { stringResource(it.label) to it.tag }, kinds.indexOf(shown), null) { onPick(kinds[it]) }
-            if (shown == Pick.Random) {
-                TextButton(onClick = onShuffle, modifier = Modifier.testTag("shuffle")) { Text(stringResource(R.string.shuffle)) }
-            }
-            if (stations.isEmpty()) Notice(if (shown == Pick.ForYou) R.string.for_you_empty else R.string.no_picks)
-        }
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(stations, key = { it.id }) { station -> PickTile(station, "pick") { onSelect(station) } }
-        }
-    }
-}
-
 /** Stations heard before, the last one first, so listening continues with one tap. */
 @Composable
 internal fun RecentlyHeard(

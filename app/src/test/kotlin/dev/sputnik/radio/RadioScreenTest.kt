@@ -38,6 +38,7 @@ class RadioScreenTest {
         compose.onNodeWithTag("filters").performClick()
         compose.onNodeWithTag("min-192").performClick()
         compose.onNodeWithTag("apply").performClick()
+        compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio One"))
         compose.onNodeWithText("Radio One").performClick()
         compose.runOnIdle { assertEquals(high, played) }
     }

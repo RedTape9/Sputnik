@@ -29,11 +29,22 @@ sealed interface Command {
     data object Stop : Command
     data object CancelSleep : Command
     data object Extend : Command
+
+    /** Podcasts: an episode to play, moving within it, and what the listener follows and has heard. */
+    data class PlayEpisode(val podcast: Podcast, val episode: Episode) : Command
+    data class Seek(val positionMs: Long) : Command
+    data class Jump(val deltaMs: Long) : Command
+    data class Speed(val value: Float) : Command
+    data class Follow(val podcast: Podcast, val newestAt: Long) : Command
+    data class Unfollow(val podcastId: String) : Command
+    data class SeenEpisodes(val podcastId: String, val newestAt: Long) : Command
+    data class MarkEpisode(val podcast: Podcast, val episode: Episode, val done: Boolean) : Command
 }
 
 private const val SAVE_EVERY_MS = 60_000L
 private const val COUNT_EVERY_BYTES = 512 * 1024L
 private const val DAY_MS = 86_400_000L
+private const val NOTE_PROGRESS_EVERY_MS = 10_000L
 
 /** Service-owned controller. All commands, player events and network updates run on the main thread. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -45,6 +56,7 @@ class RadioPlayer(
     private val wallClock: () -> Long = System::currentTimeMillis,
     private val applyBuffer: (BufferProfile) -> Unit = {},
     private val castName: () -> String? = { null },
+    private val podcasts: PodcastShelf = RememberedPodcasts(),
     private val now: () -> Long,
 ) : Player.Listener {
     private val timer = SleepTimer()
@@ -75,9 +87,14 @@ class RadioPlayer(
     private var recognizedAt: Long? = null
     private var uncounted = 0L
     private var uncountedMobile = false
+    // An episode travels through the player as a station of its own kind; [show] says which episode that is.
+    private var show: Started? = null
+    private var shelf = podcasts.library
+    private var speed = 1f
+    private var notedAt = 0L
 
     private val current = MutableStateFlow(
-        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data, troubled = troubled),
+        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data, troubled = troubled, podcasts = shelf),
     )
     val state = current.asStateFlow()
     val canSkip get() = queue.size > 1
@@ -108,7 +125,42 @@ class RadioPlayer(
         tick()
     }
 
+    /** Plays an episode from where the listener left it. It is no station: nothing of it enters the radio history. */
+    private fun play(started: Started) {
+        noteProgress()
+        measure(audible = false)
+        wake = null
+        show = started
+        val carried = started.episode.asStation(started.podcast)
+        queue = listOf(carried)
+        station = carried
+        pinned = null
+        requested = true
+        stalls = 0
+        switched = null
+        reconnect.cancel()
+        reconcile(force = true)
+    }
+
+    /** Remembers the place in the episode that is loaded right now, so it can be picked up there. */
+    private fun noteProgress() {
+        val on = show ?: return
+        if (player.currentMediaItem?.mediaId != on.episode.asStation(on.podcast).id) return
+        val position = player.currentPosition
+        if (position <= 0) return
+        keep(shelf.heard(on.podcast, on.episode, position, player.duration.takeIf { it > 0 }, wallClock()))
+    }
+
+    private fun keep(library: PodcastLibrary) {
+        if (library == shelf) return
+        shelf = library
+        podcasts.library = library
+    }
+
     private fun tune(target: Station) {
+        noteProgress()
+        show = null
+        if (player.playbackParameters.speed != 1f) player.setPlaybackSpeed(1f)
         measure(audible = false)
         if (target.id != station?.id) {
             stalls = 0
@@ -140,12 +192,30 @@ class RadioPlayer(
                 if (requested && !failing && player.playbackState != Player.STATE_ENDED) {
                     requested = false
                     player.pause()
+                } else if (show != null && !failing && player.currentMediaItem != null && player.playbackState == Player.STATE_READY) {
+                    // A paused episode simply goes on; only live radio has to be fetched anew.
+                    requested = true
+                    player.play()
                 } else {
                     requested = true
                     reconcile(force = true)
                 }
             }
             Command.Stop -> stop()
+            is Command.PlayEpisode -> play(Started(command.podcast, command.episode))
+            is Command.Seek -> if (show != null) player.seekTo(command.positionMs.coerceAtLeast(0))
+            is Command.Jump -> if (show != null) {
+                val end = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
+                player.seekTo((player.currentPosition + command.deltaMs).coerceIn(0, end))
+            }
+            is Command.Speed -> {
+                speed = command.value.coerceIn(0.5f, 3f)
+                if (show != null) player.setPlaybackSpeed(speed)
+            }
+            is Command.Follow -> keep(shelf.follow(command.podcast, command.newestAt))
+            is Command.Unfollow -> keep(shelf.unfollow(command.podcastId))
+            is Command.SeenEpisodes -> keep(shelf.seen(command.podcastId, command.newestAt))
+            is Command.MarkEpisode -> keep(shelf.mark(command.podcast, command.episode, command.done, wallClock()))
             is Command.Sleep -> if (station != null) timer.start(now(), command.durationMs)
             Command.Extend -> timer.extend(600_000L)
             Command.CancelSleep -> timer.cancel()
@@ -202,7 +272,8 @@ class RadioPlayer(
         audibleSince = if (audible) at else null
         if (audible && unsaved < SAVE_EVERY_MS) return
         val target = station
-        if (target != null && unsaved > 0) remember(listened.heard(target, today(), unsaved))
+        // Listening time is a radio statistic; episodes keep their own progress instead.
+        if (target != null && show == null && unsaved > 0) remember(listened.heard(target, today(), unsaved))
         unsaved = 0
     }
 
@@ -260,7 +331,7 @@ class RadioPlayer(
             switched = SwitchReason.Failure
             replace(target, recovery.stream)
         }
-        if (recovery is Recovery.GaveUp) mark(target.id, failed = true)
+        if (recovery is Recovery.GaveUp && show == null) mark(target.id, failed = true)
         publish()
     }
 
@@ -292,7 +363,9 @@ class RadioPlayer(
         adaptation = Adaptation()
         val target = station
         if (target != null) {
-            val decision = profiles.select(target.streams, connection, pinned)
+            // A bitrate limit is about live streams; an episode is one file of unknown rate and would always be refused by it.
+            val rules = if (show == null) profiles else profiles.copy(wifi = profiles.wifi.copy(limit = null), mobile = profiles.mobile.copy(limit = null))
+            val decision = rules.select(target.streams, connection, pinned)
             val overLimit = decision.stream != null && data.blocks(today(), connection)
             blocked = if (overLimit) Block.DATA_LIMIT else decision.blocked
             val selected = decision.stream.takeUnless { overLimit }
@@ -317,7 +390,10 @@ class RadioPlayer(
         stream = next
         started = false
         nowPlaying = NowPlaying(target.id)
-        player.setMediaItem(target.mediaItem(next))
+        noteProgress()
+        val from = show?.let { shelf.resumeAt(it.podcast, it.episode) }
+        if (from == null) player.setMediaItem(target.mediaItem(next)) else player.setMediaItem(target.mediaItem(next), from)
+        if (show != null) player.setPlaybackSpeed(speed)
         if (requested) {
             player.prepare()
             player.play()
@@ -342,6 +418,11 @@ class RadioPlayer(
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED && show != null) {
+            // The episode is over: it counts as heard, and nothing starts by itself.
+            noteProgress()
+            requested = false
+        }
         if (playbackState == Player.STATE_BUFFERING && started) {
             started = false
             stalls++
@@ -351,10 +432,11 @@ class RadioPlayer(
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         measure(isPlaying)
+        if (!isPlaying) noteProgress()
         if (isPlaying) {
             started = true
             reconnect.playing()
-            station?.let { mark(it.id, failed = false) }
+            if (show == null) station?.let { mark(it.id, failed = false) }
             adaptation.playingSince(now())
         }
     }
@@ -383,11 +465,18 @@ class RadioPlayer(
         val volume = rising * if (remaining == null) 1f else countdown?.volume ?: 1f
         if (player.volume != volume) player.volume = volume
         if (player.isPlaying) adapt(stall = false)
+        if (show != null && player.isPlaying && now() - notedAt >= NOTE_PROGRESS_EVERY_MS) {
+            notedAt = now()
+            noteProgress()
+        }
         if (reconnect.due(now())) retry()
         publish()
     }
 
     private fun stop() {
+        noteProgress()
+        show = null
+        if (player.playbackParameters.speed != 1f) player.setPlaybackSpeed(1f)
         measure(audible = false)
         count()
         wake = null
@@ -435,6 +524,10 @@ class RadioPlayer(
             troubled = troubled,
             castDevice = if (player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) castName().orEmpty() else null,
             dataWarning = station != null && data.warns(today(), connection),
+            podcasts = shelf,
+            episode = show?.let {
+                EpisodeOnAir(it.podcast, it.episode, player.currentPosition.coerceAtLeast(0), player.duration.takeIf { length -> length > 0 } ?: it.episode.durationMs, speed)
+            },
         ).let { it.copy(technical = it.technical.copy(stalls = stalls.takeIf { station != null }, lastSwitch = switched, buffer = buffer)) }
     }
 
