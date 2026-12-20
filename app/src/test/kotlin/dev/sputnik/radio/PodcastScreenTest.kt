@@ -153,4 +153,29 @@ class PodcastScreenTest {
         compose.onNodeWithTag("previous").assertExists()
         compose.onNodeWithTag("playerFavorite").assertExists()
     }
+
+    private fun sharedText(): String? {
+        val chooser = org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity ?: return null
+        assertEquals(android.content.Intent.ACTION_CHOOSER, chooser.action)
+        val send = chooser.getParcelableExtra(android.content.Intent.EXTRA_INTENT, android.content.Intent::class.java)
+        return send?.getStringExtra(android.content.Intent.EXTRA_TEXT)
+    }
+
+    @Test fun aShowCanBeSharedFromItsPage() {
+        show()
+        openPodcasts()
+        compose.onNodeWithTag("show-11").performClick()
+        compose.onNodeWithTag("sharePodcast").assertTextContains("Share").performClick()
+        assertEquals("The Daily\nhttps://podcasts.apple.com/podcast/id11", sharedText())
+    }
+
+    @Test fun theEpisodeInThePlayerCanBeShared() {
+        val heard = episode(2).copy(link = "https://daily.example/2")
+        val carried = heard.asStation(daily)
+        show(Playback(stationId = carried.id, title = carried.name, station = carried, stream = carried.streams.first(), active = true, episode = EpisodeOnAir(daily, heard, 0, null, 1f)))
+        compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("shareEpisode").performScrollTo().performClick()
+        assertEquals("Episode 2 — The Daily\nhttps://daily.example/2", sharedText())
+        compose.onNodeWithTag("shareStation").assertDoesNotExist()
+    }
 }

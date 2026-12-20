@@ -89,4 +89,15 @@ class PodcastsTest {
         assertEquals("https://show.example/art.jpg", carried.logo)
         assertNotEquals(carried.id, second.asStation(show).id)
     }
+
+    @Test fun aShowIsSharedWithItsNameAndAnAddressThatOpensAnywhere() {
+        assertEquals("The Show\nhttps://podcasts.apple.com/podcast/id1200361736", shareLine(show.copy(id = "1200361736")))
+        assertEquals("The Show\nhttps://show.example/feed.xml", shareLine(show))
+    }
+
+    @Test fun anEpisodeIsSharedWithItsOwnPageWhenTheFeedNamesOne() {
+        val catalogued = show.copy(id = "42")
+        assertEquals("Episode 1 — The Show\nhttps://show.example/episodes/1", shareLine(catalogued, first.copy(link = "https://show.example/episodes/1")))
+        assertEquals("Episode 1 — The Show\nhttps://podcasts.apple.com/podcast/id42", shareLine(catalogued, first))
+    }
 }

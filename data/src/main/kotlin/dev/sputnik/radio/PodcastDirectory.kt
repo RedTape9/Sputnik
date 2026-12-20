@@ -120,6 +120,7 @@ private fun Element.toEpisode(plain: Boolean): Episode? {
         durationMs = parseDuration(childText("duration")),
         summary = summary.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(SUMMARY),
         type = enclosure.getAttribute("type").trim().lowercase(),
+        link = childText("link").takeIf(::isSecureStream).orEmpty(),
     )
 }
 
@@ -156,7 +157,7 @@ object PodcastStorage {
     fun decodeEpisodes(text: String): List<Started> = decode(text).started
 
     private fun Podcast.stored() = StoredPodcast(id, title, author, feed, artwork)
-    private fun Episode.stored() = StoredEpisode(id, title, audio, publishedAt, durationMs, summary, type)
+    private fun Episode.stored() = StoredEpisode(id, title, audio, publishedAt, durationMs, summary, type, link)
 
     /** Gson bypasses Kotlin null-safety, so stored shapes are nullable and validated before reaching the domain. */
     private class Stored(val follows: List<StoredFollow?>?, val progress: List<StoredProgress?>?, val started: List<StoredStarted?>?)
@@ -169,10 +170,10 @@ object PodcastStorage {
             return Podcast(id?.takeIf(String::isNotBlank) ?: return null, title?.takeIf(String::isNotBlank) ?: return null, author.orEmpty(), address, artwork?.takeIf(::isSecureStream).orEmpty())
         }
     }
-    private class StoredEpisode(val id: String?, val title: String?, val audio: String?, val publishedAt: Long?, val durationMs: Long?, val summary: String?, val type: String?) {
+    private class StoredEpisode(val id: String?, val title: String?, val audio: String?, val publishedAt: Long?, val durationMs: Long?, val summary: String?, val type: String?, val link: String?) {
         fun episode(): Episode? {
             val address = audio?.takeIf(::isWebStream) ?: return null
-            return Episode(id?.takeIf(String::isNotBlank) ?: return null, title?.takeIf(String::isNotBlank) ?: return null, address, publishedAt, durationMs, summary.orEmpty(), type.orEmpty())
+            return Episode(id?.takeIf(String::isNotBlank) ?: return null, title?.takeIf(String::isNotBlank) ?: return null, address, publishedAt, durationMs, summary.orEmpty(), type.orEmpty(), link?.takeIf(::isSecureStream).orEmpty())
         }
     }
 }
