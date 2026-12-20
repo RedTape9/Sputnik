@@ -116,6 +116,9 @@ class MainActivity : AppCompatActivity() {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
         }
+        // Downloads follow the same rules as listening: no unencrypted addresses unless allowed, and the Wi-Fi and roaming limits.
+        val listening = ListeningPreferences(applicationContext)
+        val episodeFiles = LocalEpisodeFiles(applicationContext, plain = { listening.plain }, rules = { listening.profiles })
         setContent {
             val state = radio?.state?.collectAsStateWithLifecycle()?.value
             RadioScreen(
@@ -131,6 +134,7 @@ class MainActivity : AppCompatActivity() {
                 onLanguage = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it)) },
                 command = { radio?.command(it) },
                 podcasts = podcastSource(),
+                episodeFiles = episodeFiles,
             )
         }
     }

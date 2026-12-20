@@ -57,6 +57,7 @@ class RadioPlayer(
     private val applyBuffer: (BufferProfile) -> Unit = {},
     private val castName: () -> String? = { null },
     private val podcasts: PodcastShelf = RememberedPodcasts(),
+    private val savedCopy: (Podcast, Episode) -> String? = { _, _ -> null },
     private val now: () -> Long,
 ) : Player.Listener {
     private val timer = SleepTimer()
@@ -131,7 +132,9 @@ class RadioPlayer(
         measure(audible = false)
         wake = null
         show = started
-        val carried = started.episode.asStation(started.podcast)
+        // A copy kept on the device is played instead of the address on the web; it needs no connection.
+        val source = savedCopy(started.podcast, started.episode)?.let { started.episode.copy(audio = it) } ?: started.episode
+        val carried = source.asStation(started.podcast)
         queue = listOf(carried)
         station = carried
         pinned = null
@@ -365,7 +368,8 @@ class RadioPlayer(
         if (target != null) {
             // A bitrate limit is about live streams; an episode is one file of unknown rate and would always be refused by it.
             val rules = if (show == null) profiles else profiles.copy(wifi = profiles.wifi.copy(limit = null), mobile = profiles.mobile.copy(limit = null))
-            val decision = rules.select(target.streams, connection, pinned)
+            val onDevice = show != null && target.streams.singleOrNull()?.url?.startsWith("file:") == true
+            val decision = if (onDevice) Selection(target.streams.single()) else rules.select(target.streams, connection, pinned)
             val overLimit = decision.stream != null && data.blocks(today(), connection)
             blocked = if (overLimit) Block.DATA_LIMIT else decision.blocked
             val selected = decision.stream.takeUnless { overLimit }

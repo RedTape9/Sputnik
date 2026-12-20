@@ -136,3 +136,22 @@ interface PodcastCatalog {
     fun top(country: String): List<Podcast>
     fun episodes(podcast: Podcast): List<Episode>
 }
+
+/** Whether an episode is kept on the device for listening without a connection. */
+enum class Saved { NO, LOADING, YES, FAILED }
+
+/** Episodes kept on the device. Saving runs in the background and survives leaving the app. */
+interface EpisodeFiles {
+    fun state(podcast: Podcast, episode: Episode): Saved
+
+    /** Starts saving; false when it cannot be started, for example for an unencrypted address the listener's rules exclude. */
+    fun save(podcast: Podcast, episode: Episode): Boolean
+    fun remove(podcast: Podcast, episode: Episode)
+
+    /** The address of the saved copy, or null while there is none. */
+    fun local(podcast: Podcast, episode: Episode): String?
+
+    /** Everything that is saved or being saved, the newest first. */
+    fun kept(): List<Started>
+    fun bytes(): Long
+}

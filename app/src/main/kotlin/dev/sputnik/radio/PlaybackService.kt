@@ -167,6 +167,7 @@ class PlaybackService : MediaSessionService() {
         radio = RadioPlayer(
             output, ListeningPreferences(this), LocalTracks(this), LocalListening(this),
             podcasts = LocalPodcasts(this),
+            savedCopy = LocalEpisodeFiles(this)::local,
             applyBuffer = { loading.profile = it }, castName = { CastSupport.deviceName(this) }, now = SystemClock::elapsedRealtime,
         )
         session = MediaSession.Builder(this, StationControls(output, radio)).build()

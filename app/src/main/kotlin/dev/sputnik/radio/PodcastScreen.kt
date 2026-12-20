@@ -24,7 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -159,6 +162,7 @@ internal fun PodcastScreen(
     command: (Command) -> Unit,
     navigate: (PodcastRoute) -> Unit,
     expandPlayer: () -> Unit,
+    files: EpisodeFiles = NoEpisodeFiles,
     dismiss: () -> Unit,
 ) {
     val back = { if (route is PodcastRoute.Show) navigate(PodcastRoute.Browse) else dismiss() }
@@ -176,8 +180,8 @@ internal fun PodcastScreen(
                 }
                 Box(Modifier.weight(1f)) {
                     when (route) {
-                        PodcastRoute.Browse -> BrowsePodcasts(catalog, playback.podcasts, navigate)
-                        is PodcastRoute.Show -> ShowPage(route.podcast, catalog, playback, command)
+                        PodcastRoute.Browse -> BrowsePodcasts(catalog, playback.podcasts, navigate, files, command)
+                        is PodcastRoute.Show -> ShowPage(route.podcast, catalog, playback, command, files)
                     }
                     NoticeBar(LocalNotices.current, Modifier.align(Alignment.BottomCenter))
                 }
@@ -190,7 +194,29 @@ internal fun PodcastScreen(
 }
 
 @Composable
-private fun BrowsePodcasts(catalog: PodcastCatalog, library: PodcastLibrary, navigate: (PodcastRoute) -> Unit) {
+private fun BrowsePodcasts(
+    catalog: PodcastCatalog,
+    library: PodcastLibrary,
+    navigate: (PodcastRoute) -> Unit,
+    files: EpisodeFiles,
+    command: (Command) -> Unit,
+) {
+    val watch = rememberSavedWatch(files)
+    val kept = remember(watch.beat) { files.kept() }
+    var emptying by remember { mutableStateOf(false) }
+    if (emptying) {
+        AlertDialog(
+            onDismissRequest = { emptying = false },
+            title = { Text(stringResource(R.string.delete_downloads_question)) },
+            text = { Text(stringResource(R.string.cannot_undo)) },
+            confirmButton = {
+                TextButton(onClick = { kept.forEach { files.remove(it.podcast, it.episode) }; watch.changed(); emptying = false }, modifier = Modifier.testTag("confirmDeleteDownloads")) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { emptying = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     var typed by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf("") }
     var attempt by remember { mutableStateOf(0) }
@@ -212,6 +238,27 @@ private fun BrowsePodcasts(catalog: PodcastCatalog, library: PodcastLibrary, nav
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).testTag("podcastQuery"),
             )
+        }
+        if (!searching && kept.isNotEmpty()) {
+            // What is on the device comes first: it is what still plays in a tunnel or on a plane.
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        SectionTitle(R.string.downloaded)
+                        val megabytes = remember(watch.beat) { files.bytes() / 1_000_000 }
+                        Text(
+                            stringResource(R.string.downloads_summary, kept.size, megabytes), Modifier.padding(horizontal = 8.dp).testTag("downloadsSummary"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = { emptying = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("deleteDownloads")) {
+                        Text(stringResource(R.string.delete_downloads))
+                    }
+                }
+            }
+            itemsIndexed(kept, key = { _, it -> "kept-${it.podcast.id}|${it.episode.id}" }) { index, entry ->
+                KeptRow(index, entry, watch, files, command)
+            }
         }
         if (!searching && library.subscriptions.isNotEmpty()) {
             item { SectionTitle(R.string.podcast_following) }
@@ -263,7 +310,8 @@ private fun ShowRow(podcast: Podcast, open: () -> Unit) {
 }
 
 @Composable
-private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playback, command: (Command) -> Unit) {
+private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playback, command: (Command) -> Unit, files: EpisodeFiles) {
+    val watch = rememberSavedWatch(files)
     var attempt by remember(podcast.id) { mutableStateOf(0) }
     val answer = loaded(podcast.id, attempt) { catalog.episodes(podcast) }
     val library = playback.podcasts
@@ -312,6 +360,13 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
                     Notice(R.string.podcast_feed_unavailable, true)
                     TextButton(onClick = { attempt++ }, modifier = Modifier.heightIn(min = 48.dp).testTag("podcastRetry")) { Text(stringResource(R.string.retry_search)) }
                 }
+            }.also {
+                // Without a connection the list cannot be fetched, but what was saved from this show still plays.
+                val here = files.kept().filter { it.podcast.id == podcast.id }
+                if (here.isNotEmpty()) {
+                    item { SectionTitle(R.string.downloaded) }
+                    itemsIndexed(here, key = { _, it -> "kept-${it.episode.id}" }) { index, entry -> KeptRow(index, entry, watch, files, command) }
+                }
             }
             is Loaded.Ready -> {
                 if (episodes.isEmpty()) item { Box(Modifier.padding(horizontal = 8.dp)) { Notice(R.string.podcast_no_episodes) } }
@@ -339,6 +394,7 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
                             }
                             progress?.share?.takeIf { it > 0f && it < 1f }?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) }
                         }
+                        SaveButton(podcast, episode, watch, files, "download-$index")
                         val done = progress?.done == true
                         IconButton(onClick = { command(Command.MarkEpisode(podcast, episode, !done)) }, modifier = Modifier.testTag("markEpisode-$index")) {
                             Icon(
@@ -350,5 +406,76 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
                 }
             }
         }
+    }
+}
+
+/** Makes the page look again at what is saved: once a second while something is loading, and at once after a tap. */
+internal class SavedWatch {
+    var beat by mutableStateOf(0)
+        private set
+    var loading by mutableStateOf(false)
+
+    fun changed() { beat++ }
+}
+
+@Composable
+private fun rememberSavedWatch(files: EpisodeFiles): SavedWatch {
+    val watch = remember(files) { SavedWatch() }
+    LaunchedEffect(watch, watch.loading) {
+        while (watch.loading) {
+            kotlinx.coroutines.delay(1000)
+            watch.loading = false
+            watch.changed()
+        }
+    }
+    return watch
+}
+
+/** One control for the whole life of a saved episode: fetch it, stop fetching, or take it off the device again. */
+@Composable
+private fun SaveButton(podcast: Podcast, episode: Episode, watch: SavedWatch, files: EpisodeFiles, tag: String) {
+    val state = remember(watch.beat, podcast.id, episode.id) { files.state(podcast, episode) }
+    if (state == Saved.LOADING) SideEffect { watch.loading = true }
+    val notices = LocalNotices.current
+    val refused = stringResource(R.string.download_refused)
+    val removed = stringResource(R.string.download_removed)
+    val started = stringResource(R.string.download_started)
+    IconButton(
+        onClick = {
+            when (state) {
+                Saved.NO, Saved.FAILED -> notices.show(Notice(if (files.save(podcast, episode)) started else refused))
+                Saved.LOADING, Saved.YES -> { files.remove(podcast, episode); notices.show(Notice(removed)) }
+            }
+            watch.changed()
+        },
+        modifier = Modifier.testTag(tag),
+    ) {
+        when (state) {
+            Saved.NO -> Icon(painterResource(R.drawable.download), stringResource(R.string.download_episode), tint = MaterialTheme.colorScheme.outline)
+            Saved.FAILED -> Icon(painterResource(R.drawable.download), stringResource(R.string.download_failed), tint = MaterialTheme.colorScheme.error)
+            Saved.LOADING -> {
+                val spoken = stringResource(R.string.downloading)
+                CircularProgressIndicator(Modifier.size(22.dp).semantics { contentDescription = spoken }, strokeWidth = 2.5.dp)
+            }
+            Saved.YES -> Icon(painterResource(R.drawable.downloaded), stringResource(R.string.remove_download), tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/** A saved episode outside its show's list: enough to recognise it, play it and take it off the device. */
+@Composable
+private fun KeptRow(index: Int, entry: Started, watch: SavedWatch, files: EpisodeFiles, command: (Command) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.play)) { command(Command.PlayEpisode(entry.podcast, entry.episode)) }
+            .heightIn(min = 64.dp).padding(start = 8.dp, top = 6.dp, bottom = 6.dp).testTag("kept-$index"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PodcastArt(entry.podcast, 48.dp, 12.dp)
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+            Text(entry.episode.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(entry.podcast.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        SaveButton(entry.podcast, entry.episode, watch, files, "keptState-$index")
     }
 }

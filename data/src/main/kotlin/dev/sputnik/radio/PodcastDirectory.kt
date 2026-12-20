@@ -150,6 +150,11 @@ object PodcastStorage {
         )
     }.getOrDefault(PodcastLibrary())
 
+    /** A plain list of episodes with their shows, for what is kept on the device. */
+    fun encodeEpisodes(episodes: List<Started>): String = encode(PodcastLibrary(started = episodes))
+
+    fun decodeEpisodes(text: String): List<Started> = decode(text).started
+
     private fun Podcast.stored() = StoredPodcast(id, title, author, feed, artwork)
     private fun Episode.stored() = StoredEpisode(id, title, audio, publishedAt, durationMs, summary, type)
 
