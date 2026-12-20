@@ -169,7 +169,15 @@ class ScreenshotTest {
         podcastLoading = Dispatchers.Unconfined
         val model = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), stations, Dispatchers.Unconfined, appearance = LocalAppearance(context))
         model.setDark(dark)
-        compose.setContent { RadioScreen(model, playback, { _, _ -> }, {}, {}, {}, podcasts = shows) }
+        val onDevice = object : EpisodeFiles {
+            override fun state(podcast: Podcast, episode: Episode) = when (episode.id) { "e1" -> Saved.YES; "e3" -> Saved.LOADING; else -> Saved.NO }
+            override fun save(podcast: Podcast, episode: Episode) = true
+            override fun remove(podcast: Podcast, episode: Episode) = Unit
+            override fun local(podcast: Podcast, episode: Episode): String? = null
+            override fun kept() = listOf(Started(science, episode(1)))
+            override fun bytes() = 48_000_000L
+        }
+        compose.setContent { RadioScreen(model, playback, { _, _ -> }, {}, {}, {}, podcasts = shows, episodeFiles = onDevice) }
         act()
         compose.waitForIdle()
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/$name.png")

@@ -334,4 +334,15 @@
     <string name="catalog_credit">Catalog: Apple Podcasts</string>
     <string name="podcast_back">Back</string>
     <string name="episode_position">Position in the episode</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="downloads_summary">Episodes: %1$d · %2$d MB</string>
+    <string name="delete_downloads">Delete all</string>
+    <string name="delete_downloads_question">Delete all downloaded episodes?</string>
+    <string name="download_episode">Download for offline listening</string>
+    <string name="download_failed">Download failed. Tap to try again.</string>
+    <string name="downloading">Downloading. Tap to cancel.</string>
+    <string name="remove_download">Downloaded. Tap to remove from the device.</string>
+    <string name="download_started">Download started. You can follow it in the notifications.</string>
+    <string name="download_removed">Removed from the device.</string>
+    <string name="download_refused">This episode cannot be downloaded: its address is not encrypted, or the phone offers no storage.</string>
 </resources>

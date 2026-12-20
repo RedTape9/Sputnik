@@ -332,4 +332,15 @@
     <string name="catalog_credit">Каталог: Apple Podcasts</string>
     <string name="podcast_back">Назад</string>
     <string name="episode_position">Место в выпуске</string>
+    <string name="downloaded">Загружено</string>
+    <string name="downloads_summary">Выпусков: %1$d · %2$d МБ</string>
+    <string name="delete_downloads">Удалить все</string>
+    <string name="delete_downloads_question">Удалить все загруженные выпуски?</string>
+    <string name="download_episode">Загрузить для прослушивания без сети</string>
+    <string name="download_failed">Не удалось загрузить. Нажмите, чтобы повторить.</string>
+    <string name="downloading">Загружается. Нажмите, чтобы отменить.</string>
+    <string name="remove_download">Загружено. Нажмите, чтобы удалить с устройства.</string>
+    <string name="download_started">Загрузка началась. Ход виден в уведомлениях.</string>
+    <string name="download_removed">Удалено с устройства.</string>
+    <string name="download_refused">Этот выпуск нельзя загрузить: его адрес не зашифрован или на устройстве нет доступного хранилища.</string>
 </resources>

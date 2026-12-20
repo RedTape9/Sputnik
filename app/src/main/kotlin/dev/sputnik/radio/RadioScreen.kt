@@ -50,6 +50,7 @@ fun RadioScreen(
     alarms: AlarmCenter = rememberAlarmCenter(),
     recognizer: Recognizer = rememberRecognizer(),
     podcasts: PodcastCatalog = NoPodcasts,
+    episodeFiles: EpisodeFiles = NoEpisodeFiles,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var networkOpen by remember { mutableStateOf(false) }
@@ -314,7 +315,7 @@ fun RadioScreen(
             )
         }
         podcastsOpen?.let { route ->
-            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, expandPlayer = { expanded = true }) { podcastsOpen = null }
+            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, expandPlayer = { expanded = true }, files = episodeFiles) { podcastsOpen = null }
         }
         if (helpOpen) HelpDialog { helpOpen = false }
         if (viewOpen) ViewDialog(state.view, model::setView) { viewOpen = false }

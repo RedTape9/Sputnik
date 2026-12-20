@@ -332,4 +332,15 @@
     <string name="catalog_credit">Katalog: Apple Podcasts</string>
     <string name="podcast_back">Zurück</string>
     <string name="episode_position">Stelle in der Folge</string>
+    <string name="downloaded">Heruntergeladen</string>
+    <string name="downloads_summary">Folgen: %1$d · %2$d MB</string>
+    <string name="delete_downloads">Alle löschen</string>
+    <string name="delete_downloads_question">Alle heruntergeladenen Folgen löschen?</string>
+    <string name="download_episode">Zum Offline-Hören herunterladen</string>
+    <string name="download_failed">Download fehlgeschlagen. Tippen, um es erneut zu versuchen.</string>
+    <string name="downloading">Wird heruntergeladen. Tippen zum Abbrechen.</string>
+    <string name="remove_download">Heruntergeladen. Tippen, um die Folge vom Gerät zu entfernen.</string>
+    <string name="download_started">Download gestartet. Der Fortschritt steht in den Benachrichtigungen.</string>
+    <string name="download_removed">Vom Gerät entfernt.</string>
+    <string name="download_refused">Diese Folge lässt sich nicht herunterladen: Ihre Adresse ist unverschlüsselt, oder das Gerät bietet keinen Speicher an.</string>
 </resources>
