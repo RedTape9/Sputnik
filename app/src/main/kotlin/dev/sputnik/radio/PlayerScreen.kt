@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -245,6 +246,15 @@ internal fun PlayerScreen(
                 if (episode == null) StreamChoices(playback, station, command)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val context = LocalContext.current
+                    if (episode != null) {
+                        TextButton(
+                            onClick = { context.shareText(shareLine(episode.podcast, episode.episode)) },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("shareEpisode"),
+                        ) {
+                            Icon(Icons.Default.Share, null, Modifier.size(18.dp))
+                            Text(stringResource(R.string.share), Modifier.padding(start = 6.dp))
+                        }
+                    }
                     if (episode == null) shareText(station)?.let { text ->
                         TextButton(onClick = { context.shareText(text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("shareStation")) {
                             Text(stringResource(R.string.share_station))

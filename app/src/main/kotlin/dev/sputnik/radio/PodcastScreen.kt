@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -346,6 +348,11 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
                         Button(onClick = { command(Command.Follow(podcast, newest)) }, modifier = Modifier.testTag("follow")) {
                             Text(stringResource(R.string.follow), maxLines = 1)
                         }
+                    }
+                    val context = LocalContext.current
+                    TextButton(onClick = { context.shareText(shareLine(podcast)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("sharePodcast")) {
+                        Icon(Icons.Default.Share, null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.share), Modifier.padding(start = 6.dp), maxLines = 1)
                     }
                     fresh?.size?.takeIf { it > 0 }?.let {
                         Text(stringResource(R.string.episodes_new, it), Modifier.testTag("newEpisodes"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)

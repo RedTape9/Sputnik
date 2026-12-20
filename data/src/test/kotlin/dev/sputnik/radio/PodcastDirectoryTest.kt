@@ -12,10 +12,10 @@ class PodcastDirectoryTest {
         {"collectionId":11,"collectionName":"Twice","feedUrl":"https://feeds.example/daily"}, null, 7]}"""
     private val feed = """<?xml version="1.0" encoding="UTF-8"?>
         <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>The Show</title>
-          <item><title> Second &amp; last </title><guid>g2</guid><pubDate>Tue, 02 Jan 2024 10:00:00 +0000</pubDate>
+          <item><title> Second &amp; last </title><guid>g2</guid><link>https://show.example/episodes/2</link><pubDate>Tue, 02 Jan 2024 10:00:00 +0000</pubDate>
             <itunes:duration>1:02:03</itunes:duration><description><![CDATA[<p>Hello <b>there</b></p>   world]]></description>
             <enclosure url="https://cdn.example/2.mp3" type="audio/mpeg" length="1"/></item>
-          <item><title>First</title><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate><itunes:duration>1800</itunes:duration>
+          <item><title>First</title><link>http://show.example/episodes/1</link><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate><itunes:duration>1800</itunes:duration>
             <enclosure url="https://cdn.example/1.m4a" type="audio/x-m4a"/></item>
           <item><title>Plain audio</title><guid>g3</guid><enclosure url="http://cdn.example/3.mp3" type="audio/mpeg"/></item>
           <item><title>No audio</title><guid>g4</guid></item>
@@ -73,6 +73,8 @@ class PodcastDirectoryTest {
         assertEquals(3_723_000L, second.durationMs)
         assertEquals("Hello there world", second.summary)
         assertEquals("audio/mpeg", second.type)
+        assertEquals("https://show.example/episodes/2", second.link)
+        assertEquals("an unencrypted page is not passed on", "", episodes.last().link)
         assertEquals("https://cdn.example/1.m4a", episodes.last().id)
         assertEquals(1_800_000L, episodes.last().durationMs)
         assertEquals(1_704_103_200_000L, episodes.last().publishedAt)

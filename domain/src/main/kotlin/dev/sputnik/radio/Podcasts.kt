@@ -12,6 +12,8 @@ data class Episode(
     val durationMs: Long? = null,
     val summary: String = "",
     val type: String = "",
+    /** The episode's own page on the web, when the feed names one. */
+    val link: String = "",
 )
 
 /** How far the listener got in one episode and when they last listened to it. */
@@ -99,6 +101,16 @@ data class PodcastLibrary(
         get() = started.filter { entry -> progressOf(entry.podcast, entry.episode)?.let { !it.done && it.positionMs >= BARELY_STARTED_MS } == true }
 
     private fun key(podcast: Podcast, episode: Episode) = "${podcast.id}|${episode.id}"
+}
+
+/**
+ * What is sent when a show or one of its episodes is shared: its name and an address that opens anywhere.
+ * An episode's own page is preferred; otherwise the show's page in the public catalog, or its feed.
+ */
+fun shareLine(podcast: Podcast, episode: Episode? = null): String {
+    val page = if (podcast.id.isNotEmpty() && podcast.id.all(Char::isDigit)) "https://podcasts.apple.com/podcast/id${podcast.id}" else podcast.feed
+    val name = if (episode == null) podcast.title else "${episode.title} — ${podcast.title}"
+    return "$name\n${episode?.link?.takeIf { it.isNotBlank() } ?: page}"
 }
 
 /** "1:02:03" or "4:05" for a length or a position. */
