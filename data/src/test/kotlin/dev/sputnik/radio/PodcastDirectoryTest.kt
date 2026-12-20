@@ -111,4 +111,12 @@ class PodcastDirectoryTest {
         val foreign = PodcastStorage.encode(library).replace("https://feeds.example/daily", "ftp://feeds.example/daily")
         assertTrue(PodcastStorage.decode(foreign).subscriptions.isEmpty())
     }
+
+    @Test fun theQueueAndABackupWithPodcastsSurviveStorage() {
+        val show = Podcast("7", "Show", "Author", "https://show.example/feed.xml")
+        val episode = Episode("e1", "One", "https://show.example/1.mp3")
+        val library = PodcastLibrary().follow(show, 3).enqueue(show, episode)
+        assertEquals(library, PodcastStorage.decode(PodcastStorage.encode(library)))
+        assertEquals(library, BackupStorage.decode(BackupStorage.encode(Backup(podcasts = library)))?.podcasts)
+    }
 }

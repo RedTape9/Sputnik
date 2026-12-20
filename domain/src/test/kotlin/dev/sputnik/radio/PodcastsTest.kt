@@ -100,4 +100,48 @@ class PodcastsTest {
         assertEquals("Episode 1 — The Show\nhttps://show.example/episodes/1", shareLine(catalogued, first.copy(link = "https://show.example/episodes/1")))
         assertEquals("Episode 1 — The Show\nhttps://podcasts.apple.com/podcast/id42", shareLine(catalogued, first))
     }
+
+    @Test fun episodesLineUpInTheOrderTheyWereAddedAndOnlyOnce() {
+        val second = first.copy(id = "e2", title = "Episode 2")
+        val waiting = PodcastLibrary().enqueue(show, first).enqueue(show, second).enqueue(show, first)
+        assertEquals(listOf("e1", "e2"), waiting.queue.map { it.episode.id })
+        assertTrue(waiting.queued(show, second))
+        assertEquals(listOf("e2"), waiting.dequeue(show, first).queue.map { it.episode.id })
+    }
+
+    @Test fun onlyEpisodesNewerThanTheLastLookAndTheLastAnnouncementAreAnnounced() {
+        val episodes = listOf(1_000L, 2_000L, 3_000L).map { first.copy(id = "at$it", publishedAt = it) }
+        val following = PodcastLibrary().follow(show, newestAt = 1_000)
+        assertEquals(listOf("at3000", "at2000"), following.unannounced(show, episodes, announcedAt = 0).map { it.id })
+        assertEquals(listOf("at3000"), following.unannounced(show, episodes, announcedAt = 2_000).map { it.id })
+        assertTrue(following.seen(show.id, 3_000).unannounced(show, episodes, announcedAt = 0).isEmpty())
+        assertTrue("a show nobody follows is never announced", PodcastLibrary().unannounced(show, episodes, 0).isEmpty())
+    }
+
+    @Test fun mergingLibrariesKeepsEveryShowAndTheMoreRecentNote() {
+        val other = show.copy(id = "other", title = "Other")
+        val here = PodcastLibrary().follow(show, 5).heard(show, first, 60_000, 600_000, at = 10).enqueue(show, first)
+        val there = PodcastLibrary().follow(show, 9).follow(other, 1).heard(show, first, 120_000, 600_000, at = 20)
+        val both = here.merge(there)
+        assertEquals(setOf(show.id, "other"), both.subscriptions.map { it.podcast.id }.toSet())
+        assertEquals(9L, both.subscriptions.first { it.podcast.id == show.id }.seenAt)
+        assertEquals(120_000L, both.progressOf(show, first)?.positionMs)
+        assertEquals(1, both.started.size)
+        assertEquals(1, both.queue.size)
+    }
+
+    @Test fun aSavedEpisodeGetsAReadableNameThatEveryFileSystemAccepts() {
+        val odd = first.copy(title = "What? A/B: \"test\"\n  twice.")
+        assertEquals("The Show - What A B test twice.mp3", episodeFileName(show, odd, "mp3"))
+        assertEquals("episode.m4a", episodeFileName(show.copy(title = "//"), first.copy(title = "??"), "m4a"))
+        assertTrue(episodeFileName(show, first.copy(title = "x".repeat(300)), "mp3").length <= 40 + 3 + 80 + 4)
+    }
+
+    @Test fun aBackupCarriesPodcastsAndRestoringAddsOrReplacesThem() {
+        val mine = Backup(podcasts = PodcastLibrary().follow(show, 1))
+        val theirs = Backup(podcasts = PodcastLibrary().follow(show.copy(id = "other"), 1))
+        assertEquals(2, mine.restore(theirs, replace = false).podcasts?.subscriptions?.size)
+        assertEquals(listOf("other"), mine.restore(theirs, replace = true).podcasts?.subscriptions?.map { it.podcast.id })
+        assertEquals("an older backup without podcasts takes nothing away", mine.podcasts, mine.restore(Backup(), replace = true).podcasts)
+    }
 }

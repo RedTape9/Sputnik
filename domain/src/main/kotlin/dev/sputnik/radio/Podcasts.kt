@@ -43,7 +43,42 @@ data class PodcastLibrary(
     val subscriptions: List<Subscription> = emptyList(),
     val progress: Map<String, Progress> = emptyMap(),
     val started: List<Started> = emptyList(),
+    /** Episodes lined up to play one after the other, the next one first. */
+    val queue: List<Started> = emptyList(),
 ) {
+    fun queued(podcast: Podcast, episode: Episode): Boolean = queue.any { key(it.podcast, it.episode) == key(podcast, episode) }
+
+    /** Lines an episode up behind what is already waiting; one that waits already keeps its place. */
+    fun enqueue(podcast: Podcast, episode: Episode): PodcastLibrary =
+        if (queued(podcast, episode)) this else copy(queue = queue + Started(podcast, episode))
+
+    fun dequeue(podcast: Podcast, episode: Episode): PodcastLibrary =
+        copy(queue = queue.filterNot { key(it.podcast, it.episode) == key(podcast, episode) })
+
+    /**
+     * Episodes of a followed show the listener has not been told about: published after they last looked at the show
+     * and after [announcedAt], the newest first. Nothing for a show they do not follow.
+     */
+    fun unannounced(podcast: Podcast, episodes: List<Episode>, announcedAt: Long): List<Episode> {
+        val seenAt = subscriptions.firstOrNull { it.podcast.id == podcast.id }?.seenAt ?: return emptyList()
+        val since = maxOf(seenAt, announcedAt)
+        return episodes.filter { (it.publishedAt ?: 0) > since }.sortedByDescending { it.publishedAt }
+    }
+
+    /**
+     * Two libraries as one, for restoring a backup next to what is on the device: every followed show is kept,
+     * and of two notes about the same episode the more recent one counts.
+     */
+    fun merge(other: PodcastLibrary): PodcastLibrary {
+        val follows = (subscriptions + other.subscriptions).groupBy { it.podcast.id }.values.map { same -> same.first().copy(seenAt = same.maxOf { it.seenAt }) }
+        val notes = (progress.keys + other.progress.keys).associateWith { key ->
+            listOfNotNull(progress[key], other.progress[key]).maxBy { it.at }
+        }
+        val begun = (started + other.started).distinctBy { key(it.podcast, it.episode) }.take(KEPT_STARTED)
+        val waiting = (queue + other.queue).distinctBy { key(it.podcast, it.episode) }
+        return PodcastLibrary(follows, notes, begun, waiting)
+    }
+
     fun follows(podcastId: String): Boolean = subscriptions.any { it.podcast.id == podcastId }
 
     /** Following a show starts with everything published so far counted as seen, so "new" means new from now on. */
@@ -111,6 +146,18 @@ fun shareLine(podcast: Podcast, episode: Episode? = null): String {
     val page = if (podcast.id.isNotEmpty() && podcast.id.all(Char::isDigit)) "https://podcasts.apple.com/podcast/id${podcast.id}" else podcast.feed
     val name = if (episode == null) podcast.title else "${episode.title} — ${podcast.title}"
     return "$name\n${episode?.link?.takeIf { it.isNotBlank() } ?: page}"
+}
+
+private val UNFIT_FOR_NAMES = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
+
+/**
+ * The name a saved episode gets in a folder the listener chose: readable in any file manager, and free of the
+ * characters that file systems refuse. [kind] is the ending, such as "mp3".
+ */
+fun episodeFileName(podcast: Podcast, episode: Episode, kind: String): String {
+    fun clean(text: String, most: Int) = text.replace(UNFIT_FOR_NAMES, " ").replace(Regex("\\s+"), " ").trim().trim('.').take(most).trim()
+    val name = listOf(clean(podcast.title, 40), clean(episode.title, 80)).filter(String::isNotEmpty).joinToString(" - ").ifEmpty { "episode" }
+    return "$name.$kind"
 }
 
 /** "1:02:03" or "4:05" for a length or a position. */

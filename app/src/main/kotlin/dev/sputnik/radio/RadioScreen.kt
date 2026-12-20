@@ -51,6 +51,10 @@ fun RadioScreen(
     recognizer: Recognizer = rememberRecognizer(),
     podcasts: PodcastCatalog = NoPodcasts,
     episodeFiles: EpisodeFiles = NoEpisodeFiles,
+    downloadPlace: DownloadPlace = remember { AppFolderOnly() },
+    episodeNews: NewsSwitch = remember { RememberedNews() },
+    showPodcast: Podcast? = null,
+    podcastShown: () -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var networkOpen by remember { mutableStateOf(false) }
@@ -67,6 +71,14 @@ fun RadioScreen(
     var alarmsOpen by remember { mutableStateOf(false) }
     var viewOpen by remember { mutableStateOf(false) }
     var securityOpen by remember { mutableStateOf(false) }
+    var podcastSettingsOpen by remember { mutableStateOf(false) }
+    // A tap on a "new episodes" notification leads straight to that show.
+    LaunchedEffect(showPodcast) {
+        if (showPodcast != null) {
+            podcastsOpen = PodcastRoute.Show(showPodcast)
+            podcastShown()
+        }
+    }
     // The playing station may come from an older copy; its picture follows what the lists know now.
     @Suppress("NAME_SHADOWING")
     val playback = playback.station?.let { playing ->
@@ -134,6 +146,7 @@ fun RadioScreen(
                             privacy = { privacyOpen = true }, help = { helpOpen = true },
                             transfer = { transferOpen = true }, alarms = { alarmsOpen = true }, view = { viewOpen = true },
                             security = { securityOpen = true },
+                            podcastSettings = { podcastSettingsOpen = true },
                         )
                         QueryBox(state, model::setQuery) {
                             focus.clearFocus()
@@ -319,6 +332,7 @@ fun RadioScreen(
         }
         if (helpOpen) HelpDialog { helpOpen = false }
         if (viewOpen) ViewDialog(state.view, model::setView) { viewOpen = false }
+        if (podcastSettingsOpen) PodcastSettingsDialog(downloadPlace, episodeNews) { podcastSettingsOpen = false }
         if (securityOpen) SecurityDialog(state.plainStreams, model::allowPlainStreams) { securityOpen = false }
         if (alarmsOpen) AlarmDialog(alarms, (state.saved + heard).distinctBy { it.id }) { alarmsOpen = false }
         RingingDialog(alarms)

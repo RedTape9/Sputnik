@@ -120,4 +120,50 @@ class EpisodePlayerTest {
         assertEquals(0L, player.currentPosition)
         assertEquals(PodcastLibrary(), shelf.library)
     }
+
+    @Test fun whenAnEpisodeIsOverTheNextOneInTheQueueStartsByItself() {
+        radio.command(Command.Enqueue(show, other))
+        radio.command(Command.Enqueue(show, other))
+        assertEquals(listOf(other), radio.state.value.podcasts.queue.map { it.episode })
+        radio.command(Command.PlayEpisode(show, episode))
+        assertTrue("the notification's next button leads to the queue", radio.state.value.canSkip)
+        radio.onPlaybackStateChanged(androidx.media3.common.Player.STATE_ENDED)
+        assertEquals("asset:///two.mp3", player.currentMediaItem?.localConfiguration?.uri.toString())
+        assertEquals(other, radio.state.value.episode?.episode)
+        assertTrue(player.playWhenReady)
+        assertTrue("an episode that has its turn leaves the queue", shelf.library.queue.isEmpty())
+        radio.onPlaybackStateChanged(androidx.media3.common.Player.STATE_ENDED)
+        assertEquals("with nothing waiting, nothing starts", other, radio.state.value.episode?.episode)
+    }
+
+    @Test fun theQueueCanBeSkippedThroughAndEmptiedByHand() {
+        radio.command(Command.Enqueue(show, episode))
+        radio.command(Command.Enqueue(show, other))
+        radio.command(Command.Dequeue(show, episode))
+        assertEquals(listOf(other), shelf.library.queue.map { it.episode })
+        radio.command(Command.PlayEpisode(show, episode))
+        radio.command(Command.Skip(-1))
+        assertEquals(episode, radio.state.value.episode?.episode)
+        radio.command(Command.Skip(1))
+        assertEquals(other, radio.state.value.episode?.episode)
+        assertFalse(radio.state.value.canSkip)
+    }
+
+    @Test fun aRestoredLibraryReplacesWhatThePlayerRemembers() {
+        val restored = PodcastLibrary().follow(show, 5).enqueue(show, other)
+        radio.command(Command.RestorePodcasts(restored))
+        assertEquals(restored, shelf.library)
+        assertEquals(restored, radio.state.value.podcasts)
+    }
+
+    @Test fun anEpisodeInAFolderTheListenerChosePlaysWithoutANetwork() {
+        radio = RadioPlayer(
+            player, ListeningPreferences(context), LocalTracks(context), LocalListening(context), podcasts = shelf,
+            savedCopy = { _, _ -> "content://com.android.externalstorage.documents/tree/primary%3APodcasts/document/primary%3APodcasts%2Fone.mp3" },
+        ) { now }
+        radio.connectionChanged(null)
+        radio.command(Command.PlayEpisode(show, episode))
+        assertTrue(player.currentMediaItem?.localConfiguration?.uri.toString().startsWith("content://"))
+        assertNull(radio.state.value.blocked)
+    }
 }

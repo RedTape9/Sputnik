@@ -139,6 +139,7 @@ object PodcastStorage {
             library.subscriptions.map { StoredFollow(it.podcast.stored(), it.seenAt) },
             library.progress.map { (key, value) -> StoredProgress(key, value.positionMs, value.durationMs, value.done, value.at) },
             library.started.map { StoredStarted(it.podcast.stored(), it.episode.stored()) },
+            library.queue.map { StoredStarted(it.podcast.stored(), it.episode.stored()) },
         ),
     )
 
@@ -147,7 +148,8 @@ object PodcastStorage {
         PodcastLibrary(
             stored.follows.orEmpty().mapNotNull { follow -> follow?.podcast?.podcast()?.let { Subscription(it, follow.seenAt ?: 0) } },
             stored.progress.orEmpty().mapNotNull { p -> p?.key?.takeIf(String::isNotBlank)?.let { it to Progress(p.positionMs ?: 0, p.durationMs, p.done == true, p.at ?: 0) } }.toMap(),
-            stored.started.orEmpty().mapNotNull { s -> s?.podcast?.podcast()?.let { show -> s.episode?.episode()?.let { Started(show, it) } } },
+            stored.started.orEmpty().mapNotNull { it?.started() },
+            stored.queue.orEmpty().mapNotNull { it?.started() },
         )
     }.getOrDefault(PodcastLibrary())
 
@@ -160,10 +162,12 @@ object PodcastStorage {
     private fun Episode.stored() = StoredEpisode(id, title, audio, publishedAt, durationMs, summary, type, link)
 
     /** Gson bypasses Kotlin null-safety, so stored shapes are nullable and validated before reaching the domain. */
-    private class Stored(val follows: List<StoredFollow?>?, val progress: List<StoredProgress?>?, val started: List<StoredStarted?>?)
+    private class Stored(val follows: List<StoredFollow?>?, val progress: List<StoredProgress?>?, val started: List<StoredStarted?>?, val queue: List<StoredStarted?>?)
     private class StoredFollow(val podcast: StoredPodcast?, val seenAt: Long?)
     private class StoredProgress(val key: String?, val positionMs: Long?, val durationMs: Long?, val done: Boolean?, val at: Long?)
-    private class StoredStarted(val podcast: StoredPodcast?, val episode: StoredEpisode?)
+    private class StoredStarted(val podcast: StoredPodcast?, val episode: StoredEpisode?) {
+        fun started(): Started? = podcast?.podcast()?.let { show -> episode?.episode()?.let { Started(show, it) } }
+    }
     private class StoredPodcast(val id: String?, val title: String?, val author: String?, val feed: String?, val artwork: String?) {
         fun podcast(): Podcast? {
             val address = feed?.takeIf(::isWebStream) ?: return null

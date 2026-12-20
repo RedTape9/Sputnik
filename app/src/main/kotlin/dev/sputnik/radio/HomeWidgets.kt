@@ -69,6 +69,7 @@ internal fun Header(
     alarms: () -> Unit = {},
     view: () -> Unit = {},
     security: () -> Unit = {},
+    podcastSettings: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
     var languages by remember { mutableStateOf(false) }
@@ -109,6 +110,12 @@ internal fun Header(
                     text = { Text(stringResource(R.string.transfer), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.transfer), null) },
                     onClick = close(transfer), modifier = Modifier.testTag("transfer"),
+                )
+                MenuSection(R.string.podcasts)
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.podcast_settings), Modifier.padding(vertical = 6.dp)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.download), null) },
+                    onClick = close(podcastSettings), modifier = Modifier.testTag("podcastSettings"),
                 )
                 MenuSection(R.string.settings_look)
                 DropdownMenuItem(

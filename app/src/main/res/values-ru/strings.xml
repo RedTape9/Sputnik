@@ -133,7 +133,7 @@
     <string name="privacy">Приватность и данные</string>
     <string name="privacy_local">Sputnik работает без аккаунта и без собственной рекламы. Избранное, история и настройки остаются на этом устройстве.</string>
     <string name="privacy_network_title">Серверы, к которым обращается приложение</string>
-    <string name="privacy_network">• Radio Browser (radio-browser.info): список станций и поиск.\n• Вещатели вашей страны, а при поиске все подключённые вещатели: их собственные файлы станций.\n• Сервер станции, которую вы слушаете, и серверы с логотипами станций.\n• Адреса, которые вы вводите сами, проверяются напрямую.\n• Apple (itunes.apple.com): поиск и рейтинг подкастов.\n• Сервер каждого подкаста, который вы открываете: список выпусков, картинки и звук.\nКаждый из них видит ваш IP-адрес. Станция, вещающая только по http, открывается без шифрования, если вы не выключите это в разделе Настройки › Безопасность. В Sputnik ничего не отправляется.</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): список станций и поиск.\n• Вещатели вашей страны, а при поиске все подключённые вещатели: их собственные файлы станций.\n• Сервер станции, которую вы слушаете, и серверы с логотипами станций.\n• Адреса, которые вы вводите сами, проверяются напрямую.\n• Apple (itunes.apple.com): поиск и рейтинг подкастов.\n• Сервер каждого подкаста, который вы открываете: список выпусков, картинки и звук. Если включить «Сообщать о новых выпусках», серверы подкастов, на которые вы подписаны, дополнительно опрашиваются в фоне примерно каждые шесть часов.\nКаждый из них видит ваш IP-адрес. Станция, вещающая только по http, открывается без шифрования, если вы не выключите это в разделе Настройки › Безопасность. В Sputnik ничего не отправляется.</string>
     <string name="privacy_delete_title">Удаление сохранённых данных</string>
     <string name="clear_catalog">Удалить сохранённый список станций</string>
     <string name="clear_listening">Очистить историю прослушивания</string>
@@ -343,4 +343,28 @@
     <string name="download_started">Загрузка началась. Ход виден в уведомлениях.</string>
     <string name="download_removed">Удалено с устройства.</string>
     <string name="download_refused">Этот выпуск нельзя загрузить: его адрес не зашифрован или на устройстве нет доступного хранилища.</string>
+    <string name="podcast_settings">Загрузки и новые выпуски</string>
+    <string name="download_folder">Папка для загрузок</string>
+    <string name="download_folder_app">Собственная папка Sputnik</string>
+    <string name="download_folder_app_info">Эту папку может читать только Sputnik, и она удаляется вместе с приложением.</string>
+    <string name="download_folder_own_info">Новые загрузки переносятся в эту папку под понятным именем и остаются там, даже если приложение удалено. Сохранённые раньше выпуски остаются на прежнем месте.</string>
+    <string name="download_folder_choose">Выбрать папку</string>
+    <string name="download_folder_reset">Снова использовать папку Sputnik</string>
+    <string name="news_switch">Сообщать о новых выпусках</string>
+    <string name="news_info">Примерно каждые шесть часов Sputnik спрашивает серверы подкастов, на которые вы подписаны, о новых выпусках, даже когда приложение закрыто. Если выключено, в фоне ничего не запрашивается.</string>
+    <string name="news_refused">Уведомления для Sputnik выключены. Разрешите их в настройках Android, чтобы узнавать о новых выпусках.</string>
+    <string name="news_channel">Новые выпуски</string>
+    <plurals name="news_episodes">
+        <item quantity="one">%d новый выпуск</item>
+        <item quantity="few">%d новых выпуска</item>
+        <item quantity="many">%d новых выпусков</item>
+        <item quantity="other">%d новых выпуска</item>
+    </plurals>
+    <string name="episode_more">Ещё для этого выпуска</string>
+    <string name="queue_add">Слушать следующим</string>
+    <string name="queue_remove">Убрать из очереди</string>
+    <string name="queue_added">Добавлено в очередь. Выпуск начнётся, когда закончится предыдущий.</string>
+    <string name="queue_waiting">В очереди</string>
+    <string name="queue_title">Далее</string>
+    <string name="backup_contents">В резервной копии — избранное, подборки, настройки и ваши подкасты с тем, что вы прослушали. Загруженные выпуски в неё не входят.</string>
 </resources>

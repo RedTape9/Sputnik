@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -394,7 +395,10 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
                                 }
                                 Text(episode.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
-                            val facts = listOfNotNull(episode.publishedAt?.let { day.format(Date(it)) }, leftOf(progress, episode))
+                            val facts = listOfNotNull(
+                                episode.publishedAt?.let { day.format(Date(it)) }, leftOf(progress, episode),
+                                stringResource(R.string.queue_waiting).takeIf { library.queued(podcast, episode) },
+                            )
                             Text(facts.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             if (episode.summary.isNotBlank()) {
                                 Text(episode.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -402,16 +406,40 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
                             progress?.share?.takeIf { it > 0f && it < 1f }?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) }
                         }
                         SaveButton(podcast, episode, watch, files, "download-$index")
-                        val done = progress?.done == true
-                        IconButton(onClick = { command(Command.MarkEpisode(podcast, episode, !done)) }, modifier = Modifier.testTag("markEpisode-$index")) {
-                            Icon(
-                                Icons.Default.Check, stringResource(if (done) R.string.mark_unheard else R.string.mark_heard),
-                                tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                            )
-                        }
+                        EpisodeMore(index, podcast, episode, progress?.done == true, library.queued(podcast, episode), command)
                     }
                 }
             }
+        }
+    }
+}
+
+/** The less frequent choices for one episode: line it up to play next, or say that it has been heard. */
+@Composable
+private fun EpisodeMore(index: Int, podcast: Podcast, episode: Episode, done: Boolean, queued: Boolean, command: (Command) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val notices = LocalNotices.current
+    val lined = stringResource(R.string.queue_added)
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("episodeMore-$index")) {
+            // A heard episode keeps its check mark in sight; otherwise the three dots.
+            if (done) Icon(Icons.Default.Check, stringResource(R.string.episode_more), tint = MaterialTheme.colorScheme.primary)
+            else Icon(Icons.Default.MoreVert, stringResource(R.string.episode_more), tint = MaterialTheme.colorScheme.outline)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(if (queued) R.string.queue_remove else R.string.queue_add), Modifier.padding(vertical = 6.dp)) },
+                onClick = {
+                    open = false
+                    if (queued) command(Command.Dequeue(podcast, episode)) else { command(Command.Enqueue(podcast, episode)); notices.show(Notice(lined)) }
+                },
+                modifier = Modifier.testTag("queueEpisode-$index"),
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (done) R.string.mark_unheard else R.string.mark_heard), Modifier.padding(vertical = 6.dp)) },
+                onClick = { open = false; command(Command.MarkEpisode(podcast, episode, !done)) },
+                modifier = Modifier.testTag("markEpisode-$index"),
+            )
         }
     }
 }
