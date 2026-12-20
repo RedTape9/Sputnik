@@ -244,6 +244,7 @@ internal fun PlayerScreen(
                     }
                 }
                 if (episode == null) StreamChoices(playback, station, command)
+                if (episode != null && playback.podcasts.queue.isNotEmpty()) EpisodeQueue(playback.podcasts.queue, command)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val context = LocalContext.current
                     if (episode != null) {
@@ -300,6 +301,31 @@ internal fun PlayerScreen(
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
         if (tracks) TracksDialog(playback, command) { tracks = false }
         if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
+    }
+}
+
+/** What plays after this episode, in order. A tap starts an entry now; the cross takes it out of the line. */
+@Composable
+private fun EpisodeQueue(queue: List<Started>, command: (Command) -> Unit) {
+    Column(Modifier.widthIn(max = 540.dp).fillMaxWidth().testTag("episodeQueue"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.queue_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        queue.forEachIndexed { index, entry ->
+            Surface(
+                onClick = { command(Command.PlayEpisode(entry.podcast, entry.episode)) },
+                modifier = Modifier.fillMaxWidth().testTag("queued-$index"), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
+            ) {
+                Row(Modifier.padding(start = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PodcastArt(entry.podcast, 40.dp, 10.dp)
+                    Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                        Text(entry.episode.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(entry.podcast.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    IconButton(onClick = { command(Command.Dequeue(entry.podcast, entry.episode)) }, modifier = Modifier.testTag("unqueue-$index")) {
+                        Icon(Icons.Default.Close, stringResource(R.string.queue_remove))
+                    }
+                }
+            }
+        }
     }
 }
 

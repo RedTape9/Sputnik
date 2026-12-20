@@ -115,7 +115,8 @@ class PodcastScreenTest {
         compose.onNodeWithTag("newEpisodes").assertTextEquals("New: 1")
         compose.onNodeWithTag("follow").assertTextContains("Following")
         assertEquals(Command.SeenEpisodes("11", 3 * 86_400_000L), commands.last())
-        compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("markEpisode-1"))
+        compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("episodeMore-1"))
+        compose.onNodeWithTag("episodeMore-1").performClick()
         compose.onNodeWithTag("markEpisode-1").performClick()
         assertEquals(Command.MarkEpisode(daily, episode(2), done = true), commands.last())
         compose.onNodeWithTag("follow").performClick()
@@ -177,5 +178,38 @@ class PodcastScreenTest {
         compose.onNodeWithTag("shareEpisode").performScrollTo().performClick()
         assertEquals("Episode 2 — The Daily\nhttps://daily.example/2", sharedText())
         compose.onNodeWithTag("shareStation").assertDoesNotExist()
+    }
+
+    @Test fun anEpisodeCanBeLinedUpFromItsMenuAndTakenOutAgain() {
+        show()
+        openPodcasts()
+        compose.onNodeWithTag("show-11").performClick()
+        compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("episodeMore-1"))
+        compose.onNodeWithTag("episodeMore-1").performClick()
+        compose.onNodeWithTag("queueEpisode-1").assertTextContains("Play next in line").performClick()
+        assertEquals(Command.Enqueue(daily, episode(2)), commands.last())
+    }
+
+    @Test fun anEpisodeThatWaitsSaysSoAndCanBeTakenOutOfTheQueue() {
+        show(Playback(podcasts = PodcastLibrary().enqueue(daily, episode(2))))
+        openPodcasts()
+        compose.onNodeWithTag("show-11").performClick()
+        compose.onNodeWithTag("episode-1").assertTextContains("In the queue", substring = true)
+        compose.onNodeWithTag("episodeMore-1").performClick()
+        compose.onNodeWithTag("queueEpisode-1").assertTextContains("Take out of the queue").performClick()
+        assertEquals(Command.Dequeue(daily, episode(2)), commands.last())
+    }
+
+    @Test fun thePlayerShowsWhatIsUpNextAndLetsItBePlayedOrRemoved() {
+        val heard = episode(2)
+        val carried = heard.asStation(daily)
+        val waiting = PodcastLibrary().enqueue(daily, episode(1))
+        show(Playback(stationId = carried.id, title = carried.name, station = carried, stream = carried.streams.first(), active = true, episode = EpisodeOnAir(daily, heard, 0, null, 1f), podcasts = waiting))
+        compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("queued-0").performScrollTo().assertTextContains("Episode 1")
+        compose.onNodeWithTag("unqueue-0").performScrollTo().performClick()
+        assertEquals(Command.Dequeue(daily, episode(1)), commands.last())
+        compose.onNodeWithTag("queued-0").performScrollTo().performClick()
+        assertEquals(Command.PlayEpisode(daily, episode(1)), commands.last())
     }
 }

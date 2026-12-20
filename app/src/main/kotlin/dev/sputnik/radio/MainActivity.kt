@@ -100,10 +100,21 @@ class MainActivity : AppCompatActivity() {
         model.openShared(text)
     }
 
+    private var showPodcast by mutableStateOf<Podcast?>(null)
+
+    /** A tap on a "new episodes" notification names a followed show; its page opens. */
+    private fun podcastRequested(intent: Intent?) {
+        if (intent?.action != OPEN_PODCAST) return
+        val wanted = intent.getStringExtra(PODCAST_ID)
+        intent.action = null
+        showPodcast = LocalPodcasts(applicationContext).library.subscriptions.firstOrNull { it.podcast.id == wanted }?.podcast
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         playRequested(intent)
         linkReceived(intent)
+        podcastRequested(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,6 +122,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) playRequested(intent)
         if (savedInstanceState == null) linkReceived(intent)
+        if (savedInstanceState == null) podcastRequested(intent)
         // A ringing alarm may show its buttons above the lock screen.
         if (intent?.action == SHOW_ALARM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
@@ -119,6 +131,9 @@ class MainActivity : AppCompatActivity() {
         // Downloads follow the same rules as listening: no unencrypted addresses unless allowed, and the Wi-Fi and roaming limits.
         val listening = ListeningPreferences(applicationContext)
         val episodeFiles = LocalEpisodeFiles(applicationContext, plain = { listening.plain }, rules = { listening.profiles })
+        val episodeNews = LocalEpisodeNews(applicationContext) { listening.profiles.wifiOnly }
+        // The Wi-Fi rule may have changed since the check for new episodes was scheduled.
+        episodeNews.schedule()
         setContent {
             val state = radio?.state?.collectAsStateWithLifecycle()?.value
             RadioScreen(
@@ -135,6 +150,10 @@ class MainActivity : AppCompatActivity() {
                 command = { radio?.command(it) },
                 podcasts = podcastSource(),
                 episodeFiles = episodeFiles,
+                downloadPlace = episodeFiles,
+                episodeNews = episodeNews,
+                showPodcast = showPodcast,
+                podcastShown = { showPodcast = null },
             )
         }
     }

@@ -39,6 +39,11 @@ sealed interface Command {
     data class Unfollow(val podcastId: String) : Command
     data class SeenEpisodes(val podcastId: String, val newestAt: Long) : Command
     data class MarkEpisode(val podcast: Podcast, val episode: Episode, val done: Boolean) : Command
+
+    /** The queue: episodes that start by themselves, one after the other, when the one before is over. */
+    data class Enqueue(val podcast: Podcast, val episode: Episode) : Command
+    data class Dequeue(val podcast: Podcast, val episode: Episode) : Command
+    data class RestorePodcasts(val library: PodcastLibrary) : Command
 }
 
 private const val SAVE_EVERY_MS = 60_000L
@@ -98,7 +103,7 @@ class RadioPlayer(
         Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data, troubled = troubled, podcasts = shelf),
     )
     val state = current.asStateFlow()
-    val canSkip get() = queue.size > 1
+    val canSkip get() = if (show != null) shelf.queue.isNotEmpty() else queue.size > 1
 
     init {
         player.addListener(this)
@@ -132,6 +137,8 @@ class RadioPlayer(
         measure(audible = false)
         wake = null
         show = started
+        // An episode that was waiting in the queue has had its turn.
+        keep(shelf.dequeue(started.podcast, started.episode))
         // A copy kept on the device is played instead of the address on the web; it needs no connection.
         val source = savedCopy(started.podcast, started.episode)?.let { started.episode.copy(audio = it) } ?: started.episode
         val carried = source.asStation(started.podcast)
@@ -184,7 +191,12 @@ class RadioPlayer(
                 profiles = command.profiles
                 reconcile()
             }
-            is Command.Skip -> station?.let { adjacent(queue, it.id, command.direction) }?.let(::tune)
+            is Command.Skip -> if (show != null) {
+                // Within podcasts "next" means the next episode in the queue; there is no way back to the one before.
+                if (command.direction > 0) shelf.queue.firstOrNull()?.let(::play)
+            } else {
+                station?.let { adjacent(queue, it.id, command.direction) }?.let(::tune)
+            }
             is Command.Choose -> station?.let {
                 preferences.setPin(it.id, command.stream?.url)
                 tune(it)
@@ -219,6 +231,9 @@ class RadioPlayer(
             is Command.Unfollow -> keep(shelf.unfollow(command.podcastId))
             is Command.SeenEpisodes -> keep(shelf.seen(command.podcastId, command.newestAt))
             is Command.MarkEpisode -> keep(shelf.mark(command.podcast, command.episode, command.done, wallClock()))
+            is Command.Enqueue -> keep(shelf.enqueue(command.podcast, command.episode))
+            is Command.Dequeue -> keep(shelf.dequeue(command.podcast, command.episode))
+            is Command.RestorePodcasts -> keep(command.library)
             is Command.Sleep -> if (station != null) timer.start(now(), command.durationMs)
             Command.Extend -> timer.extend(600_000L)
             Command.CancelSleep -> timer.cancel()
@@ -368,7 +383,7 @@ class RadioPlayer(
         if (target != null) {
             // A bitrate limit is about live streams; an episode is one file of unknown rate and would always be refused by it.
             val rules = if (show == null) profiles else profiles.copy(wifi = profiles.wifi.copy(limit = null), mobile = profiles.mobile.copy(limit = null))
-            val onDevice = show != null && target.streams.singleOrNull()?.url?.startsWith("file:") == true
+            val onDevice = show != null && target.streams.singleOrNull()?.url?.let { it.startsWith("file:") || it.startsWith("content:") } == true
             val decision = if (onDevice) Selection(target.streams.single()) else rules.select(target.streams, connection, pinned)
             val overLimit = decision.stream != null && data.blocks(today(), connection)
             blocked = if (overLimit) Block.DATA_LIMIT else decision.blocked
@@ -423,9 +438,10 @@ class RadioPlayer(
 
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == Player.STATE_ENDED && show != null) {
-            // The episode is over: it counts as heard, and nothing starts by itself.
+            // The episode is over: it counts as heard, and the next one in the queue starts by itself.
             noteProgress()
-            requested = false
+            val next = shelf.queue.firstOrNull()
+            if (next != null && requested) play(next) else requested = false
         }
         if (playbackState == Player.STATE_BUFFERING && started) {
             started = false

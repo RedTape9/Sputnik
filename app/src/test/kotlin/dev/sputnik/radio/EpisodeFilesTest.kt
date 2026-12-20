@@ -31,7 +31,23 @@ class EpisodeFilesTest {
     private val plainEpisode = episode.copy(id = "e2", title = "Plain", audio = "http://cdn.example/two.mp3")
     private var allowPlain = false
     private var limits = Profiles()
-    private fun files() = LocalEpisodeFiles(context, plain = { allowPlain }, rules = { limits })
+    private val folders = FakeFolders()
+    private fun files() = LocalEpisodeFiles(context, plain = { allowPlain }, rules = { limits }, folders = folders, aside = { it() })
+
+    /** A folder the listener picked, kept in memory. */
+    private class FakeFolders : SharedFolders {
+        val kept = mutableMapOf<String, Pair<String, Long>>()
+        var writable = true
+        override fun put(folder: String, file: File, name: String, type: String): String? {
+            if (!writable) return null
+            val address = "$folder/document/${kept.size}"
+            kept[address] = "$name ($type)" to file.length()
+            return address
+        }
+        override fun size(address: String) = kept[address]?.second
+        override fun delete(address: String) { kept.remove(address) }
+        override fun name(folder: String) = "My podcasts"
+    }
 
     @Before fun answersArriveAtOnce() { podcastLoading = Dispatchers.Unconfined }
     @After fun restore() { podcastLoading = Dispatchers.IO }
@@ -175,5 +191,58 @@ class EpisodeFilesTest {
         compose.onNodeWithTag("confirmDeleteDownloads").performClick()
         compose.onNodeWithTag("kept-0").assertDoesNotExist()
         assertTrue(files.kept().isEmpty())
+    }
+
+    private val tree = "content://com.android.externalstorage.documents/tree/primary%3APodcasts"
+
+    @Test fun aFinishedEpisodeIsCarriedIntoTheFolderTheListenerChoseUnderAReadableName() {
+        val files = files()
+        assertNull(files.folderName)
+        files.folder = tree
+        assertEquals("My podcasts", files.folderName)
+        assertEquals("another instance, such as the player's, sees the same folder", tree, LocalEpisodeFiles(context).folder)
+        files.save(show, episode)
+        finish(files)
+        assertEquals(Saved.YES, files.state(show, episode))
+        assertEquals(listOf("The Daily - Episode one.mp3 (audio/mpeg)" to 2_500_000L), folders.kept.values.toList())
+        assertEquals("$tree/document/0", files.local(show, episode))
+        assertEquals(2_500_000L, files.bytes())
+        assertTrue("nothing is left behind in the app's own folder", context.getExternalFilesDir("podcasts")!!.listFiles().orEmpty().isEmpty())
+        files.remove(show, episode)
+        assertTrue(folders.kept.isEmpty())
+        assertEquals(Saved.NO, files.state(show, episode))
+    }
+
+    @Test fun anEpisodeStaysInTheAppsFolderWhenTheChosenFolderCannotBeWritten() {
+        val files = files()
+        files.folder = tree
+        folders.writable = false
+        files.save(show, episode)
+        finish(files)
+        assertEquals(Saved.YES, files.state(show, episode))
+        assertTrue(files.local(show, episode)!!.startsWith("file:"))
+    }
+
+    @Test fun anEpisodeTheListenerDeletedFromTheirFolderCountsAsNotSaved() {
+        val files = files()
+        files.folder = tree
+        files.save(show, episode)
+        finish(files)
+        files.settle()
+        assertEquals(Saved.YES, files.state(show, episode))
+        folders.kept.clear()
+        assertEquals(Saved.NO, files.state(show, episode))
+        assertTrue(files.kept().isEmpty())
+    }
+
+    @Test fun changingTheFolderLeavesEarlierEpisodesWhereTheyAre() {
+        val files = files()
+        files.save(show, episode)
+        finish(files)
+        assertEquals(Saved.YES, files.state(show, episode))
+        files.folder = tree
+        assertTrue(files.local(show, episode)!!.startsWith("file:"))
+        files.folder = null
+        assertNull(files.folder)
     }
 }

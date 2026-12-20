@@ -133,7 +133,7 @@
     <string name="privacy">Datenschutz und Daten</string>
     <string name="privacy_local">Sputnik funktioniert ohne Konto und ohne eigene Werbung. Favoriten, Verläufe und Einstellungen bleiben auf diesem Gerät.</string>
     <string name="privacy_network_title">Server, die die App anspricht</string>
-    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\n• Apple (itunes.apple.com): Podcast-Suche und Charts.\n• Der Server jedes Podcasts, den du öffnest: Folgenliste, Bilder und Ton.\nJeder dieser Server sieht deine IP-Adresse. Ein Sender, der nur über http sendet, wird unverschlüsselt erreicht, sofern du das nicht unter Einstellungen › Sicherheit ausschaltest. An Sputnik wird nichts gesendet.</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\n• Apple (itunes.apple.com): Podcast-Suche und Charts.\n• Der Server jedes Podcasts, den du öffnest: Folgenliste, Bilder und Ton. Wenn du „Neue Folgen melden“ einschaltest, werden die Server deiner abonnierten Podcasts zusätzlich etwa alle sechs Stunden im Hintergrund abgefragt.\nJeder dieser Server sieht deine IP-Adresse. Ein Sender, der nur über http sendet, wird unverschlüsselt erreicht, sofern du das nicht unter Einstellungen › Sicherheit ausschaltest. An Sputnik wird nichts gesendet.</string>
     <string name="privacy_delete_title">Gespeicherte Daten löschen</string>
     <string name="clear_catalog">Gespeicherte Senderliste löschen</string>
     <string name="clear_listening">Hörverlauf löschen</string>
@@ -343,4 +343,26 @@
     <string name="download_started">Download gestartet. Der Fortschritt steht in den Benachrichtigungen.</string>
     <string name="download_removed">Vom Gerät entfernt.</string>
     <string name="download_refused">Diese Folge lässt sich nicht herunterladen: Ihre Adresse ist unverschlüsselt, oder das Gerät bietet keinen Speicher an.</string>
+    <string name="podcast_settings">Downloads und neue Folgen</string>
+    <string name="download_folder">Ordner für Downloads</string>
+    <string name="download_folder_app">Eigener Ordner von Sputnik</string>
+    <string name="download_folder_app_info">Diesen Ordner kann nur Sputnik lesen, und er verschwindet mit der App.</string>
+    <string name="download_folder_own_info">Neue Downloads werden unter einem lesbaren Namen in diesen Ordner verschoben und bleiben dort, auch wenn die App entfernt wird. Früher gespeicherte Folgen bleiben, wo sie sind.</string>
+    <string name="download_folder_choose">Ordner wählen</string>
+    <string name="download_folder_reset">Wieder Sputniks eigenen Ordner nutzen</string>
+    <string name="news_switch">Neue Folgen melden</string>
+    <string name="news_info">Etwa alle sechs Stunden fragt Sputnik die Server deiner abonnierten Podcasts nach neuen Folgen, auch wenn die App geschlossen ist. Ausgeschaltet wird im Hintergrund nichts abgefragt.</string>
+    <string name="news_refused">Benachrichtigungen sind für Sputnik ausgeschaltet. Erlaube sie in den Android-Einstellungen, um von neuen Folgen zu erfahren.</string>
+    <string name="news_channel">Neue Folgen</string>
+    <plurals name="news_episodes">
+        <item quantity="one">%d neue Folge</item>
+        <item quantity="other">%d neue Folgen</item>
+    </plurals>
+    <string name="episode_more">Mehr zu dieser Folge</string>
+    <string name="queue_add">Als Nächstes spielen</string>
+    <string name="queue_remove">Aus der Warteschlange nehmen</string>
+    <string name="queue_added">In der Warteschlange. Sie startet, wenn die Folge davor zu Ende ist.</string>
+    <string name="queue_waiting">In der Warteschlange</string>
+    <string name="queue_title">Als Nächstes</string>
+    <string name="backup_contents">Die Sicherung enthält Favoriten, Sammlungen, Einstellungen und deine Podcasts samt dem, was du gehört hast. Heruntergeladene Folgen gehören nicht dazu.</string>
 </resources>

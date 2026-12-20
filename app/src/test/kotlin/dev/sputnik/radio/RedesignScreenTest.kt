@@ -42,10 +42,10 @@ class RedesignScreenTest {
         show(model)
         assertNull(model.state.value.dark)
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithText("Switch to dark mode").performClick()
+        compose.onNodeWithText("Switch to dark mode").performScrollTo().performClick()
         assertEquals(true, model().state.value.dark)
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithText("Switch to light mode").performClick()
+        compose.onNodeWithText("Switch to light mode").performScrollTo().performClick()
         assertEquals(false, model().state.value.dark)
     }
 

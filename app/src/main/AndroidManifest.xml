@@ -71,6 +71,17 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".AlarmReceiver" android:exported="false" />
+        <!-- Looks for new episodes of followed shows; only scheduled while the listener has switched that on. -->
+        <service
+            android:name=".EpisodeCheck"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Android reports a finished download, so an episode can be moved into the folder the listener chose. -->
+        <receiver android:name=".DownloadsFinished" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
         <!-- Google Cast with Google's standard receiver; no account or registration is needed for it. -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"

@@ -33,8 +33,11 @@ class TransferTest {
 
     private fun model() = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), listOf(one), Dispatchers.Unconfined)
 
-    private fun open(model: RadioModel) {
-        compose.setContent { RadioScreen(model, Playback(listened = heard), { _, _ -> }, {}, {}, {}, commands::add, files) }
+    private val show = Podcast("11", "The Daily", "A Paper", "https://feeds.example/daily")
+    private val followed = PodcastLibrary().follow(show, 5).heard(show, Episode("e1", "One", "https://cdn.example/1.mp3"), 60_000, 600_000, 9)
+
+    private fun open(model: RadioModel, podcasts: PodcastLibrary = PodcastLibrary()) {
+        compose.setContent { RadioScreen(model, Playback(listened = heard, podcasts = podcasts), { _, _ -> }, {}, {}, {}, commands::add, files) }
         compose.onNodeWithTag("settings").performClick()
         compose.onNodeWithTag("transfer").performScrollTo().performClick()
     }
@@ -96,5 +99,17 @@ class TransferTest {
         compose.onNodeWithText("not a Sputnik backup", substring = true).assertExists()
         assertEquals(listOf(one), LocalFavorites(context).load())
         assertTrue(commands.isEmpty())
+    }
+
+    @Test fun theBackupAlsoCarriesFollowedShowsAndWhatWasHeard() {
+        open(model(), followed)
+        compose.onNodeWithText("your podcasts with what you have heard", substring = true).assertExists()
+        compose.onNodeWithTag("createBackup").performScrollTo().performClick()
+        val backup = files.saved.getValue("sputnik-backup.json")
+        assertEquals(followed, BackupStorage.decode(backup)?.podcasts)
+        files.incoming = backup
+        compose.onNodeWithTag("restoreBackup").performScrollTo().performClick()
+        compose.onNodeWithTag("restoreReplace").performClick()
+        compose.runOnIdle { assertTrue(commands.contains(Command.RestorePodcasts(followed))) }
     }
 }

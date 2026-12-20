@@ -111,8 +111,9 @@ internal fun TransferDialog(model: RadioModel, playback: Playback, files: FileAc
                     Checkbox(withHistory, onCheckedChange = null)
                     Text(stringResource(R.string.backup_history), Modifier.padding(start = 12.dp))
                 }
+                Text(stringResource(R.string.backup_contents), style = MaterialTheme.typography.bodySmall)
                 Action(R.string.backup_create, "createBackup") {
-                    files.save("sputnik-backup.json", model.backup(playback.listened.takeIf { withHistory }, playback.profiles))
+                    files.save("sputnik-backup.json", model.backup(playback.listened.takeIf { withHistory }, playback.profiles, playback.podcasts))
                     note = null
                 }
                 Action(R.string.backup_restore, "restoreBackup") {
@@ -131,9 +132,10 @@ internal fun TransferDialog(model: RadioModel, playback: Playback, files: FileAc
     }
     incoming?.let { file ->
         fun apply(replace: Boolean) {
-            model.restore(file, replace, playback.listened, playback.profiles)?.let { restored ->
+            model.restore(file, replace, playback.listened, playback.profiles, playback.podcasts)?.let { restored ->
                 restored.profiles?.let { command(Command.Network(it)) }
                 restored.history?.let { command(Command.RestoreStations(it)) }
+                restored.podcasts?.let { command(Command.RestorePodcasts(it)) }
                 note = restoredNote
             }
             incoming = null

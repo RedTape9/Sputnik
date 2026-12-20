@@ -17,6 +17,7 @@ object BackupStorage {
         val profiles: SavedProfiles?,
         val dark: Boolean?,
         val shelves: String?,
+        val podcasts: String?,
     )
 
     fun encode(backup: Backup): String = gson.toJson(
@@ -27,6 +28,7 @@ object BackupStorage {
             backup.profiles?.let { SavedProfiles(it.wifi.saved(), it.mobile.saved(), it.wifiOnly, it.blockRoaming) },
             backup.dark,
             backup.shelves?.let(ShelfStorage::encode),
+            backup.podcasts?.let(PodcastStorage::encode),
         ),
     )
 
@@ -40,6 +42,7 @@ object BackupStorage {
             },
             dark = saved.dark,
             shelves = saved.shelves?.let(ShelfStorage::decode),
+            podcasts = saved.podcasts?.let(PodcastStorage::decode),
         )
     }.getOrNull()
 
