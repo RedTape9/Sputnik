@@ -367,4 +367,12 @@
     <string name="queue_waiting">В очереди</string>
     <string name="queue_title">Далее</string>
     <string name="backup_contents">В резервной копии — избранное, подборки, настройки и ваши подкасты с тем, что вы прослушали. Загруженные выпуски в неё не входят.</string>
+    <string name="your_favorites">Ваше избранное</string>
+    <string name="what_to_hear">Что хотите послушать?</string>
+    <string name="genre_pop">Поп</string>
+    <string name="genre_rock">Рок</string>
+    <string name="genre_jazz">Джаз</string>
+    <string name="genre_classical">Классика</string>
+    <string name="genre_news">Новости и разговоры</string>
+    <string name="genre_sport">Спорт</string>
 </resources>

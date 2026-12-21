@@ -32,6 +32,7 @@ class SmallGapsTest {
         var played = false
         var settings = 0
         compose.setContent { RadioScreen(model(loud), capped, { _, _ -> played = true }, {}, {}, {}, { settings++ }) }
+        compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio Loud"))
         compose.onNodeWithText("Radio Loud").performClick()
         compose.onNodeWithTag("limitConflict").assertTextContains("128 kbit/s", substring = true)
         compose.onNodeWithTag("variant-320").assertIsNotEnabled()
@@ -43,6 +44,7 @@ class SmallGapsTest {
     @Test fun onlyStreamsWithinTheLimitCanBeChosen() {
         var chosen: Stream? = null
         compose.setContent { RadioScreen(model(both), capped, { _, stream -> chosen = stream }, {}, {}, {}) }
+        compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio Both"))
         compose.onNodeWithText("Radio Both").performClick()
         compose.onNodeWithTag("limitConflict").assertExists()
         compose.onNodeWithTag("variant-320").assertIsNotEnabled()
@@ -53,6 +55,7 @@ class SmallGapsTest {
     @Test fun withoutALimitNothingIsExplainedAndASingleStreamStartsAtOnce() {
         var played = false
         compose.setContent { RadioScreen(model(loud), Playback(connection = Connection(true)), { _, _ -> played = true }, {}, {}, {}) }
+        compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio Loud"))
         compose.onNodeWithText("Radio Loud").performClick()
         compose.runOnIdle { assertTrue(played) }
         compose.onNodeWithTag("limitConflict").assertDoesNotExist()

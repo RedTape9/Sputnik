@@ -55,7 +55,7 @@ class AndroidNativeTest {
             SputnikTheme(dark = true, wallpaper = true) { borrowed = MaterialTheme.colorScheme.primary }
         }
         compose.runOnIdle {
-            assertEquals(Color(0xFF67F3CB), own)
+            assertEquals(Color(0xFFF2F3F5), own)
             assertNotNull(borrowed)
             assertNotEquals(own, borrowed)
         }

@@ -49,9 +49,9 @@ class RedesignScreenTest {
         assertEquals(false, model().state.value.dark)
     }
 
-    @Test fun appNameSharesTheHeaderWithASingleSettingsButton() {
+    @Test fun theMenuOfAreasSharesTheHeaderWithASingleSettingsButton() {
         show(model())
-        compose.onNodeWithText("Sputnik").assertIsDisplayed()
+        compose.onNodeWithTag("listSwitch").assertIsDisplayed()
         compose.onNodeWithTag("addStation").assertDoesNotExist()
         compose.onNodeWithTag("network").assertDoesNotExist()
         compose.onNodeWithTag("settings").performClick()

@@ -54,7 +54,7 @@ class PodcastScreenTest {
     @Test fun podcastsTakeThePlaceOfTheStationSuggestionsAndAskNobodyUntilOpened() {
         show()
         compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("podcastsInvite"))
-        compose.onNodeWithText("Podcasts").assertExists()
+        compose.onAllNodesWithText("Podcasts").assertCountEquals(2) // the pill in the menu and the heading of the block
         compose.onNodeWithText("Recommended").assertDoesNotExist()
         compose.onNodeWithTag("pick-a").assertDoesNotExist()
         assertTrue(asked.isEmpty())

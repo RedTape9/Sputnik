@@ -147,12 +147,16 @@ fun RadioScreen(
                             transfer = { transferOpen = true }, alarms = { alarmsOpen = true }, view = { viewOpen = true },
                             security = { securityOpen = true },
                             podcastSettings = { podcastSettingsOpen = true },
+                            lead = { AreaMenu(state, model::showFavorites, { podcastsOpen = PodcastRoute.Browse }, Modifier.weight(1f)) },
                         )
-                        QueryBox(state, model::setQuery) {
-                            focus.clearFocus()
-                            model.findOnline()
-                        }
-                        ListControls(state, model::showFavorites, model::setSort) {
+                        SearchRow(
+                            state, model::setQuery,
+                            search = {
+                                focus.clearFocus()
+                                model.findOnline()
+                            },
+                            setSort = model::setSort,
+                        ) {
                             focus.clearFocus()
                             filtersOpen = true
                         }
@@ -174,6 +178,20 @@ fun RadioScreen(
                         }
                     }
                 }
+                val shelfBlock: LazyListScope.() -> Unit = {
+                    if (state.recommending && state.saved.isNotEmpty()) {
+                        item { FavoriteShelf(state.saved, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp)) }
+                    }
+                    if (state.recommending) {
+                        item {
+                            GenreShelf(Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp)) { term ->
+                                focus.clearFocus()
+                                model.setQuery(term)
+                                model.findOnline()
+                            }
+                        }
+                    }
+                }
                 val picksBlock: LazyListScope.() -> Unit = {
                     // Podcasts live where the station suggestions used to be: what to continue, what is followed, and the way in.
                     if (state.recommending) {
@@ -186,6 +204,7 @@ fun RadioScreen(
                     }
                 }
                 if (state.view.picksFirst) { picksBlock(); heardBlock() } else { heardBlock(); picksBlock() }
+                shelfBlock()
             }
             val list: LazyListScope.() -> Unit = {
                 item {
