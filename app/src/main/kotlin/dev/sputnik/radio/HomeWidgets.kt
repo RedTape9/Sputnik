@@ -1,5 +1,8 @@
 package dev.sputnik.radio
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.combinedClickable
@@ -70,16 +73,15 @@ internal fun Header(
     view: () -> Unit = {},
     security: () -> Unit = {},
     podcastSettings: () -> Unit = {},
+    lead: @Composable RowScope.() -> Unit = {
+        Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+    },
 ) {
     var open by remember { mutableStateOf(false) }
     var languages by remember { mutableStateOf(false) }
     fun close(action: () -> Unit): () -> Unit = { open = false; action() }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.ic_radio), null, Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)), tint = Color.Unspecified)
-        Text(
-            stringResource(R.string.app_name), Modifier.padding(start = 10.dp).weight(1f),
-            style = MaterialTheme.typography.headlineSmall, maxLines = 1,
-        )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        lead()
         Box {
             RoundButton({ Icon(Icons.Default.Settings, stringResource(R.string.settings)) }, Modifier.testTag("settings")) { open = true }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -257,25 +259,51 @@ private val Sort.label get() = when (this) {
     Sort.CHECKED -> R.string.sort_checked
 }
 
-/** Tabs and tools are two groups: on a narrow screen the tools move below as a whole instead of breaking labels. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The menu at the top: the areas of the app as a row of pills that scrolls sideways when the screen is narrow.
+ * The chosen area is filled; podcasts open as their own page.
+ */
 @Composable
-internal fun ListControls(state: RadioState, showFavorites: (Boolean) -> Unit, setSort: (Sort) -> Unit, openFilters: () -> Unit) {
-    // Always one row, on every screen and in every language: the switch takes the room that is left and
-    // shrinks its lettering if it must; sorting and filter are round buttons of a fixed size.
+internal fun AreaMenu(state: RadioState, showFavorites: (Boolean) -> Unit, podcasts: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.horizontalScroll(rememberScrollState()).testTag("listSwitch"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        AreaPill(stringResource(R.string.directory), !state.favoritesOnly, "showDirectory") { showFavorites(false) }
+        AreaPill(stringResource(R.string.favorites), state.favoritesOnly, "showFavorites") { showFavorites(true) }
+        AreaPill(stringResource(R.string.podcasts), false, "showPodcasts", podcasts)
+    }
+}
+
+@Composable
+private fun AreaPill(label: String, chosen: Boolean, tag: String, choose: () -> Unit) {
+    val colours = MaterialTheme.colorScheme
+    Surface(
+        onClick = choose,
+        shape = Pill,
+        color = if (chosen) colours.primary else colours.surfaceVariant,
+        contentColor = if (chosen) colours.onPrimary else colours.onSurfaceVariant,
+        modifier = Modifier.heightIn(min = 46.dp).testTag(tag).semantics { selected = chosen; role = Role.Tab },
+    ) {
+        Box(Modifier.padding(horizontal = 20.dp), Alignment.Center) {
+            Text(label, maxLines = 1, softWrap = false, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Searching and the two tools that shape the list sit in one row, on every screen and in every language. */
+@Composable
+internal fun SearchRow(state: RadioState, onQuery: (String) -> Unit, search: () -> Unit, setSort: (Sort) -> Unit, openFilters: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillSwitch(
-            listOf(stringResource(R.string.directory) to "showDirectory", stringResource(R.string.favorites) to "showFavorites"),
-            if (state.favoritesOnly) 1 else 0, Modifier.weight(1f).testTag("listSwitch"),
-        ) { showFavorites(it == 1) }
+        Box(Modifier.weight(1f)) { QueryBox(state, onQuery, search) }
         SortMenu(state.sort, setSort)
         val filtered = state.filters.conditions().isNotEmpty()
         val colours = MaterialTheme.colorScheme
         OutlinedIconButton(
             onClick = openFilters,
             modifier = Modifier.size(48.dp).testTag("filters"),
-            border = BorderStroke(1.dp, if (filtered) colours.primary else colours.outlineVariant),
-            colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = if (filtered) colours.primary else colours.onSurface),
+            border = BorderStroke(if (filtered) 2.dp else 1.dp, if (filtered) colours.primary else colours.outlineVariant),
+            colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = colours.onSurface),
         ) {
             Icon(painterResource(R.drawable.tune), stringResource(R.string.filter_button), Modifier.size(20.dp))
         }
@@ -290,7 +318,7 @@ private fun SortMenu(sort: Sort, choose: (Sort) -> Unit) {
         OutlinedIconButton(
             onClick = { open = true },
             modifier = Modifier.size(48.dp).testTag("sort"),
-            border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(if (active) 2.dp else 1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
             colors = IconButtonDefaults.outlinedIconButtonColors(
                 contentColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             ),
@@ -424,8 +452,8 @@ private fun PickTile(station: Station, group: String, onForget: (() -> Unit)? = 
         }
     }
     Column(
-        // Wide enough for a name, and growing in height with the listener's font size.
-        Modifier.width(132.dp).heightIn(min = 132.dp).clip(RoundedCornerShape(24.dp)).background(colours.container)
+        // The picture is the tile; the name sits under it, as on a shelf.
+        Modifier.width(132.dp)
             .combinedClickable(onClick = onSelect, onLongClick = if (onForget == null) null else ({ menu = true }))
             .testTag("$group-${station.id}")
             // The list below names the station; the tile speaks as one action so screen readers do not hear it twice.
@@ -434,16 +462,13 @@ private fun PickTile(station: Station, group: String, onForget: (() -> Unit)? = 
                 role = Role.Button
                 onClick { onSelect(); true }
                 if (onForget != null) onLongClick(forgetLabel) { menu = true; true }
-            }
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (station.logo.isEmpty()) {
-            Text(monogram(station.name), color = colours.content, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
-        } else {
-            StationAvatar(station, 48.dp, RoundedCornerShape(14.dp))
+        Box(Modifier.shadow(6.dp, RoundedCornerShape(18.dp))) {
+            StationAvatar(station, 132.dp, RoundedCornerShape(18.dp), MaterialTheme.typography.headlineMedium)
         }
-        Column {
+        Column(Modifier.padding(horizontal = 2.dp)) {
             Text(
                 station.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface,
@@ -451,8 +476,56 @@ private fun PickTile(station: Station, group: String, onForget: (() -> Unit)? = 
             Text(
                 station.tags.take(2).joinToString(", ").ifBlank { station.country },
                 style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = .8f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** The listener's favorites as a shelf on the start page, so the stations they chose are one tap away. */
+@Composable
+internal fun FavoriteShelf(stations: List<Station>, onSelect: (Station) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.your_favorites), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
+        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(stations.take(RECENT_TILES), key = { it.id }) { station -> PickTile(station, "shelf") { onSelect(station) } }
+        }
+    }
+}
+
+/** A kind of programme to look for, with the word the directories know it by. */
+private class Genre(val label: Int, val term: String, val icon: Int, val tone: Color)
+
+private val genres = listOf(
+    Genre(R.string.genre_pop, "pop", R.drawable.music_note, Color(0xFFE7B97A)),
+    Genre(R.string.genre_news, "news", R.drawable.genre_talk, Color(0xFF9CC7C0)),
+    Genre(R.string.genre_rock, "rock", R.drawable.music_note, Color(0xFFF0A49A)),
+    Genre(R.string.genre_sport, "sports", R.drawable.genre_sport, Color(0xFFE6DB8A)),
+    Genre(R.string.genre_jazz, "jazz", R.drawable.music_note, Color(0xFFC9A7E8)),
+    Genre(R.string.genre_classical, "classical", R.drawable.music_note, Color(0xFFA9C8F0)),
+)
+
+/** "What would you like to hear?": one tap searches the directories for a kind of programme. */
+@Composable
+internal fun GenreShelf(modifier: Modifier = Modifier, pick: (String) -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.what_to_hear), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
+        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(genres, key = { it.term }) { genre ->
+                Column(
+                    Modifier.width(112.dp).clickable(role = Role.Button) { pick(genre.term) }.testTag("genre-${genre.term}"),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    // The same dark tile in both looks: the coloured sign needs a ground it stands out on.
+                    Box(Modifier.size(112.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF161A2E)), Alignment.Center) {
+                        Icon(painterResource(genre.icon), null, Modifier.size(48.dp), tint = genre.tone)
+                    }
+                    Text(
+                        stringResource(genre.label), Modifier.padding(horizontal = 2.dp), fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }

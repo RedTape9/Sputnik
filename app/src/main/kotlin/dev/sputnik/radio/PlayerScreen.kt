@@ -62,17 +62,17 @@ private fun statusText(playback: Playback): String = playback.status.let { statu
 internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit, expand: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(50),
+        modifier = Modifier.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp).fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
         color = colors.surfaceContainerHigh,
         border = BorderStroke(1.dp, colors.outlineVariant),
-        shadowElevation = 6.dp,
+        shadowElevation = 8.dp,
     ) {
         Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             playback.station?.let {
                 Box(Modifier.onAir(playback.onAir, colors.primary, reach = 1.18f, rings = 2)) {
                     // An episode shows its show's picture, never letters made from the episode's title.
-                    playback.episode?.let { on -> PodcastArt(on.podcast, 48.dp, 24.dp) } ?: StationAvatar(it, 48.dp, CircleShape)
+                    playback.episode?.let { on -> PodcastArt(on.podcast, 48.dp, 10.dp) } ?: StationAvatar(it, 48.dp, RoundedCornerShape(10.dp))
                 }
             }
             Column(
@@ -91,7 +91,7 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
                 }
                 Text(
                     (place ?: statusText(playback)) + timer,
-                    color = if (playback.failed) colors.error else colors.primary,
+                    color = if (playback.failed) colors.error else colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }

@@ -27,43 +27,47 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+// Ink on a quiet ground: the pictures of stations and shows carry the colour, the app itself stays out of their way.
+private val Ink = Color(0xFF161A2E)
+private val Paper = Color(0xFFF2F3F5)
+
 private val Night = darkColorScheme(
-    background = Color(0xFF0B1020),
-    onBackground = Color(0xFFEEF1FA),
-    surface = Color(0xFF151B30),
-    onSurface = Color(0xFFEEF1FA),
-    surfaceContainerLowest = Color(0xFF0B1020),
-    surfaceContainerLow = Color(0xFF151B30),
-    surfaceContainer = Color(0xFF1B2340),
-    surfaceContainerHigh = Color(0xFF1B2340),
-    surfaceContainerHighest = Color(0xFF151B30),
-    surfaceVariant = Color(0xFF1F2745),
-    onSurfaceVariant = Color(0xFFA6AFCB),
-    outline = Color(0xFF3A4570),
-    outlineVariant = Color(0xFF262E4A),
-    primary = Color(0xFF67F3CB),
-    onPrimary = Color(0xFF06231E),
-    secondaryContainer = Color(0xFF12332D),
-    onSecondaryContainer = Color(0xFF67F3CB),
+    background = Color(0xFF0F1117),
+    onBackground = Paper,
+    surface = Color(0xFF1A1D27),
+    onSurface = Paper,
+    surfaceContainerLowest = Color(0xFF0F1117),
+    surfaceContainerLow = Color(0xFF1A1D27),
+    surfaceContainer = Color(0xFF20232F),
+    surfaceContainerHigh = Color(0xFF20232F),
+    surfaceContainerHighest = Color(0xFF1A1D27),
+    surfaceVariant = Color(0xFF282C3A),
+    onSurfaceVariant = Color(0xFFB7BCCB),
+    outline = Color(0xFF50566A),
+    outlineVariant = Color(0xFF2E3242),
+    primary = Paper,
+    onPrimary = Ink,
+    secondaryContainer = Color(0xFF32374A),
+    onSecondaryContainer = Paper,
 )
 private val Day = lightColorScheme(
-    background = Color(0xFFF5F6FB),
-    onBackground = Color(0xFF141A2E),
+    background = Paper,
+    onBackground = Ink,
     surface = Color.White,
-    onSurface = Color(0xFF141A2E),
-    surfaceContainerLowest = Color(0xFFF5F6FB),
+    onSurface = Ink,
+    surfaceContainerLowest = Paper,
     surfaceContainerLow = Color.White,
     surfaceContainer = Color.White,
     surfaceContainerHigh = Color.White,
     surfaceContainerHighest = Color.White,
-    surfaceVariant = Color(0xFFE9ECF6),
-    onSurfaceVariant = Color(0xFF5A6482),
-    outline = Color(0xFFB4BCD4),
-    outlineVariant = Color(0xFFDDE2F0),
-    primary = Color(0xFF00695A),
+    surfaceVariant = Color(0xFFE2E4EA),
+    onSurfaceVariant = Color(0xFF4D5263),
+    outline = Color(0xFF9FA4B3),
+    outlineVariant = Color(0xFFDFE1E7),
+    primary = Ink,
     onPrimary = Color.White,
-    secondaryContainer = Color(0xFFCFF5E9),
-    onSecondaryContainer = Color(0xFF00493F),
+    secondaryContainer = Color(0xFFE2E4EA),
+    onSecondaryContainer = Ink,
 )
 
 /** Background and text colour of a station placeholder or recommendation tile. */
@@ -86,25 +90,28 @@ internal val shortcutTints get() = nightTints
 internal val LocalTints = staticCompositionLocalOf { nightTints }
 
 @OptIn(ExperimentalTextApi::class)
-private fun grotesk(weight: FontWeight) = Font(
-    R.font.space_grotesk, weight,
+private fun manrope(weight: FontWeight) = Font(
+    R.font.manrope, weight,
     variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
 )
 
-private val Display = FontFamily(grotesk(FontWeight.Medium), grotesk(FontWeight.Bold))
+/** One typeface for everything. It has Latin and Cyrillic letters, so German, English and Russian look alike. */
+private val Manrope = FontFamily(
+    manrope(FontWeight.Normal), manrope(FontWeight.Medium), manrope(FontWeight.SemiBold), manrope(FontWeight.Bold), manrope(FontWeight.ExtraBold),
+)
 
-/** Space Grotesk has no Cyrillic letters; headings in those languages use the system typeface in the same weight. */
-private val cyrillicLanguages = setOf("ru", "uk", "be", "bg", "sr", "kk")
-
-private fun typography(display: FontFamily) = Typography().run {
+private val type = Typography().run {
+    fun TextStyle.set(weight: FontWeight? = null) = copy(fontFamily = Manrope, fontWeight = weight ?: fontWeight).flowing()
     copy(
-        headlineMedium = headlineMedium.copy(fontFamily = display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp).flowing(),
-        headlineSmall = headlineSmall.copy(fontFamily = display, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp).flowing(),
-        titleLarge = titleLarge.copy(fontFamily = display, fontWeight = FontWeight.Bold).flowing(),
-        titleMedium = titleMedium.copy(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 18.sp).flowing(),
-        titleSmall = titleSmall.flowing(),
-        bodyLarge = bodyLarge.flowing(), bodyMedium = bodyMedium.flowing(), bodySmall = bodySmall.flowing(),
-        labelLarge = labelLarge.flowing(), labelMedium = labelMedium.flowing(), labelSmall = labelSmall.flowing(),
+        displayLarge = displayLarge.set(), displayMedium = displayMedium.set(), displaySmall = displaySmall.set(),
+        headlineLarge = headlineLarge.set(FontWeight.ExtraBold),
+        headlineMedium = headlineMedium.set(FontWeight.ExtraBold).copy(letterSpacing = (-0.5).sp),
+        headlineSmall = headlineSmall.set(FontWeight.ExtraBold).copy(letterSpacing = (-0.5).sp),
+        titleLarge = titleLarge.set(FontWeight.ExtraBold),
+        titleMedium = titleMedium.set(FontWeight.ExtraBold).copy(fontSize = 20.sp, letterSpacing = (-0.2).sp),
+        titleSmall = titleSmall.set(FontWeight.Bold),
+        bodyLarge = bodyLarge.set(), bodyMedium = bodyMedium.set(), bodySmall = bodySmall.set(),
+        labelLarge = labelLarge.set(FontWeight.Bold), labelMedium = labelMedium.set(FontWeight.SemiBold), labelSmall = labelSmall.set(FontWeight.SemiBold),
     )
 }
 
@@ -116,8 +123,6 @@ private fun TextStyle.flowing() = copy(hyphens = Hyphens.Auto, lineBreak = LineB
 
 @Composable
 internal fun SputnikTheme(dark: Boolean, black: Boolean = false, calm: Boolean = false, wallpaper: Boolean = false, content: @Composable () -> Unit) {
-    val language = LocalConfiguration.current.locales[0].language
-    val type = remember(language) { typography(if (language in cyrillicLanguages) FontFamily.Default else Display) }
     val context = LocalContext.current
     // Material You: on Android 12+ the listener may let the wallpaper set the colours; Sputnik's own are the default.
     val fromWallpaper = wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

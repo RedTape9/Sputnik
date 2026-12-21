@@ -33,7 +33,8 @@ class ControlsRowTest {
             }
         }
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        val bounds = listOf("listSwitch", "sort", "filters").map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+        // The search field and its two tools share a row; the menu of areas has the row above with the settings.
+        val bounds = listOf("query", "sort", "filters").map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
         val (switch, sort, filter) = bounds
         assertTrue("not one row: $bounds", sort.top < switch.bottom && filter.top < switch.bottom && sort.bottom > switch.top)
         assertTrue("overlap: $bounds", switch.right <= sort.left && sort.right <= filter.left)

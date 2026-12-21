@@ -365,4 +365,12 @@
     <string name="queue_waiting">In der Warteschlange</string>
     <string name="queue_title">Als Nächstes</string>
     <string name="backup_contents">Die Sicherung enthält Favoriten, Sammlungen, Einstellungen und deine Podcasts samt dem, was du gehört hast. Heruntergeladene Folgen gehören nicht dazu.</string>
+    <string name="your_favorites">Deine Favoriten</string>
+    <string name="what_to_hear">Was möchtest du hören?</string>
+    <string name="genre_pop">Pop</string>
+    <string name="genre_rock">Rock</string>
+    <string name="genre_jazz">Jazz</string>
+    <string name="genre_classical">Klassik</string>
+    <string name="genre_news">Nachrichten und Talk</string>
+    <string name="genre_sport">Sport</string>
 </resources>

@@ -89,6 +89,7 @@ class RadioScreenTest {
         compose.onNodeWithContentDescription("Search Radio Browser").performClick()
         compose.onNodeWithText("Test FM").assertIsDisplayed()
         compose.onNodeWithContentDescription("Clear").performClick()
+        compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio One"))
         compose.onNodeWithText("Radio One").assertIsDisplayed()
     }
 
@@ -107,6 +108,7 @@ class RadioScreenTest {
         compose.setContent {
             RadioScreen(model, Playback(), { _, stream -> played = stream }, {}, {}, {})
         }
+        compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio One"))
         compose.onNodeWithText("Radio One").performClick()
         compose.onNodeWithText("96 kbit/s", substring = true).performClick()
         compose.runOnIdle { assertEquals(low, played) }
