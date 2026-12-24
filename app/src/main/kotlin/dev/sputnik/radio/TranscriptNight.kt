@@ -6,8 +6,6 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.update
 
@@ -54,7 +52,7 @@ class TranscriptPlan(context: Context) {
         val models = speechFolder(app)
         if (all.any { models.missing(modelFor(it.second)) > 0 }) {
             // Hundreds of megabytes in the night are fetched over an unmetered connection only.
-            job.setRequiredNetwork(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED).build())
+            job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
         }
         runCatching { jobs.schedule(job.build()) }
     }
