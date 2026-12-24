@@ -523,4 +523,14 @@
     <string name="podcast_place">Number %1$d right now</string>
     <string name="podcast_follow_named">Follow %1$s</string>
     <string name="podcast_unfollow_named">Unfollow %1$s</string>
+    <string name="live_title">Sputnik writes along</string>
+    <string name="live_what">What is being said appears instead of the picture, a few seconds later. Your phone does it itself; no sound leaves it.</string>
+    <string name="live_limits">Made for speech: news, talk, hosts. With songs the text is often wrong. It uses a lot of battery, keeps the screen on and pauses when you leave the player.</string>
+    <string name="live_start">Start captions</string>
+    <string name="live_stop">End captions</string>
+    <string name="live_starting">Captions are starting …</string>
+    <string name="live_listening">Listening. The first words come after a few seconds.</string>
+    <string name="live_slow">Your phone does not keep up, so parts are missing.</string>
+    <string name="live_busy">A transcript is being written right now. Captions work again when it is done.</string>
+    <string name="live_android">Captions by Android</string>
 </resources>

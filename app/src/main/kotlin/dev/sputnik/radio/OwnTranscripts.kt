@@ -1,10 +1,8 @@
 package dev.sputnik.radio
 
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.os.Build
 import androidx.core.content.ContextCompat
 import java.io.File
 import java.io.IOException
@@ -21,7 +19,7 @@ enum class TranscriptStep { PLANNED, WAITING, FETCHING, WRITING, FAILED }
 
 val TranscriptWork.busy: Boolean get() = step != TranscriptStep.FAILED && step != TranscriptStep.PLANNED
 
-enum class TranscriptProblem { NETWORK, WIFI_ONLY, SPACE, SOUND, MEMORY }
+enum class TranscriptProblem { NETWORK, WIFI_ONLY, SPACE, SOUND, MEMORY, BUSY }
 
 /** Transcripts the phone writes itself, for saved episodes whose show publishes none. */
 interface OwnTranscripts {
@@ -206,10 +204,7 @@ class LocalOwnTranscripts(context: Context, private val files: EpisodeFiles) : O
 
     override val work: StateFlow<List<TranscriptWork>> = TranscriptDesk.work
 
-    override val languages: Set<Spoken> by lazy {
-        val memory = ActivityManager.MemoryInfo().also { app.getSystemService(ActivityManager::class.java)?.getMemoryInfo(it) }.totalMem
-        spokenFor("arm64-v8a" in Build.SUPPORTED_ABIS, memory)
-    }
+    override val languages: Set<Spoken> by lazy { phoneLanguages(app) }
 
     override fun offered(podcast: Podcast, episode: Episode): Boolean =
         shelf.has(podcast, episode) || languages.isNotEmpty() && files.state(podcast, episode) == Saved.YES

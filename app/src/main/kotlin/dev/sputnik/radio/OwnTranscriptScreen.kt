@@ -31,14 +31,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withContext
 
 /** Languages are named the way their own speakers name them. */
-private val Spoken.ownName: String get() = when (this) { Spoken.RU -> "Русский"; Spoken.EN -> "English"; Spoken.DE -> "Deutsch" }
+internal val Spoken.ownName: String get() = when (this) { Spoken.RU -> "Русский"; Spoken.EN -> "English"; Spoken.DE -> "Deutsch" }
 
-private val TranscriptProblem.explained: Int get() = when (this) {
+internal val TranscriptProblem.explained: Int get() = when (this) {
     TranscriptProblem.NETWORK -> R.string.own_transcript_no_network
     TranscriptProblem.WIFI_ONLY -> R.string.own_transcript_wifi_only
     TranscriptProblem.SPACE -> R.string.own_transcript_no_space
     TranscriptProblem.SOUND -> R.string.own_transcript_no_sound
     TranscriptProblem.MEMORY -> R.string.own_transcript_no_memory
+    TranscriptProblem.BUSY -> R.string.live_busy
 }
 
 /** The way to a text the phone writes itself: the offer, the progress, and the text as soon as there is some. */

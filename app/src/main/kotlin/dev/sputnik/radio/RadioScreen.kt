@@ -54,6 +54,7 @@ fun RadioScreen(
     podcasts: PodcastCatalog = NoPodcasts,
     episodeFiles: EpisodeFiles = NoEpisodeFiles,
     ownTranscripts: OwnTranscripts = NoOwnTranscripts,
+    live: LiveCaptions = NoLiveCaptions,
     downloadPlace: DownloadPlace = remember { AppFolderOnly() },
     episodeNews: NewsSwitch = remember { RememberedNews() },
     showPodcast: Podcast? = null,
@@ -423,6 +424,7 @@ fun RadioScreen(
                 onDetails = { model.showCard(station) },
                 transcript = podcasts::transcript,
                 ownTranscripts = ownTranscripts,
+                live = live,
                 onDismiss = { expanded = false },
             )
         }
