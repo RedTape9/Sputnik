@@ -505,4 +505,16 @@
     <string name="write_soon">текст скоро</string>
     <string name="pick_heard">Выбрать прослушанные</string>
     <string name="transcripts_clear">Очистить поиск</string>
+    <string name="sound_news">Звук и новости</string>
+    <string name="even_sound">Одинаковая громкость</string>
+    <string name="even_sound_info">Sputnik делает громкие станции тише, а тихие немного громче. Станцию он узнаёт в первые секунды и запоминает. При трансляции на другие устройства это не работает.</string>
+    <string name="hour_news">Новости в начале часа</string>
+    <string name="hour_news_info">Когда играет станция, Sputnik в начале каждого часа включает новости, а потом возвращает вашу станцию. Подкасты не прерываются.</string>
+    <string name="hour_news_length">Длительность</string>
+    <string name="hour_news_station">Станция с новостями</string>
+    <string name="minutes_short">%1$d мин</string>
+    <string name="news_back_in">Новости. Через %2$s снова %1$s</string>
+    <string name="news_back_now">Вернуться сейчас</string>
+    <string name="news_longer">Ещё 5 минут</string>
+    <string name="news_stay">Остаться здесь</string>
 </resources>

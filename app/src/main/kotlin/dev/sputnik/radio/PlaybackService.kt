@@ -80,6 +80,12 @@ data class Playback(
     val episode: EpisodeOnAir? = null,
     /** Whether Android may write captions for what Sputnik plays. */
     val captions: Boolean = true,
+    /** Whether all stations are brought to the same loudness. */
+    val evenSound: Boolean = true,
+    val news: NewsWish = NewsWish(),
+    /** While the news are on: the station it goes back to, and when. */
+    val newsHome: Station? = null,
+    val newsLeftMs: Long? = null,
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -154,7 +160,8 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val loading = ProfiledLoading()
         val policy = ListeningPreferences(this)
-        val player = ExoPlayer.Builder(this)
+        val levels = LevelProcessor(LocalLevels(this))
+        val player = ExoPlayer.Builder(this, OwnSoundPath(this, levels))
             .setLoadControl(loading)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, guardedHttp(counter) { policy.plain })))
             .setAudioAttributes(soundFor(policy.captions), true)
@@ -175,6 +182,8 @@ class PlaybackService : MediaSessionService() {
             applyBuffer = { loading.profile = it },
             // On the phone's own player: a cast device's sound is never captioned here.
             applyCaptions = { player.setAudioAttributes(soundFor(it), true) },
+            applyEvenSound = { levels.on = it },
+            nextStation = levels::expect,
             castName = { CastSupport.deviceName(this) }, now = SystemClock::elapsedRealtime,
         )
         session = MediaSession.Builder(this, StationControls(output, radio)).build()

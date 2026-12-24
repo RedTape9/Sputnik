@@ -79,6 +79,7 @@ fun RadioScreen(
     var securityOpen by remember { mutableStateOf(false) }
     var podcastSettingsOpen by remember { mutableStateOf(false) }
     var warningsOpen by remember { mutableStateOf(false) }
+    var soundOpen by remember { mutableStateOf(false) }
     // A tap on the notification of a warning leads straight to its text.
     LaunchedEffect(showWarnings) {
         if (showWarnings) {
@@ -162,6 +163,7 @@ fun RadioScreen(
                             security = { securityOpen = true },
                             podcastSettings = { podcastSettingsOpen = true },
                             warnings = { warningsOpen = true },
+                            sound = { soundOpen = true },
                             lead = { AreaMenu(state, model::showFavorites, { podcastsOpen = PodcastRoute.Browse }, Modifier.weight(1f)) },
                         )
                         WarningBanner(warnings, Modifier.fillMaxWidth()) { warningsOpen = true }
@@ -376,6 +378,7 @@ fun RadioScreen(
             WarningScreen(warnings, districts, chooseDistrict, warningText) { warningsOpen = false }
         }
         if (podcastSettingsOpen) PodcastSettingsDialog(downloadPlace, episodeNews, ownTranscripts) { podcastSettingsOpen = false }
+        if (soundOpen) SoundDialog(playback, (state.saved + heard).distinctBy { it.id }, command) { soundOpen = false }
         if (securityOpen) SecurityDialog(state.plainStreams, model::allowPlainStreams) { securityOpen = false }
         if (alarmsOpen) AlarmDialog(alarms, (state.saved + heard).distinctBy { it.id }) { alarmsOpen = false }
         RingingDialog(alarms)

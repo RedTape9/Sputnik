@@ -74,6 +74,7 @@ internal fun Header(
     security: () -> Unit = {},
     podcastSettings: () -> Unit = {},
     warnings: () -> Unit = {},
+    sound: () -> Unit = {},
     lead: @Composable RowScope.() -> Unit = {
         Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
     },
@@ -97,6 +98,11 @@ internal fun Header(
                     text = { Text(stringResource(R.string.alarms), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.alarm), null) },
                     onClick = close(alarms), modifier = Modifier.testTag("alarms"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sound_news), Modifier.padding(vertical = 6.dp)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.music_note), null) },
+                    onClick = close(sound), modifier = Modifier.testTag("soundNews"),
                 )
                 MenuSection(R.string.settings_stations)
                 DropdownMenuItem(
