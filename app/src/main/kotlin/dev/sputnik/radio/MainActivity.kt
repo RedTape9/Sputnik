@@ -146,6 +146,7 @@ class MainActivity : AppCompatActivity() {
         // Downloads follow the same rules as listening: no unencrypted addresses unless allowed, and the Wi-Fi and roaming limits.
         val listening = ListeningPreferences(applicationContext)
         val episodeFiles = LocalEpisodeFiles(applicationContext, plain = { listening.plain }, rules = { listening.profiles })
+        val ownTranscripts = LocalOwnTranscripts(applicationContext, episodeFiles)
         val episodeNews = LocalEpisodeNews(applicationContext) { listening.profiles.wifiOnly }
         // The Wi-Fi rule may have changed since the check for new episodes was scheduled.
         episodeNews.schedule()
@@ -176,6 +177,7 @@ class MainActivity : AppCompatActivity() {
                 command = { radio?.command(it) },
                 podcasts = podcastSource(),
                 episodeFiles = episodeFiles,
+                ownTranscripts = ownTranscripts,
                 downloadPlace = episodeFiles,
                 episodeNews = episodeNews,
                 showPodcast = showPodcast,

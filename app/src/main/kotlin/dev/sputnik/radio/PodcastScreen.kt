@@ -166,8 +166,10 @@ internal fun PodcastScreen(
     navigate: (PodcastRoute) -> Unit,
     expandPlayer: () -> Unit,
     files: EpisodeFiles = NoEpisodeFiles,
+    ownTranscripts: OwnTranscripts = NoOwnTranscripts,
     dismiss: () -> Unit,
 ) {
+    var writing by remember { mutableStateOf<Started?>(null) }
     val back = { if (route is PodcastRoute.Show) navigate(PodcastRoute.Browse) else dismiss() }
     Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -183,10 +185,20 @@ internal fun PodcastScreen(
                 }
                 Box(Modifier.weight(1f)) {
                     when (route) {
-                        PodcastRoute.Browse -> BrowsePodcasts(catalog, playback.podcasts, navigate, files, command)
-                        is PodcastRoute.Show -> ShowPage(route.podcast, catalog, playback, command, files)
+                        PodcastRoute.Browse -> BrowsePodcasts(catalog, playback.podcasts, navigate, files, ownTranscripts, { writing = it }, command)
+                        is PodcastRoute.Show -> ShowPage(route.podcast, catalog, playback, command, files, ownTranscripts) { writing = it }
                     }
                     NoticeBar(LocalNotices.current, Modifier.align(Alignment.BottomCenter))
+                }
+                writing?.let { entry ->
+                    val live = playback.episode?.takeIf { it.podcast.id == entry.podcast.id && it.episode.id == entry.episode.id }
+                    val place = playback.podcasts.progressOf(entry.podcast, entry.episode)
+                    val shown = live ?: EpisodeOnAir(entry.podcast, entry.episode, place?.positionMs ?: 0, entry.episode.durationMs, 1f)
+                    OwnTranscriptPage(shown, ownTranscripts, { asked ->
+                        // Another episode may be playing: the tapped passage belongs to this one, so this one starts first.
+                        if (asked is Command.Seek && live == null) command(Command.PlayEpisode(entry.podcast, entry.episode))
+                        command(asked)
+                    }) { writing = null }
                 }
                 if (playback.stationId != null) {
                     MiniPlayer(playback, { command(Command.Toggle) }, { command(Command.Stop) }, expandPlayer)
@@ -202,6 +214,8 @@ private fun BrowsePodcasts(
     library: PodcastLibrary,
     navigate: (PodcastRoute) -> Unit,
     files: EpisodeFiles,
+    own: OwnTranscripts,
+    write: (Started) -> Unit,
     command: (Command) -> Unit,
 ) {
     val watch = rememberSavedWatch(files)
@@ -260,7 +274,7 @@ private fun BrowsePodcasts(
                 }
             }
             itemsIndexed(kept, key = { _, it -> "kept-${it.podcast.id}|${it.episode.id}" }) { index, entry ->
-                KeptRow(index, entry, watch, files, command)
+                KeptRow(index, entry, watch, files, own, write, command)
             }
         }
         if (!searching && library.subscriptions.isNotEmpty()) {
@@ -313,7 +327,7 @@ private fun ShowRow(podcast: Podcast, open: () -> Unit) {
 }
 
 @Composable
-private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playback, command: (Command) -> Unit, files: EpisodeFiles) {
+private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playback, command: (Command) -> Unit, files: EpisodeFiles, own: OwnTranscripts, write: (Started) -> Unit) {
     val watch = rememberSavedWatch(files)
     var attempt by remember(podcast.id) { mutableStateOf(0) }
     val answer = loaded(podcast.id, attempt) { catalog.episodes(podcast) }
@@ -373,7 +387,7 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
                 val here = files.kept().filter { it.podcast.id == podcast.id }
                 if (here.isNotEmpty()) {
                     item { SectionTitle(R.string.downloaded) }
-                    itemsIndexed(here, key = { _, it -> "kept-${it.episode.id}" }) { index, entry -> KeptRow(index, entry, watch, files, command) }
+                    itemsIndexed(here, key = { _, it -> "kept-${it.episode.id}" }) { index, entry -> KeptRow(index, entry, watch, files, own, write, command) }
                 }
             }
             is Loaded.Ready -> {
@@ -499,7 +513,7 @@ private fun SaveButton(podcast: Podcast, episode: Episode, watch: SavedWatch, fi
 
 /** A saved episode outside its show's list: enough to recognise it, play it and take it off the device. */
 @Composable
-private fun KeptRow(index: Int, entry: Started, watch: SavedWatch, files: EpisodeFiles, command: (Command) -> Unit) {
+private fun KeptRow(index: Int, entry: Started, watch: SavedWatch, files: EpisodeFiles, own: OwnTranscripts, write: (Started) -> Unit, command: (Command) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.play)) { command(Command.PlayEpisode(entry.podcast, entry.episode)) }
@@ -510,6 +524,12 @@ private fun KeptRow(index: Int, entry: Started, watch: SavedWatch, files: Episod
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Text(entry.episode.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(entry.podcast.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        // A show's own text is read in the player; here is the way to one the phone writes.
+        if (entry.episode.transcripts.isEmpty() && remember(watch.beat, entry.episode.id) { own.offered(entry.podcast, entry.episode) }) {
+            IconButton(onClick = { write(entry) }, modifier = Modifier.testTag("keptTranscript-$index")) {
+                Icon(painterResource(R.drawable.transcript), stringResource(R.string.transcript), tint = MaterialTheme.colorScheme.outline)
+            }
         }
         SaveButton(entry.podcast, entry.episode, watch, files, "keptState-$index")
     }

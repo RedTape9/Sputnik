@@ -51,6 +51,7 @@ fun RadioScreen(
     recognizer: Recognizer = rememberRecognizer(),
     podcasts: PodcastCatalog = NoPodcasts,
     episodeFiles: EpisodeFiles = NoEpisodeFiles,
+    ownTranscripts: OwnTranscripts = NoOwnTranscripts,
     downloadPlace: DownloadPlace = remember { AppFolderOnly() },
     episodeNews: NewsSwitch = remember { RememberedNews() },
     showPodcast: Podcast? = null,
@@ -359,11 +360,12 @@ fun RadioScreen(
                 recognizer = recognizer,
                 onDetails = { model.showCard(station) },
                 transcript = podcasts::transcript,
+                ownTranscripts = ownTranscripts,
                 onDismiss = { expanded = false },
             )
         }
         podcastsOpen?.let { route ->
-            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, expandPlayer = { expanded = true }, files = episodeFiles) { podcastsOpen = null }
+            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, expandPlayer = { expanded = true }, files = episodeFiles, ownTranscripts = ownTranscripts) { podcastsOpen = null }
         }
         if (helpOpen) HelpDialog { helpOpen = false }
         if (viewOpen) ViewDialog(state.view, model::setView) { viewOpen = false }
@@ -372,7 +374,7 @@ fun RadioScreen(
             val districts = remember { parseDistricts(resources.openRawResource(R.raw.districts).bufferedReader().use { it.readText() }) }
             WarningScreen(warnings, districts, chooseDistrict, warningText) { warningsOpen = false }
         }
-        if (podcastSettingsOpen) PodcastSettingsDialog(downloadPlace, episodeNews) { podcastSettingsOpen = false }
+        if (podcastSettingsOpen) PodcastSettingsDialog(downloadPlace, episodeNews, ownTranscripts) { podcastSettingsOpen = false }
         if (securityOpen) SecurityDialog(state.plainStreams, model::allowPlainStreams) { securityOpen = false }
         if (alarmsOpen) AlarmDialog(alarms, (state.saved + heard).distinctBy { it.id }) { alarmsOpen = false }
         RingingDialog(alarms)

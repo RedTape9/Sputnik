@@ -124,6 +124,7 @@ internal fun PlayerScreen(
     recognizer: Recognizer,
     onDetails: () -> Unit = {},
     transcript: (Episode) -> Transcript = { Transcript() },
+    ownTranscripts: OwnTranscripts = NoOwnTranscripts,
     onDismiss: () -> Unit,
 ) {
     val station = playback.station ?: return
@@ -244,8 +245,8 @@ internal fun PlayerScreen(
                         ActionTile(stringResource(R.string.speed, speedLabel(episode.speed)), R.drawable.tune, Modifier.weight(1f).testTag("episodeSpeed")) {
                             command(Command.Speed(nextSpeed(episode.speed)))
                         }
-                        // Offered only when the show publishes the episode's text.
-                        if (episode.episode.transcripts.isNotEmpty()) {
+                        // The show's own text, or one the phone can write from the saved episode.
+                        if (episode.episode.transcripts.isNotEmpty() || remember(episode.episode.id) { ownTranscripts.offered(episode.podcast, episode.episode) }) {
                             ActionTile(stringResource(R.string.transcript), R.drawable.transcript, Modifier.weight(1f).testTag("transcript")) { reading = true }
                         }
                     }
@@ -316,7 +317,10 @@ internal fun PlayerScreen(
         if (tracks) TracksDialog(playback, command) { tracks = false }
         if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
         if (captions) CaptionsDialog(playback.captions, { command(Command.Captions(it)) }) { captions = false }
-        if (reading && episode != null) TranscriptScreen(episode, transcript, command) { reading = false }
+        if (reading && episode != null) {
+            if (episode.episode.transcripts.isNotEmpty()) TranscriptScreen(episode, transcript, command) { reading = false }
+            else OwnTranscriptPage(episode, ownTranscripts, command) { reading = false }
+        }
     }
 }
 

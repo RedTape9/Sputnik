@@ -72,6 +72,7 @@ internal fun rememberNotificationAsk(answer: (Boolean) -> Unit): () -> Unit {
 internal fun PodcastSettingsDialog(
     place: DownloadPlace,
     news: NewsSwitch,
+    transcripts: OwnTranscripts = NoOwnTranscripts,
     picker: @Composable ((String) -> Unit) -> (() -> Unit) = { rememberFolderPicker(it) },
     asker: @Composable ((Boolean) -> Unit) -> (() -> Unit) = { rememberNotificationAsk(it) },
     dismiss: () -> Unit,
@@ -117,6 +118,14 @@ internal fun PodcastSettingsDialog(
                     Switch(checked = announcing, onCheckedChange = null)
                 }
                 Text(stringResource(R.string.news_info), style = MaterialTheme.typography.bodySmall)
+                val taken = remember(changes) { transcripts.modelBytes() }
+                if (taken > 0) {
+                    Text(stringResource(R.string.speech_models), Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.speech_models_size, (taken + 999_999) / 1_000_000), Modifier.testTag("speechModels"), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { transcripts.forgetModels(); changes++ }, modifier = Modifier.heightIn(min = 48.dp).testTag("forgetModels")) {
+                        Text(stringResource(R.string.speech_models_delete))
+                    }
+                }
                 if (refused) Text(stringResource(R.string.news_refused), Modifier.testTag("newsRefused"), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },

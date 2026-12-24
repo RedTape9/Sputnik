@@ -13,8 +13,8 @@ android {
         applicationId = "dev.sputnik.radio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 46
-        versionName = "0.41.1"
+        versionCode = 47
+        versionName = "0.42.0"
     }
     // The release key never lives in the repository: CI passes it in through the environment.
     val keystore = System.getenv("SIGNING_KEYSTORE_FILE")
@@ -35,6 +35,14 @@ android {
     }
     androidResources { localeFilters += listOf("en", "ru", "de") }
     buildFeatures { compose = true }
+    packaging {
+        jniLibs {
+            // Speech recognition runs on 64-bit phones only; for the others its library would be dead weight.
+            excludes += listOf("lib/armeabi-v7a/libonnxruntime*.so", "lib/x86/libonnxruntime*.so", "lib/x86_64/libonnxruntime*.so")
+            // Packed, the library takes 12 instead of 32 MB of the download.
+            useLegacyPackaging = true
+        }
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // Screenshot tests always write fresh pictures to app/build/screenshots for review.
@@ -58,6 +66,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
     implementation("androidx.media3:media3-cast:1.11.1")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.29.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-svg:2.7.0")
 
