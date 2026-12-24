@@ -44,6 +44,15 @@ sealed interface Command {
     /** The queue: episodes that start by themselves, one after the other, when the one before is over. */
     data class Enqueue(val podcast: Podcast, val episode: Episode) : Command
     data class Dequeue(val podcast: Podcast, val episode: Episode) : Command
+    data class EvenSound(val on: Boolean) : Command
+    data class News(val wish: NewsWish) : Command
+
+    /** Back to the station that was on before the news. */
+    data object NewsOver : Command
+    data object NewsLonger : Command
+
+    /** Keeps the news station on; there is no way back any more. */
+    data object NewsStay : Command
     data class RestoreSongs(val songs: Songs) : Command
     data class RestorePodcasts(val library: PodcastLibrary) : Command
 }
@@ -66,6 +75,9 @@ class RadioPlayer(
     private val podcasts: PodcastShelf = RememberedPodcasts(),
     private val savedCopy: (Podcast, Episode) -> String? = { _, _ -> null },
     private val applyCaptions: (Boolean) -> Unit = {},
+    private val applyEvenSound: (Boolean) -> Unit = {},
+    /** Hears which station the sound that follows belongs to. */
+    private val nextStation: (String) -> Unit = {},
     private val now: () -> Long,
 ) : Player.Listener {
     private val timer = SleepTimer()
@@ -102,9 +114,12 @@ class RadioPlayer(
     private var speed = 1f
     private var notedAt = 0L
     private var captions = preferences.captions
+    private var evenSound = preferences.evenSound
+    private var wish = preferences.news
+    private val hourNews = HourNews()
 
     private val current = MutableStateFlow(
-        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data, troubled = troubled, podcasts = shelf, captions = captions),
+        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data, troubled = troubled, podcasts = shelf, captions = captions, evenSound = evenSound, news = wish),
     )
     val state = current.asStateFlow()
     val canSkip get() = if (show != null) shelf.queue.isNotEmpty() else queue.size > 1
@@ -113,6 +128,7 @@ class RadioPlayer(
         player.addListener(this)
         applyBuffer(buffer)
         applyCaptions(captions)
+        applyEvenSound(evenSound)
     }
 
     fun start(queue: List<Station>, station: Station, selected: Stream?) {
@@ -141,6 +157,7 @@ class RadioPlayer(
         noteProgress()
         measure(audible = false)
         wake = null
+        hourNews.end()
         show = started
         // An episode that was waiting in the queue has had its turn.
         keep(shelf.dequeue(started.podcast, started.episode))
@@ -172,7 +189,9 @@ class RadioPlayer(
         podcasts.library = library
     }
 
-    private fun tune(target: Station) {
+    /** [byClock] when the hour, not the listener, changes the station. */
+    private fun tune(target: Station, byClock: Boolean = false) {
+        if (!byClock) hourNews.end()
         noteProgress()
         show = null
         if (player.playbackParameters.speed != 1f) player.setPlaybackSpeed(1f)
@@ -196,7 +215,10 @@ class RadioPlayer(
                 profiles = command.profiles
                 reconcile()
             }
-            is Command.Skip -> if (show != null) {
+            is Command.Skip -> if (hourNews.home != null) {
+                // The news station has no neighbours; both directions lead home.
+                newsOver()
+            } else if (show != null) {
                 // Within podcasts "next" means the next episode in the queue; there is no way back to the one before.
                 if (command.direction > 0) shelf.queue.firstOrNull()?.let(::play)
             } else {
@@ -275,6 +297,18 @@ class RadioPlayer(
                 captions = command.allowed
                 applyCaptions(captions)
             }
+            is Command.EvenSound -> {
+                preferences.evenSound = command.on
+                evenSound = command.on
+                applyEvenSound(evenSound)
+            }
+            is Command.News -> {
+                preferences.news = command.wish
+                wish = command.wish
+            }
+            Command.NewsOver -> newsOver()
+            Command.NewsLonger -> hourNews.longer(5)
+            Command.NewsStay -> hourNews.end()
             is Command.RestoreStations -> remember(command.history)
             Command.ClearTracks -> {
                 history = history.clear()
@@ -282,6 +316,25 @@ class RadioPlayer(
             }
         }
         tick()
+    }
+
+    private fun newsOver() {
+        val home = hourNews.home ?: return
+        hourNews.end()
+        tune(home, byClock = true)
+    }
+
+    private fun localClock(): Long = wallClock().let { it + TimeZone.getDefault().getOffset(it) }
+
+    /** Goes to the news on the hour and comes back. A paused radio is left as it is. */
+    private fun news() {
+        if (!requested || !player.playWhenReady) return
+        if (hourNews.home != null) {
+            val failed = reconnect.state is Recovery.GaveUp || blocked != null
+            hourNews.over(localClock(), failed)?.let { tune(it, byClock = true) }
+        } else if (show == null && wake == null && blocked == null) {
+            hourNews.due(localClock(), wish, station)?.let { tune(it, byClock = true) }
+        }
     }
 
     fun connectionChanged(connection: Connection?) {
@@ -340,7 +393,7 @@ class RadioPlayer(
         preferences.dataUse = use
     }
 
-    private fun today(): Long = wallClock().let { (it + TimeZone.getDefault().getOffset(it)).floorDiv(DAY_MS) }
+    private fun today(): Long = localClock().floorDiv(DAY_MS)
 
     private fun retry() {
         player.prepare()
@@ -422,6 +475,7 @@ class RadioPlayer(
     private fun replace(target: Station, next: Stream) {
         stream = next
         started = false
+        nextStation(target.id)
         nowPlaying = NowPlaying(target.id)
         noteProgress()
         val from = show?.let { shelf.resumeAt(it.podcast, it.episode) }
@@ -504,12 +558,14 @@ class RadioPlayer(
             noteProgress()
         }
         if (reconnect.due(now())) retry()
+        news()
         publish()
     }
 
     private fun stop() {
         noteProgress()
         show = null
+        hourNews.end()
         if (player.playbackParameters.speed != 1f) player.setPlaybackSpeed(1f)
         measure(audible = false)
         count()
@@ -560,6 +616,10 @@ class RadioPlayer(
             dataWarning = station != null && data.warns(today(), connection),
             podcasts = shelf,
             captions = captions,
+            evenSound = evenSound,
+            news = wish,
+            newsHome = hourNews.home,
+            newsLeftMs = hourNews.untilMs?.let { (it - localClock()).coerceAtLeast(0) },
             episode = show?.let {
                 EpisodeOnAir(it.podcast, it.episode, player.currentPosition.coerceAtLeast(0), player.duration.takeIf { length -> length > 0 } ?: it.episode.durationMs, speed)
             },

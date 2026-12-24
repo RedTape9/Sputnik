@@ -503,4 +503,16 @@
     <string name="write_soon">transcript soon</string>
     <string name="pick_heard">Select heard</string>
     <string name="transcripts_clear">Clear search</string>
+    <string name="sound_news">Sound and news</string>
+    <string name="even_sound">Same loudness everywhere</string>
+    <string name="even_sound_info">Sputnik turns loud stations down and quiet ones up a little. It gets to know a station in the first seconds and remembers it. Not while casting.</string>
+    <string name="hour_news">News on the hour</string>
+    <string name="hour_news_info">While a station is playing, Sputnik goes to the news on every full hour and then back to your station. Podcasts are not interrupted.</string>
+    <string name="hour_news_length">Length</string>
+    <string name="hour_news_station">News station</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="news_back_in">News. Back to %1$s in %2$s</string>
+    <string name="news_back_now">Back now</string>
+    <string name="news_longer">5 minutes longer</string>
+    <string name="news_stay">Stay here</string>
 </resources>

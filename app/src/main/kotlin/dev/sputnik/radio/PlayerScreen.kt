@@ -193,6 +193,7 @@ internal fun PlayerScreen(
                     TravellingText(episode.episode.title, Modifier.testTag("playerEpisode"), style = MaterialTheme.typography.headlineSmall)
                     EpisodeSeek(episode, command)
                 }
+                playback.newsHome?.let { home -> NewsCard(home, playback.newsLeftMs ?: 0, command) }
                 playback.castDevice?.let { device ->
                     Text(
                         if (device.isEmpty()) stringResource(R.string.casting) else stringResource(R.string.casting_to, device),

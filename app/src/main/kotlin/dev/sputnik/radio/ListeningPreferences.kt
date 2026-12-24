@@ -50,6 +50,22 @@ class ListeningPreferences(context: Context) : StreamPolicy {
         get() = storage.getBoolean("captions", true)
         set(value) = storage.edit { putBoolean("captions", value) }
 
+    /** Whether all stations are brought to the same loudness. */
+    var evenSound: Boolean
+        get() = storage.getBoolean("even-sound", true)
+        set(value) = storage.edit { putBoolean("even-sound", value) }
+
+    var news: NewsWish
+        get() = NewsWish(
+            storage.getBoolean("news-on", false), storage.getString("news-station", null)?.let(StationStorage::decode)?.firstOrNull(),
+            storage.getInt("news-minutes", 5).coerceIn(1, 30),
+        )
+        set(value) = storage.edit {
+            putBoolean("news-on", value.on)
+            putString("news-station", value.station?.let { StationStorage.encode(listOf(it)) })
+            putInt("news-minutes", value.minutes)
+        }
+
     var dataUse: DataUse
         get() = DataUseStorage.decode(storage.getString("data-use", null) ?: "null")
         set(value) = storage.edit { putString("data-use", DataUseStorage.encode(value)) }
