@@ -138,7 +138,7 @@ class TranscriptLibraryTest {
         assertEquals(2, TranscriptDesk.work.value.count { it.step == TranscriptStep.PLANNED })
         val job = context.getSystemService(JobScheduler::class.java).allPendingJobs.single()
         assertTrue(job.isRequireCharging && job.isPersisted)
-        assertNotNull("the model is not here yet, so an unmetered connection is needed", job.requiredNetwork)
+        assertEquals("the model is not here yet, so an unmetered connection is needed", android.app.job.JobInfo.NETWORK_TYPE_UNMETERED, job.networkType)
         plan.remove(Started(show, episode(1)).key)
         plan.remove(Started(show, episode(2)).key)
         assertTrue(context.getSystemService(JobScheduler::class.java).allPendingJobs.isEmpty())
