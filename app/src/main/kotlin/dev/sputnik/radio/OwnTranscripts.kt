@@ -27,6 +27,9 @@ interface OwnTranscripts {
     fun offered(podcast: Podcast, episode: Episode): Boolean
     fun read(podcast: Podcast, episode: Episode): OwnTranscript?
 
+    /** Throws the written text away; the episode itself stays. */
+    fun remove(podcast: Podcast, episode: Episode)
+
     /** Languages this phone has enough memory for. */
     val languages: Set<Spoken>
 
@@ -46,6 +49,7 @@ object NoOwnTranscripts : OwnTranscripts {
     override val languages = emptySet<Spoken>()
     override fun offered(podcast: Podcast, episode: Episode) = false
     override fun read(podcast: Podcast, episode: Episode): OwnTranscript? = null
+    override fun remove(podcast: Podcast, episode: Episode) = Unit
     override fun missing(spoken: Spoken) = 0L
     override fun start(podcast: Podcast, episode: Episode, spoken: Spoken) = Unit
     override fun stop() = Unit
@@ -61,6 +65,8 @@ class TranscriptShelf(private val folder: File) {
         file(podcast, episode).takeIf(File::exists)?.let { runCatching { it.readText() }.getOrNull() }?.let(TranscriptStorage::decode)
 
     fun has(podcast: Podcast, episode: Episode): Boolean = file(podcast, episode).exists()
+
+    fun remove(podcast: Podcast, episode: Episode) { file(podcast, episode).delete() }
 
     fun write(podcast: Podcast, episode: Episode, made: OwnTranscript) {
         folder.mkdirs()
@@ -179,6 +185,8 @@ class LocalOwnTranscripts(context: Context, private val files: EpisodeFiles) : O
         shelf.has(podcast, episode) || languages.isNotEmpty() && files.state(podcast, episode) == Saved.YES
 
     override fun read(podcast: Podcast, episode: Episode) = shelf.read(podcast, episode)
+
+    override fun remove(podcast: Podcast, episode: Episode) = shelf.remove(podcast, episode)
 
     override fun missing(spoken: Spoken) = models.missing(modelFor(spoken))
 

@@ -69,4 +69,13 @@ class TranscriptTest {
         assertTrue(parseCues("").lines.isEmpty())
         assertTrue(parsePlainTranscript(" \n ").lines.isEmpty())
     }
+
+    @Test fun theTextLeavesTheAppAsReadableParagraphs() {
+        val two = Transcript(listOf(TranscriptLine(0, "Hello.", "Anna"), TranscriptLine(65_000, "Go on.", "Anna"), TranscriptLine(70_000, "Yes.", "Ben")))
+        assertEquals("Anna: Hello.\n\nGo on.\n\nBen: Yes.", two.plainText(times = false))
+        assertEquals("[0:00] Anna: Hello.\n\n[1:05] Go on.\n\n[1:10] Ben: Yes.", two.plainText(times = true))
+        assertEquals("Alone.", Transcript(listOf(TranscriptLine(null, "Alone.", "Speaker 0"))).plainText(times = true))
+        val file = transcriptFile(Podcast("1", "Radio-T", feed = "f"), Episode("e", "Folge 7", "a"), Transcript(listOf(TranscriptLine(5_000, "Привет."))))
+        assertEquals("Radio-T\nFolge 7\n\n[0:05] Привет.\n", file)
+    }
 }

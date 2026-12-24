@@ -246,7 +246,7 @@ internal fun PlayerScreen(
                             command(Command.Speed(nextSpeed(episode.speed)))
                         }
                         // The show's own text, or one the phone can write from the saved episode.
-                        if (episode.episode.transcripts.isNotEmpty() || remember(episode.episode.id) { ownTranscripts.offered(episode.podcast, episode.episode) }) {
+                        if (episode.episode.transcripts.isNotEmpty() || remember(episode.episode.id, reading) { ownTranscripts.offered(episode.podcast, episode.episode) }) {
                             ActionTile(stringResource(R.string.transcript), R.drawable.transcript, Modifier.weight(1f).testTag("transcript")) { reading = true }
                         }
                     }

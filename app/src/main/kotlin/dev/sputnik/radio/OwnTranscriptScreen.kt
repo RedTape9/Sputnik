@@ -54,7 +54,14 @@ internal fun OwnTranscriptPage(on: EpisodeOnAir, own: OwnTranscripts, command: (
     val text = made.second
     when {
         !made.first -> Unit
-        text != null && (text.complete || reading) -> TranscriptScreen(on, { text.text }, command, if (text.complete) R.string.own_transcript_note else R.string.own_transcript_note_unfinished, dismiss)
+        text != null && (text.complete || reading) -> TranscriptScreen(
+            on, { text.text }, command, if (text.complete) R.string.own_transcript_note else R.string.own_transcript_note_unfinished,
+            // While the phone is still writing, the text would only come back.
+            delete = if (work != null && work.step != TranscriptStep.FAILED) null else {
+                { own.remove(on.podcast, on.episode); dismiss() }
+            },
+            dismiss = dismiss,
+        )
         else -> OwnTranscriptDialog(on, own, work, text, { reading = true }, dismiss)
     }
 }

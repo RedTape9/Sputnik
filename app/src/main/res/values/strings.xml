@@ -470,4 +470,15 @@
     <string name="download_broken">Download failed</string>
     <string name="speech_models_question">Delete speech recognition?</string>
     <string name="speech_models_again">For the next transcript it has to be downloaded again.</string>
+    <string name="transcript_more">More for this transcript</string>
+    <string name="transcript_copy">Copy text</string>
+    <string name="transcript_copied">Text copied.</string>
+    <string name="transcript_passage_copied">Passage copied.</string>
+    <string name="transcript_too_long">The text is too long for the clipboard. Save it as a file instead.</string>
+    <string name="transcript_save">Save as file</string>
+    <string name="transcript_saved">File saved.</string>
+    <string name="transcript_unsaved">The file could not be saved.</string>
+    <string name="transcript_delete">Delete transcript</string>
+    <string name="transcript_delete_question">Delete this transcript?</string>
+    <string name="transcript_delete_info">The episode stays. To get the text back, your phone has to write it again.</string>
 </resources>

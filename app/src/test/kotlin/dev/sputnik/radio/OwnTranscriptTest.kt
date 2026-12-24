@@ -150,6 +150,7 @@ class OwnTranscriptTest {
         var models = 250_000_000L
         override fun offered(podcast: Podcast, episode: Episode) = true
         override fun read(podcast: Podcast, episode: Episode) = made
+        override fun remove(podcast: Podcast, episode: Episode) { asked += "remove ${episode.id}"; made = null }
         override fun missing(spoken: Spoken) = modelFor(spoken).let { if (it == GIGA_MODEL) 0 else it.bytes }
         override fun start(podcast: Podcast, episode: Episode, spoken: Spoken) { asked += "start ${episode.id} $spoken" }
         override fun stop() { asked += "stop" }
@@ -209,6 +210,74 @@ class OwnTranscriptTest {
         assertTrue(closed)
     }
 
+    private val finished = OwnTranscript(Transcript(listOf(TranscriptLine(0, "Привет."), TranscriptLine(30_000, "Дальше."))), 100_000, true, Spoken.RU)
+    private fun clipboard() = context.getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString()
+
+    @Test fun theWholeTextOrOnePassageCanBeCopied() {
+        own.made = finished
+        page()
+        compose.onNodeWithTag("transcriptMore").performClick()
+        compose.onNodeWithTag("transcriptCopy").performClick()
+        assertEquals("Привет.\n\nДальше.", clipboard())
+        compose.onNodeWithText("Text copied.").assertExists()
+        compose.onNodeWithTag("line-1").performTouchInput { longClick() }
+        assertEquals("Дальше.", clipboard())
+        assertTrue("copying does not jump", commands.isEmpty())
+    }
+
+    @Test fun theTextIsDeletedOnlyAfterAQuestion() {
+        own.made = finished
+        page()
+        compose.onNodeWithTag("transcriptMore").performClick()
+        compose.onNodeWithTag("transcriptDelete").performClick()
+        assertTrue(own.asked.isEmpty())
+        compose.onNodeWithTag("confirmTranscriptDelete").performClick()
+        assertEquals(listOf("remove e1"), own.asked)
+        assertTrue(closed)
+    }
+
+    @Test fun whileThePhoneIsWritingTheTextCannotBeDeleted() {
+        own.made = finished.copy(complete = false)
+        own.work.value = listOf(TranscriptWork(transcriptKey(show, episode), TranscriptStep.WRITING, 0.5f))
+        page()
+        compose.onNodeWithTag("readSoFar").performScrollTo().performClick()
+        compose.onNodeWithTag("transcriptMore").performClick()
+        compose.onNodeWithTag("transcriptCopy").assertExists()
+        compose.onNodeWithTag("transcriptDelete").assertDoesNotExist()
+    }
+
+    @Test fun theTextIsSavedWhereTheListenerChooses() {
+        own.made = finished
+        val target = File(folder.root, "out.txt")
+        var name: String? = null
+        val registry = object : androidx.activity.result.ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: androidx.activity.result.contract.ActivityResultContract<I, O>, input: I, options: androidx.core.app.ActivityOptionsCompat?) {
+                name = input as String
+                dispatchResult(requestCode, android.net.Uri.fromFile(target))
+            }
+        }
+        val owner = object : androidx.activity.result.ActivityResultRegistryOwner { override val activityResultRegistry = registry }
+        org.robolectric.Shadows.shadowOf(context.contentResolver).registerOutputStream(android.net.Uri.fromFile(target), target.outputStream())
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.activity.compose.LocalActivityResultRegistryOwner provides owner) {
+                SputnikTheme(false) { OwnTranscriptPage(EpisodeOnAir(show, episode, 0, 100_000, 1f), own, commands::add) {} }
+            }
+        }
+        compose.onNodeWithTag("transcriptMore").performClick()
+        compose.onNodeWithTag("transcriptSave").performClick()
+        compose.waitForIdle()
+        assertEquals("Радио-Т - Радио-Т 1043.txt", name)
+        assertEquals("Радио-Т\nРадио-Т 1043\n\n[0:00] Привет.\n\n[0:30] Дальше.\n", target.readText())
+        compose.onNodeWithText("File saved.").assertExists()
+    }
+
+    @Test fun aDeletedTextIsGoneFromTheShelf() {
+        shelf.write(show, episode, finished)
+        assertTrue(shelf.has(show, episode))
+        shelf.remove(show, episode)
+        assertFalse(shelf.has(show, episode))
+    }
+
     @Test fun aTapInTheTextOfAnotherEpisodeStartsThatEpisodeFirst() {
         own.made = OwnTranscript(Transcript(listOf(TranscriptLine(0, "Привет."), TranscriptLine(30_000, "Дальше."))), 100_000, true, Spoken.RU)
         val files = object : EpisodeFiles by NoEpisodeFiles {
@@ -239,5 +308,11 @@ class OwnTranscriptTest {
         own.made = OwnTranscript(Transcript(listOf(TranscriptLine(0, "Hallo."))), 754_000, false, Spoken.DE)
         compose.waitForIdle()
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/own-transcript-busy-de.png")
+        own.made = finished
+        own.work.value = emptyList()
+        compose.waitForIdle()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/own-transcript-text-de.png")
+        compose.onNodeWithTag("transcriptMore").performClick()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/own-transcript-menu-de.png")
     }
 }
