@@ -43,6 +43,7 @@ class SavedSearchScreenTest {
         compose.onNodeWithTag("confirmRename").performClick()
         assertEquals(listOf(SavedSearch("Good jazz", wanted)), LocalSearches(context).load().items)
         compose.runOnIdle { model.setFilters(Filters()) }
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("search-Good jazz").performSemanticsAction(SemanticsActions.OnClick)
         compose.runOnIdle {
             assertEquals(wanted, model.state.value.filters)
@@ -58,6 +59,7 @@ class SavedSearchScreenTest {
         model.setQuery("")
         model.setFilters(Filters())
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("search-Rock radio").performSemanticsAction(SemanticsActions.OnClick)
         compose.runOnIdle {
             assertEquals(listOf("radio"), asked)

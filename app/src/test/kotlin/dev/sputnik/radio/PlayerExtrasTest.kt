@@ -103,9 +103,11 @@ class PlayerExtrasTest {
         val model = model()
         model.showFavorites(true)
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("more-1"))
         compose.onNodeWithTag("more-1").performClick()
         compose.onNodeWithTag("renameStation").assertDoesNotExist()
         compose.onNodeWithTag("pin").performClick()
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("more-${mine.id}"))
         compose.onNodeWithTag("more-${mine.id}").performClick()
         compose.onNodeWithTag("renameStation").performClick()
         compose.onNodeWithTag("stationName").performTextClearance()
@@ -117,6 +119,7 @@ class PlayerExtrasTest {
     @Test fun anyBitrateBoundCanBeTypedIntoTheFilter() {
         val model = model()
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("filters").performClick()
         compose.onNodeWithTag("min-custom").performTextInput("112")
         compose.onNodeWithTag("max-custom").performTextInput("224")

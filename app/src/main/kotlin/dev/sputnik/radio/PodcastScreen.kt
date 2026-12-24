@@ -13,6 +13,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
@@ -169,6 +172,8 @@ internal fun PodcastScreen(
     expandPlayer: () -> Unit,
     files: EpisodeFiles = NoEpisodeFiles,
     ownTranscripts: OwnTranscripts = NoOwnTranscripts,
+    /** The bar with the places of the app. */
+    places: @Composable () -> Unit = {},
     dismiss: () -> Unit,
 ) {
     var writing by remember { mutableStateOf<Started?>(null) }
@@ -204,7 +209,7 @@ internal fun PodcastScreen(
                 }
                 Box(Modifier.weight(1f)) {
                     when (route) {
-                        PodcastRoute.Browse -> BrowsePodcasts(catalog, playback.podcasts, navigate, files, ownTranscripts)
+                        PodcastRoute.Browse -> BrowsePodcasts(catalog, playback.podcasts, navigate, files, ownTranscripts, command)
                         PodcastRoute.Downloads -> DownloadsPage(
                             playback, files, ownTranscripts, picking, { writing = it }, { navigate(PodcastRoute.Show(it, PodcastRoute.Downloads)) }, command,
                         )
@@ -230,6 +235,7 @@ internal fun PodcastScreen(
                 if (playback.stationId != null) {
                     MiniPlayer(playback, { command(Command.Toggle) }, { command(Command.Stop) }, expandPlayer)
                 }
+                if (!picking.active) places()
             }
         }
     }
@@ -242,6 +248,7 @@ private fun BrowsePodcasts(
     navigate: (PodcastRoute) -> Unit,
     files: EpisodeFiles,
     own: OwnTranscripts,
+    command: (Command) -> Unit,
 ) {
     var typed by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf("") }
@@ -274,9 +281,27 @@ private fun BrowsePodcasts(
             if (texts > 0 || texts == 0 && own.languages.isNotEmpty()) TranscriptsEntry(texts, Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { navigate(PodcastRoute.Transcripts) }
             }
         }
+        val chart = (answer as? Loaded.Ready)?.value.orEmpty().takeIf { !searching }.orEmpty()
+        if (chart.isNotEmpty()) item(key = "stage") {
+            LazyRow(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.testTag("podcastStage")) {
+                itemsIndexed(chart.take(STAGE), key = { _, it -> "stage-${it.id}" }) { index, show -> StageCard(index, show) { navigate(PodcastRoute.Show(show)) } }
+            }
+        }
         if (!searching && library.subscriptions.isNotEmpty()) {
             item { SectionTitle(R.string.podcast_following) }
-            items(library.subscriptions, key = { "followed-${it.podcast.id}" }) { ShowRow(it.podcast) { navigate(PodcastRoute.Show(it.podcast)) } }
+            item(key = "followed") {
+                LazyRow(contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(library.subscriptions, key = { it.podcast.id }) { followed ->
+                        Column(
+                            Modifier.width(112.dp).testTag("following-${followed.podcast.id}").clickable(role = Role.Button) { navigate(PodcastRoute.Show(followed.podcast)) },
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            PodcastArt(followed.podcast, 112.dp, 18.dp)
+                            Text(followed.podcast.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
         }
         item { SectionTitle(if (searching) R.string.results else R.string.podcast_top) }
         when (answer) {
@@ -289,7 +314,10 @@ private fun BrowsePodcasts(
             }
             is Loaded.Ready -> {
                 if (answer.value.isEmpty()) item { Box(Modifier.padding(horizontal = 8.dp)) { Notice(R.string.podcast_none) } }
-                items(answer.value, key = { "found-${it.id}" }) { show -> ShowRow(show) { navigate(PodcastRoute.Show(show)) } }
+                items(answer.value, key = { "found-${it.id}" }) { show ->
+                    val following = library.follows(show.id)
+                    ShowRow(show, following, { command(if (following) Command.Unfollow(show.id) else Command.Follow(show, System.currentTimeMillis())) }) { navigate(PodcastRoute.Show(show)) }
+                }
             }
         }
         item {
@@ -306,20 +334,44 @@ private fun SectionTitle(title: Int) {
     Text(stringResource(title), Modifier.padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 6.dp), style = MaterialTheme.typography.titleMedium)
 }
 
+private const val STAGE = 6
+
+/** One of the most heard shows, large: its own picture, darkened below so that the name can be read on any of them. */
 @Composable
-private fun ShowRow(podcast: Podcast, open: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClick = open)
-            .heightIn(min = 72.dp).padding(horizontal = 8.dp, vertical = 8.dp).testTag("show-${podcast.id}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PodcastArt(podcast, 56.dp)
-        Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Text(podcast.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (podcast.author.isNotBlank()) {
-                Text(podcast.author, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun StageCard(index: Int, podcast: Podcast, open: () -> Unit) {
+    Surface(onClick = open, modifier = Modifier.width(300.dp).height(168.dp).testTag("stage-$index"), shape = RoundedCornerShape(20.dp), shadowElevation = 8.dp) {
+        Box {
+            PodcastArt(podcast, 300.dp, 0.dp)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.2f to Color(0x33161A2E), 1f to Color(0xE6161A2E))))
+            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.podcast_place, index + 1), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                Text(podcast.title, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
+    }
+}
+
+@Composable
+private fun ShowRow(podcast: Podcast, following: Boolean, follow: () -> Unit, open: () -> Unit) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClick = open)
+                .heightIn(min = 92.dp).padding(start = 8.dp, top = 10.dp, bottom = 10.dp).testTag("show-${podcast.id}"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PodcastArt(podcast, 72.dp, 14.dp)
+            Column(Modifier.padding(start = 14.dp).weight(1f)) {
+                Text(podcast.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (podcast.author.isNotBlank()) {
+                    Text(podcast.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            IconButton(onClick = follow, modifier = Modifier.testTag("followRow-${podcast.id}")) {
+                if (following) Icon(Icons.Default.Check, stringResource(R.string.podcast_unfollow_named, podcast.title), tint = MaterialTheme.colorScheme.primary)
+                else Icon(Icons.Default.Add, stringResource(R.string.podcast_follow_named, podcast.title))
+            }
+        }
+        HorizontalDivider(Modifier.padding(start = 94.dp), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

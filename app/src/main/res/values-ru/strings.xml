@@ -517,4 +517,12 @@
     <string name="news_back_now">Вернуться сейчас</string>
     <string name="news_longer">Ещё 5 минут</string>
     <string name="news_stay">Остаться здесь</string>
+    <string name="place_start">Главная</string>
+    <string name="place_library">Библиотека</string>
+    <string name="place_search">Поиск</string>
+    <string name="library_songs">Песни</string>
+    <string name="library_heard">Недавно звучало</string>
+    <string name="podcast_place">Сейчас на %1$d-м месте</string>
+    <string name="podcast_follow_named">Подписаться на %1$s</string>
+    <string name="podcast_unfollow_named">Отписаться от %1$s</string>
 </resources>

@@ -32,6 +32,7 @@ class LinkHealthScreenTest {
     @Test fun theFilterKeepsCheckedStationsAndDropsTheOneThatFailedHere() {
         val model = model()
         compose.setContent { RadioScreen(model, Playback(troubled = setOf("c")), { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("filters").performClick()
         compose.onNodeWithTag("checkedOnly").performScrollTo().performClick()
         compose.onNodeWithTag("apply").performClick()

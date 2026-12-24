@@ -1,5 +1,7 @@
 package dev.sputnik.radio
 
+import kotlinx.coroutines.withContext
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -34,7 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private val ContentWidth = 680.dp
+internal val ContentWidth = 680.dp
 private val WideLayout = 840.dp
 
 @Composable
@@ -80,6 +82,30 @@ fun RadioScreen(
     var podcastSettingsOpen by remember { mutableStateOf(false) }
     var warningsOpen by remember { mutableStateOf(false) }
     var soundOpen by remember { mutableStateOf(false) }
+    var songsOpen by remember { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    // A search or a filter in effect is a search, wherever it was begun.
+    val searching = searchOpen || state.filters != Filters() || state.online
+    val here = when {
+        settingsOpen -> Place.SETTINGS
+        state.favoritesOnly -> Place.LIBRARY
+        searching -> Place.SEARCH
+        else -> Place.START
+    }
+    val go: (Place) -> Unit = { place ->
+        podcastsOpen = null
+        settingsOpen = place == Place.SETTINGS
+        if (place != Place.SETTINGS) {
+            searchOpen = place == Place.SEARCH
+            if (place == Place.START) {
+                model.setQuery("")
+                model.setFilters(Filters())
+            }
+            model.showFavorites(place == Place.LIBRARY)
+        }
+    }
+    BackHandler(here != Place.START) { go(Place.START) }
     // A tap on the notification of a warning leads straight to its text.
     LaunchedEffect(showWarnings) {
         if (showWarnings) {
@@ -135,6 +161,7 @@ fun RadioScreen(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { NoticeBar(notices) },
             bottomBar = {
+                Column {
                 // The bar grows into place when listening starts and folds away when it stops, so the list
                 // underneath is never jolted. What it showed last stays readable while it leaves.
                 val calm = LocalCalm.current
@@ -147,6 +174,8 @@ fun RadioScreen(
                 ) {
                     MiniPlayer(last.value, onToggle, onStop) { expanded = true }
                 }
+                PlaceBar(here, go)
+                }
             },
         ) { padding ->
             val overview: LazyListScope.() -> Unit = {
@@ -155,19 +184,20 @@ fun RadioScreen(
                         Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Header(
-                            dark = dark, onTheme = { model.setDark(!dark) }, onLanguage = onLanguage,
-                            add = { addOpen = true }, network = { networkOpen = true }, history = { historyOpen = true },
-                            privacy = { privacyOpen = true }, help = { helpOpen = true },
-                            transfer = { transferOpen = true }, alarms = { alarmsOpen = true }, view = { viewOpen = true },
-                            security = { securityOpen = true },
-                            podcastSettings = { podcastSettingsOpen = true },
-                            warnings = { warningsOpen = true },
-                            sound = { soundOpen = true },
-                            lead = { AreaMenu(state, model::showFavorites, { podcastsOpen = PodcastRoute.Browse }, Modifier.weight(1f)) },
-                        )
+                        when (here) {
+                            Place.SEARCH -> Text(stringResource(R.string.place_search), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.headlineSmall)
+                            else -> AreaMenu(state, model::showFavorites, { podcastsOpen = PodcastRoute.Browse }, Modifier.fillMaxWidth())
+                        }
                         WarningBanner(warnings, Modifier.fillMaxWidth()) { warningsOpen = true }
-                        SearchRow(
+                        if (here == Place.LIBRARY) {
+                            val texts = produceState(0, ownTranscripts, podcastsOpen == null) { value = withContext(podcastLoading) { ownTranscripts.all().size } }.value
+                            LibraryEntries(
+                                remember(podcastsOpen == null) { episodeFiles.kept().size }, texts, playback.songs.items.size,
+                                open = { podcastsOpen = it }, showSongs = { songsOpen = true }, showHistory = { historyOpen = true },
+                            )
+                        }
+                        // The start page is for looking around; whoever wants something particular goes to the search.
+                        if (here == Place.SEARCH || here == Place.LIBRARY && state.saved.isNotEmpty()) SearchRow(
                             state, model::setQuery,
                             search = {
                                 focus.clearFocus()
@@ -179,8 +209,8 @@ fun RadioScreen(
                             filtersOpen = true
                         }
                         ActiveConditions(state.filters, model::setFilters, model::saveSearch)
-                        if (state.filters == Filters()) SavedSearchChips(state.searches, model::applySearch, model::removeSearch)
-                        if (state.filters.query.isEmpty()) {
+                        if (here == Place.SEARCH && state.filters == Filters()) SavedSearchChips(state.searches, model::applySearch, model::removeSearch)
+                        if (here == Place.SEARCH && state.filters.query.isEmpty()) {
                             RecentSearches(state.recents, model::setQuery, model::clearRecents)
                         }
                         if (!playback.connected) Notice(R.string.unavailable, true)
@@ -222,8 +252,10 @@ fun RadioScreen(
                         }
                     }
                 }
-                if (state.view.picksFirst) { picksBlock(); heardBlock() } else { heardBlock(); picksBlock() }
-                shelfBlock()
+                if (here == Place.START) {
+                    if (state.view.picksFirst) { picksBlock(); heardBlock() } else { heardBlock(); picksBlock() }
+                    shelfBlock()
+                }
             }
             val list: LazyListScope.() -> Unit = {
                 item {
@@ -305,6 +337,33 @@ fun RadioScreen(
             val scope = rememberCoroutineScope()
             val calm = LocalCalm.current
             val farDown by remember { derivedStateOf { listState.firstVisibleItemIndex > 3 } }
+            LaunchedEffect(here) { if (listState.firstVisibleItemIndex > 0) listState.scrollToItem(0) }
+            if (here == Place.SETTINGS) {
+                SettingsPage(
+                    dark, onTheme = { model.setDark(!dark) }, onLanguage = onLanguage, modifier = Modifier.fillMaxSize().padding(padding),
+                    open = { setting ->
+                        when (setting) {
+                            Setting.NETWORK -> networkOpen = true
+                            Setting.SOUND -> soundOpen = true
+                            Setting.ALARMS -> alarmsOpen = true
+                            Setting.ADD -> {
+                                // The new station lands among the favorites, so that is where to be afterwards.
+                                go(Place.LIBRARY)
+                                addOpen = true
+                            }
+                            Setting.HISTORY -> historyOpen = true
+                            Setting.TRANSFER -> transferOpen = true
+                            Setting.PODCASTS -> podcastSettingsOpen = true
+                            Setting.VIEW -> viewOpen = true
+                            Setting.SECURITY -> securityOpen = true
+                            Setting.WARNINGS -> warningsOpen = true
+                            Setting.PRIVACY -> privacyOpen = true
+                            Setting.HELP -> helpOpen = true
+                            Setting.THEME, Setting.LANGUAGE -> Unit
+                        }
+                    },
+                )
+            } else
             // A wide window shows search and suggestions next to the stations instead of above them.
             BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
                 if (maxWidth >= WideLayout) {
@@ -368,7 +427,7 @@ fun RadioScreen(
             )
         }
         podcastsOpen?.let { route ->
-            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, expandPlayer = { expanded = true }, files = episodeFiles, ownTranscripts = ownTranscripts) { podcastsOpen = null }
+            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, expandPlayer = { expanded = true }, files = episodeFiles, ownTranscripts = ownTranscripts, places = { PlaceBar(null, go) }) { podcastsOpen = null }
         }
         if (helpOpen) HelpDialog { helpOpen = false }
         if (viewOpen) ViewDialog(state.view, model::setView) { viewOpen = false }
@@ -378,6 +437,7 @@ fun RadioScreen(
             WarningScreen(warnings, districts, chooseDistrict, warningText) { warningsOpen = false }
         }
         if (podcastSettingsOpen) PodcastSettingsDialog(downloadPlace, episodeNews, ownTranscripts) { podcastSettingsOpen = false }
+        if (songsOpen) TracksDialog(playback, command) { songsOpen = false }
         if (soundOpen) SoundDialog(playback, (state.saved + heard).distinctBy { it.id }, command) { soundOpen = false }
         if (securityOpen) SecurityDialog(state.plainStreams, model::allowPlainStreams) { securityOpen = false }
         if (alarmsOpen) AlarmDialog(alarms, (state.saved + heard).distinctBy { it.id }) { alarmsOpen = false }

@@ -50,13 +50,34 @@ class ShelfLookTest {
         compose.onNodeWithTag("podcastQuery").assertExists()
     }
 
-    @Test fun theMenuSharesItsRowWithTheSettingsAndTheSearchWithItsTools() {
+    @Test fun theFourPlacesAreAlwaysAtTheBottomAndTheStartIsForLookingAround() {
         show(model())
         fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
-        assertTrue(bounds("settings").top < bounds("listSwitch").bottom && bounds("listSwitch").right <= bounds("settings").left)
-        assertTrue(bounds("query").top > bounds("listSwitch").bottom)
+        val places = listOf("placeStart", "placeLibrary", "placeSearch", "settings").map(::bounds)
+        assertTrue(places.zipWithNext().all { (left, right) -> left.right <= right.left && left.top == right.top })
+        compose.onNodeWithTag("placeStart").assertIsSelected()
+        compose.onNodeWithTag("query").assertDoesNotExist()
+        compose.onNodeWithTag("listSwitch").assertExists()
+        compose.onNodeWithTag("placeSearch").performClick().assertIsSelected()
         assertTrue(bounds("sort").top < bounds("query").bottom && bounds("query").right <= bounds("sort").left)
-        compose.onNodeWithText("Sputnik").assertDoesNotExist()
+        compose.onNodeWithTag("genre-0").assertDoesNotExist()
+        compose.onNodeWithTag("placeLibrary").performClick().assertIsSelected()
+        compose.onNodeWithTag("libraryDownloads").performClick()
+        compose.onNodeWithTag("podcastTitle").assertTextEquals("Downloaded")
+        // The places are in reach from the podcast pages too.
+        compose.onAllNodesWithTag("placeStart").onLast().performClick()
+        compose.onNodeWithTag("podcastTitle").assertDoesNotExist()
+        compose.onNodeWithTag("placeStart").assertIsSelected()
+    }
+
+    @Test fun leavingTheSearchForTheStartClearsIt() {
+        val model = model()
+        show(model)
+        compose.onNodeWithTag("placeSearch").performClick()
+        compose.onNodeWithTag("query").performTextInput("jazz")
+        compose.onNodeWithTag("placeStart").performClick()
+        assertEquals("", model.state.value.filters.query)
+        compose.onNodeWithTag("query").assertDoesNotExist()
     }
 
     @Test fun favoritesStandOnAShelfAndPlayWithOneTap() {

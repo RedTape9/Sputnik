@@ -41,6 +41,7 @@ class CatalogScreenTest {
     @Test fun severalCodecsAndACountryCombineInOneFilter() {
         val model = model()
         show(model)
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("filters").performClick()
         compose.onNodeWithTag("codec-MP3").performScrollTo().performClick()
         compose.onNodeWithTag("codec-FLAC").performScrollTo().performClick()
@@ -54,6 +55,7 @@ class CatalogScreenTest {
 
     @Test fun filterGroupsWithoutProviderDataAreHidden() {
         show(model(listOf(bare)))
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("filters").performClick()
         compose.onNodeWithTag("codec-MP3").assertExists()
         compose.onNodeWithText("Country").assertDoesNotExist()
@@ -72,6 +74,7 @@ class CatalogScreenTest {
     @Test fun sortingByNameAndPopularityReordersTheList() {
         val model = model()
         show(model)
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("sort").performClick()
         compose.onNodeWithText("Name").performClick()
         compose.runOnIdle { assertEquals(listOf("2", "3", "1"), model.state.value.visible.map { it.id }) }
@@ -104,6 +107,7 @@ class CatalogScreenTest {
         first.findOnline()
         val next = model()
         show(next)
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("recent-zulu").performClick()
         compose.runOnIdle { assertEquals("zulu", next.state.value.filters.query) }
         compose.onNodeWithContentDescription("Clear").performClick()

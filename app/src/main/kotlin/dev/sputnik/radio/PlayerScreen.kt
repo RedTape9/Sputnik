@@ -62,7 +62,7 @@ private fun statusText(playback: Playback): String = playback.status.let { statu
 internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit, expand: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp).fillMaxWidth(),
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp).fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = colors.surfaceContainerHigh,
         border = BorderStroke(1.dp, colors.outlineVariant),
@@ -70,7 +70,7 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
     ) {
         Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             playback.station?.let {
-                Box(Modifier.onAir(playback.onAir, colors.primary, reach = 1.18f, rings = 2)) {
+                Box {
                     // An episode shows its show's picture, never letters made from the episode's title.
                     playback.episode?.let { on -> PodcastArt(on.podcast, 48.dp, 10.dp) } ?: StationAvatar(it, 48.dp, RoundedCornerShape(10.dp))
                 }
@@ -95,7 +95,7 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
                     style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (playback.blocked == null) PlayButton(playback, toggle, Modifier.size(52.dp))
+            if (playback.blocked == null) PlayButton(playback, toggle, Modifier.size(52.dp), plain = true)
             else IconButton(onClick = expand) { Icon(painterResource(R.drawable.network), stringResource(R.string.network)) }
             IconButton(onClick = stop, modifier = Modifier.testTag("miniStop")) { Icon(painterResource(R.drawable.stop), stringResource(R.string.stop)) }
         }
@@ -103,8 +103,9 @@ internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit
 }
 
 @Composable
-private fun PlayButton(playback: Playback, toggle: () -> Unit, modifier: Modifier = Modifier, shape: Shape = CircleShape) {
-    FilledIconButton(onClick = toggle, modifier = modifier, enabled = playback.blocked == null, shape = shape) {
+private fun PlayButton(playback: Playback, toggle: () -> Unit, modifier: Modifier = Modifier, shape: Shape = CircleShape, plain: Boolean = false) {
+    val colours = if (plain) IconButtonDefaults.filledIconButtonColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) else IconButtonDefaults.filledIconButtonColors()
+    FilledIconButton(onClick = toggle, modifier = modifier, enabled = playback.blocked == null, shape = shape, colors = colours) {
         val calm = LocalCalm.current
         AnimatedContent(playback.active, transitionSpec = { signSwap(calm) }, label = "play or pause") { active ->
             if (active) Icon(painterResource(R.drawable.pause), stringResource(R.string.pause))
@@ -149,46 +150,29 @@ internal fun PlayerScreen(
             val colors = MaterialTheme.colorScheme
             val header: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalIconButton(onClick = close) {
-                        Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse))
+                    IconButton(onClick = close) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse), Modifier.size(28.dp)) }
+                    Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            stringResource(R.string.now_playing), textAlign = TextAlign.Center, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = shrinkFloor(), maxFontSize = 13.sp, stepSize = 0.5.sp),
+                        )
+                        // A name too long for the line travels across it; with reduced motion it is cut short instead.
+                        TravellingText(episode?.podcast?.title ?: station.name, Modifier.testTag("playerStation"), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                     }
-                    Text(
-                        stringResource(R.string.now_playing).uppercase(), Modifier.weight(1f),
-                        textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
-                        color = colors.onSurfaceVariant, letterSpacing = 1.5.sp, maxLines = 1, softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = TextAutoSize.StepBased(minFontSize = shrinkFloor(), maxFontSize = 12.sp, stepSize = 0.5.sp),
-                    )
-                    // Only "put the player away" lives up here; stopping the station is a transport control further down.
-                    Spacer(Modifier.size(48.dp))
-                }
-            }
-            val disc: @Composable (Dp) -> Unit = { size ->
-                Box(
-                    // The rings travel 15 % beyond the disc; the padding keeps them off the header and the name.
-                    Modifier.padding(vertical = size * 0.05f).size(size).onAir(playback.onAir, colors.primary, reach = 1.15f)
-                        .border(1.dp, colors.outlineVariant, CircleShape).background(colors.surface, CircleShape),
-                    Alignment.Center,
-                ) {
-                    Box(Modifier.size(size * 0.76f).background(colors.surfaceVariant, CircleShape), Alignment.Center) {
-                        if (episode != null) PodcastArt(episode.podcast, size * 0.52f, size / 6)
-                        else StationAvatar(station, size * 0.52f, RoundedCornerShape(size / 6), MaterialTheme.typography.headlineMedium)
-                    }
-                }
-            }
-            val details: @Composable ColumnScope.() -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // The station stays on one modest line, so the song below it has the room.
-                    // A name too long for the line travels across it; with reduced motion it is cut short instead.
-                    TravellingText(
-                        episode?.podcast?.title ?: station.name, Modifier.weight(1f, fill = false).testTag("playerStation"),
-                        style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
-                    )
                     // The star keeps stations; a show is followed on its own page.
                     if (episode == null) Box(Modifier.testTag("playerFavorite")) {
                         FavoriteStar(favorite, stringResource(if (favorite) R.string.remove else R.string.save, station.name), onFavorite)
-                    }
+                    } else Spacer(Modifier.size(48.dp))
                 }
+            }
+            // The picture carries the page; everything around it stays quiet.
+            val picture: @Composable (Dp) -> Unit = { size ->
+                Surface(Modifier.size(size), shape = RoundedCornerShape(20.dp), color = colors.surface, shadowElevation = 14.dp) {
+                    if (episode != null) PodcastArt(episode.podcast, size, 20.dp)
+                    else StationAvatar(station, size, RoundedCornerShape(20.dp), MaterialTheme.typography.displayMedium)
+                }
+            }
+            val details: @Composable ColumnScope.() -> Unit = {
                 if (episode != null) {
                     TravellingText(episode.episode.title, Modifier.testTag("playerEpisode"), style = MaterialTheme.typography.headlineSmall)
                     EpisodeSeek(episode, command)
@@ -215,9 +199,12 @@ internal fun PlayerScreen(
                     // The seek bar above already says that the episode is running and where.
                 } else if (playback.onAir && !playback.dataWarning) {
                     // "On the air" is a state, not something to press: a lit dot and a word, no button shape.
-                    Row(announced.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(8.dp).background(colors.primary, CircleShape))
-                        Text(statusText(playback), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(9.dp).background(OnAirRed, CircleShape))
+                        Text(statusText(playback), announced, style = MaterialTheme.typography.labelLarge)
+                        HorizontalDivider(Modifier.weight(1f).padding(horizontal = 4.dp), thickness = 3.dp, color = colors.surfaceVariant)
+                        val about = station.tags.firstOrNull()?.replaceFirstChar(Char::uppercase)
+                        if (episode == null && about != null) Text(about, Modifier.widthIn(max = 160.dp), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 } else {
                     Surface(
@@ -225,7 +212,7 @@ internal fun PlayerScreen(
                         shape = RoundedCornerShape(22.dp),
                         color = if (playback.failed) colors.errorContainer else colors.secondaryContainer,
                         contentColor = if (playback.failed) colors.onErrorContainer else colors.onSecondaryContainer,
-                        modifier = announced.widthIn(max = 540.dp),
+                        modifier = announced.fillMaxWidth(),
                     ) {
                         Text(
                             statusText(playback), Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
@@ -254,7 +241,7 @@ internal fun PlayerScreen(
                 }
                 if (episode == null) StreamChoices(playback, station, command)
                 if (episode != null && playback.podcasts.queue.isNotEmpty()) EpisodeQueue(playback.podcasts.queue, command)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                     val context = LocalContext.current
                     if (episode != null) {
                         TextButton(
@@ -291,10 +278,10 @@ internal fun PlayerScreen(
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         header()
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(0.34f), Alignment.Center) { disc(minOf(this@BoxWithConstraints.maxHeight * 0.5f, 216.dp)) }
+                            Box(Modifier.weight(0.34f), Alignment.Center) { picture(minOf(this@BoxWithConstraints.maxHeight * 0.55f, this@BoxWithConstraints.maxWidth * 0.28f)) }
                             Column(
                                 Modifier.weight(0.66f).verticalScroll(rememberScrollState()),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                                horizontalAlignment = Alignment.Start,
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                                 content = details,
                             )
@@ -307,8 +294,10 @@ internal fun PlayerScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         header()
-                        disc(216.dp)
-                        details()
+                        // On a low phone the picture gives way, so that play stays on the first page.
+                        picture(minOf(this@BoxWithConstraints.maxWidth - 90.dp, this@BoxWithConstraints.maxHeight * 0.36f, 340.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Column(Modifier.widthIn(max = 540.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp), content = details)
                     }
                 }
             }
@@ -352,7 +341,7 @@ private fun EpisodeQueue(queue: List<Started>, command: (Command) -> Unit) {
 
 @Composable
 private fun ActionTile(label: String, icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = modifier.heightIn(min = 64.dp), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+    Surface(onClick = onClick, modifier = modifier.heightIn(min = 64.dp), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(
             Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -371,7 +360,7 @@ private fun ActionTile(label: String, icon: Int, modifier: Modifier = Modifier, 
 private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, toggle: () -> Unit, stop: () -> Unit) {
     // Stop and cast frame the transport, so play stays in the middle; evenly spread, the five fit a 320 dp phone.
     Row(
-        Modifier.widthIn(max = 380.dp).fillMaxWidth(),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = stop, modifier = Modifier.testTag("playerStop")) {
@@ -384,7 +373,7 @@ private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, tog
                 onClick = { command(Command.Skip(-1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("previous"),
             ) { Icon(painterResource(R.drawable.previous), stringResource(R.string.previous)) }
         }
-        PlayButton(playback, toggle, Modifier.size(84.dp), RoundedCornerShape(30.dp))
+        PlayButton(playback, toggle, Modifier.size(84.dp), CircleShape)
         if (playback.episode != null) {
             JumpButton("+30", R.string.jump_forward, "jumpForward") { command(Command.Jump(30_000)) }
         } else {
@@ -474,6 +463,7 @@ private fun StreamChoices(playback: Playback, station: Station, command: (Comman
     }
 }
 
+private val OnAirRed = Color(0xFFD9364A)
 private val ShazamBlue = Color(0xFF0088FF)
 
 /** Hands over to the recognition app and says how the title finds its way back. */

@@ -105,5 +105,5 @@ class StressScreenshotTest {
         "tracks-ru", on(endless).copy(history = TrackHistory().let { h -> (1..6).fold(h) { acc, i -> acc.record(song.copy(title = "${song.title} — часть $i"), endless, i * 1000L) } }),
         act = { player(it); open("tracks")(it) },
     )
-    @Test fun filters() = shoot("filters-ru", act = { compose.onNodeWithTag("filters").performClick() })
+    @Test fun filters() = shoot("filters-ru", act = { compose.onNodeWithTag("placeSearch").performClick(); compose.onNodeWithTag("filters").performClick() })
 }

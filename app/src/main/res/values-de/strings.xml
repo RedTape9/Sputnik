@@ -513,4 +513,12 @@
     <string name="news_back_now">Jetzt zurück</string>
     <string name="news_longer">5 Minuten länger</string>
     <string name="news_stay">Hier bleiben</string>
+    <string name="place_start">Start</string>
+    <string name="place_library">Bibliothek</string>
+    <string name="place_search">Suche</string>
+    <string name="library_songs">Songs</string>
+    <string name="library_heard">Zuletzt gehört</string>
+    <string name="podcast_place">Gerade auf Platz %1$d</string>
+    <string name="podcast_follow_named">%1$s abonnieren</string>
+    <string name="podcast_unfollow_named">%1$s nicht mehr abonnieren</string>
 </resources>
