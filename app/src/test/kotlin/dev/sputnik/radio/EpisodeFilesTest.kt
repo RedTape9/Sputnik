@@ -162,11 +162,15 @@ class EpisodeFilesTest {
     @Test fun anEpisodeIsSavedFromItsShowAndTheButtonFollowsItsFate() {
         val files = files()
         open(files)
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").performClick()
         compose.onAllNodesWithContentDescription("Download for offline listening").assertCountEquals(2)
         compose.onNodeWithTag("download-0").performClick()
         compose.onAllNodesWithText("Download started", substring = true).onFirst().assertExists()
         compose.onNodeWithContentDescription("Downloading. Tap to cancel.").assertExists()
+        // On this small screen the message covers the next row for a moment.
+        compose.mainClock.advanceTimeBy(6_000)
+        compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("download-1"))
         compose.onNodeWithTag("download-1").performClick()
         compose.onAllNodesWithText("cannot be downloaded", substring = true).onFirst().assertExists()
         assertEquals(1, downloads.requestCount)

@@ -35,6 +35,7 @@ class RadioScreenTest {
         compose.setContent {
             RadioScreen(model, Playback(), { _, stream -> played = stream }, {}, {}, {})
         }
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("filters").performClick()
         compose.onNodeWithTag("min-192").performClick()
         compose.onNodeWithTag("apply").performClick()
@@ -86,6 +87,7 @@ class RadioScreenTest {
         compose.setContent {
             RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {})
         }
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithContentDescription("Search Radio Browser").performClick()
         compose.onNodeWithText("Test FM").assertIsDisplayed()
         compose.onNodeWithContentDescription("Clear").performClick()

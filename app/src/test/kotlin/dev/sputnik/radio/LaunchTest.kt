@@ -51,10 +51,12 @@ class LaunchTest {
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun firstLaunchOffersLocalSearchAndSavingWithoutWaitingForDirectory() {
+        compose.onNodeWithTag("placeSearch").performClick()
         compose.onNodeWithTag("query").performTextInput("paradise")
         compose.onNodeWithText("Radio Paradise").assertIsDisplayed()
         compose.onNodeWithContentDescription("Radio Paradise speichern").performClick()
-        compose.onNodeWithText("Favoriten").performClick()
+        compose.onNodeWithTag("placeLibrary").performClick()
+        compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio Paradise"))
         compose.onNodeWithText("Radio Paradise").assertIsDisplayed()
         compose.onNodeWithContentDescription("Radio Paradise aus Favoriten entfernen").performClick()
         compose.onNodeWithText("Radio Paradise").assertDoesNotExist()

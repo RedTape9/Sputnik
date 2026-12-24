@@ -36,7 +36,8 @@ class FoldersTest {
     @Test fun aCollectionIsCreatedFilledChosenAndSurvivesARestart() {
         val model = model()
         show(model)
-        compose.onNodeWithTag("newFolder").performClick()
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("newFolder"))
+        compose.onNodeWithTag("newFolder").performScrollTo().performClick()
         compose.onNodeWithTag("stationName").performTextInput("Morning")
         compose.onNodeWithTag("confirmRename").performClick()
         compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("more-b"))

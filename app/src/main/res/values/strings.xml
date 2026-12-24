@@ -515,4 +515,12 @@
     <string name="news_back_now">Back now</string>
     <string name="news_longer">5 minutes longer</string>
     <string name="news_stay">Stay here</string>
+    <string name="place_start">Start</string>
+    <string name="place_library">Library</string>
+    <string name="place_search">Search</string>
+    <string name="library_songs">Songs</string>
+    <string name="library_heard">Recently heard</string>
+    <string name="podcast_place">Number %1$d right now</string>
+    <string name="podcast_follow_named">Follow %1$s</string>
+    <string name="podcast_unfollow_named">Unfollow %1$s</string>
 </resources>

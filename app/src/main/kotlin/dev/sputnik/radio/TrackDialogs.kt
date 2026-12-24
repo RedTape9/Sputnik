@@ -139,7 +139,7 @@ internal fun Context.copy(text: String) {
 internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit, stacked: Boolean = false) {
     // In the player the song gets a line of its own with the actions below; in lists both share one row.
     if (stacked) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth()) {
             TravellingText(track.label, Modifier.testTag("playerSong"), style = MaterialTheme.typography.headlineSmall)
             Row(verticalAlignment = Alignment.CenterVertically) { SongActions(track, saved, command) }
         }

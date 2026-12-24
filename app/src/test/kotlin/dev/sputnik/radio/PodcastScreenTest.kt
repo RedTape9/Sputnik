@@ -65,9 +65,11 @@ class PodcastScreenTest {
         openPodcasts()
         compose.waitForIdle()
         assertEquals(listOf("top:US"), asked)
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasText("Popular right now"))
         compose.onNodeWithText("Popular right now").assertExists()
         compose.onNodeWithTag("podcastList").performScrollToNode(hasText("Catalog: Apple Podcasts"))
         compose.onNodeWithText("Catalog: Apple Podcasts").assertExists()
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").assertTextContains("The Daily").performClick()
         compose.onNodeWithText("A Paper").assertExists()
         compose.onNodeWithTag("episode-0").assertTextContains("Episode 3")
@@ -76,6 +78,7 @@ class PodcastScreenTest {
         compose.onNodeWithTag("follow").assertTextContains("Follow").performClick()
         assertEquals(listOf(Command.PlayEpisode(daily, episode(2)), Command.Follow(daily, 3 * 86_400_000L)), commands)
         compose.onNodeWithTag("podcastBack").performClick()
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-12"))
         compose.onNodeWithTag("show-12").assertExists()
         compose.onNodeWithTag("podcastBack").performClick()
         compose.onNodeWithTag("show-12").assertDoesNotExist()
@@ -91,6 +94,7 @@ class PodcastScreenTest {
         compose.onNodeWithTag("show-11").assertDoesNotExist()
         compose.onNodeWithTag("show-12").assertExists()
         compose.onNodeWithTag("podcastQuery").performTextClearance()
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").assertExists()
     }
 
@@ -101,6 +105,7 @@ class PodcastScreenTest {
         compose.onNodeWithText("The podcast catalog cannot be reached.").assertExists()
         offline = false
         compose.onNodeWithTag("podcastRetry").performClick()
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").assertExists()
     }
 
@@ -120,6 +125,7 @@ class PodcastScreenTest {
         compose.onNodeWithTag("episodeMore-1").performClick()
         compose.onNodeWithTag("markEpisode-1").performClick()
         assertEquals(Command.MarkEpisode(daily, episode(2), done = true), commands.last())
+        compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("follow"))
         compose.onNodeWithTag("follow").performClick()
         assertEquals(Command.Unfollow("11"), commands.last())
     }
@@ -166,6 +172,7 @@ class PodcastScreenTest {
     @Test fun aShowCanBeSharedFromItsPage() {
         show()
         openPodcasts()
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").performClick()
         compose.onNodeWithTag("sharePodcast").assertTextContains("Share").performClick()
         assertEquals("The Daily\nhttps://podcasts.apple.com/podcast/id11", sharedText())
@@ -184,6 +191,7 @@ class PodcastScreenTest {
     @Test fun anEpisodeCanBeLinedUpFromItsMenuAndTakenOutAgain() {
         show()
         openPodcasts()
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").performClick()
         compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("episodeMore-1"))
         compose.onNodeWithTag("episodeMore-1").performClick()
@@ -194,7 +202,9 @@ class PodcastScreenTest {
     @Test fun anEpisodeThatWaitsSaysSoAndCanBeTakenOutOfTheQueue() {
         show(Playback(podcasts = PodcastLibrary().enqueue(daily, episode(2))))
         openPodcasts()
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").performClick()
+        compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("episodeMore-1"))
         compose.onNodeWithTag("episode-1").assertTextContains("In the queue", substring = true)
         compose.onNodeWithTag("episodeMore-1").performClick()
         compose.onNodeWithTag("queueEpisode-1").assertTextContains("Take out of the queue").performClick()
