@@ -521,4 +521,14 @@
     <string name="podcast_place">Gerade auf Platz %1$d</string>
     <string name="podcast_follow_named">%1$s abonnieren</string>
     <string name="podcast_unfollow_named">%1$s nicht mehr abonnieren</string>
+    <string name="live_title">Sputnik schreibt mit</string>
+    <string name="live_what">Was gesprochen wird, steht einige Sekunden später anstelle des Bildes. Das macht dein Handy selbst, der Ton verlässt es nicht.</string>
+    <string name="live_limits">Gedacht für Gesprochenes: Nachrichten, Gespräche, Moderation. Bei Liedern stimmt der Text oft nicht. Es braucht viel Strom, lässt den Bildschirm an und pausiert, wenn du den Player verlässt.</string>
+    <string name="live_start">Untertitel starten</string>
+    <string name="live_stop">Untertitel beenden</string>
+    <string name="live_starting">Untertitel werden gestartet …</string>
+    <string name="live_listening">Hört zu. Die ersten Wörter kommen nach einigen Sekunden.</string>
+    <string name="live_slow">Dein Handy kommt nicht ganz mit, deshalb fehlen Stellen.</string>
+    <string name="live_busy">Gerade wird ein Transkript erstellt. Danach gehen die Untertitel wieder.</string>
+    <string name="live_android">Untertitel von Android</string>
 </resources>

@@ -196,6 +196,7 @@ class MainActivity : AppCompatActivity() {
                 podcasts = podcastSource(),
                 episodeFiles = episodeFiles,
                 ownTranscripts = ownTranscripts,
+                live = LocalLiveCaptions.of(applicationContext),
                 downloadPlace = episodeFiles,
                 episodeNews = episodeNews,
                 showPodcast = showPodcast,

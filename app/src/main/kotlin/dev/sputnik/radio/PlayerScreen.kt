@@ -126,6 +126,7 @@ internal fun PlayerScreen(
     onDetails: () -> Unit = {},
     transcript: (Episode) -> Transcript = { Transcript() },
     ownTranscripts: OwnTranscripts = NoOwnTranscripts,
+    live: LiveCaptions = NoLiveCaptions,
     onDismiss: () -> Unit,
 ) {
     val station = playback.station ?: return
@@ -135,6 +136,9 @@ internal fun PlayerScreen(
     var diagnostics by remember { mutableStateOf(false) }
     var captions by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf(false) }
+    val said by live.state.collectAsState()
+    // The phone hears only what it plays itself, not what a cast device plays.
+    val captioned = said.on && playback.castDevice == null
     // The player rises from where the small bar sits and sinks back there; leaving is quicker than arriving.
     val calm = LocalCalm.current
     val shown = remember { MutableTransitionState(calm).apply { targetState = true } }
@@ -167,7 +171,8 @@ internal fun PlayerScreen(
             }
             // The picture carries the page; everything around it stays quiet.
             val picture: @Composable (Dp) -> Unit = { size ->
-                Surface(Modifier.size(size), shape = RoundedCornerShape(20.dp), color = colors.surface, shadowElevation = 14.dp) {
+                if (captioned) LiveCard(said, live, Modifier.widthIn(max = 540.dp).fillMaxWidth().height(size.coerceAtLeast(180.dp)))
+                else Surface(Modifier.size(size), shape = RoundedCornerShape(20.dp), color = colors.surface, shadowElevation = 14.dp) {
                     if (episode != null) PodcastArt(episode.podcast, size, 20.dp)
                     else StationAvatar(station, size, RoundedCornerShape(20.dp), MaterialTheme.typography.displayMedium)
                 }
@@ -258,10 +263,10 @@ internal fun PlayerScreen(
                         }
                     }
                     // The phone captions what it plays itself, so not what a cast device plays.
-                    if (captionsPossible && playback.castDevice == null) {
+                    if ((captionsPossible || live.languages.isNotEmpty()) && playback.castDevice == null) {
                         TextButton(onClick = { captions = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("captions")) {
                             Icon(painterResource(R.drawable.captions), null, Modifier.size(18.dp))
-                            Text(stringResource(if (playback.captions) R.string.captions else R.string.captions_off), Modifier.padding(start = 6.dp))
+                            Text(stringResource(if (playback.captions || live.languages.isNotEmpty()) R.string.captions else R.string.captions_off), Modifier.padding(start = 6.dp))
                         }
                     }
                     if (playback.failed) {
@@ -306,7 +311,10 @@ internal fun PlayerScreen(
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
         if (tracks) TracksDialog(playback, command) { tracks = false }
         if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
-        if (captions) CaptionsDialog(playback.captions, { command(Command.Captions(it)) }) { captions = false }
+        if (captions) CaptionsDialog(
+            playback.captions, { command(Command.Captions(it)) }, live,
+            if (episode != null) guessSpoken(episode.podcast, episode.episode) else spokenOn(station),
+        ) { captions = false }
         if (reading && episode != null) {
             if (episode.episode.transcripts.isNotEmpty()) TranscriptScreen(episode, { ownTranscripts.published(episode.podcast, it) { transcript(it) } }, command) { reading = false }
             else OwnTranscriptPage(episode, ownTranscripts, command) { reading = false }

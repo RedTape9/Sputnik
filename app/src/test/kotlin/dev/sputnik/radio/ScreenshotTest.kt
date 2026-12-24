@@ -261,4 +261,24 @@ class ScreenshotTest {
         compose.setContent { SputnikTheme(false) { CaptionsDialog(true, {}) {} } }
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/captions-light-de.png")
     }
+
+    private class Showing(shown: LiveText) : LiveCaptions by NoLiveCaptions {
+        override val state = kotlinx.coroutines.flow.MutableStateFlow(shown)
+        override val languages = setOf(Spoken.RU, Spoken.EN, Spoken.DE)
+        override fun missing(spoken: Spoken) = 250_328_358L
+    }
+
+    @Test fun captionsWrittenByThePhone() {
+        RuntimeEnvironment.setQualifiers("+de-w400dp-h860dp")
+        val said = listOf(TranscriptLine(null, "Guten Abend. Es ist zwanzig Uhr, hier sind die Nachrichten."), TranscriptLine(null, "Im Norden bleibt es windig, im Süden fällt in der Nacht der erste Schnee bis in die Täler."), TranscriptLine(null, "Auf den Straßen ist deshalb Vorsicht geboten."))
+        val live = Showing(LiveText(LiveStep.LISTENING, Spoken.DE, said, slow = true))
+        compose.setContent { SputnikTheme(true) { PlayerScreen(Playback(stationId = stations[0].id, title = stations[0].name, active = true, station = stations[0]), {}, {}, {}, true, {}, object : Recognizer { override val available = false; override fun start() = Unit }, live = live) {} } }
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/live-dark-de.png")
+    }
+
+    @Test fun theChoiceOfCaptions() {
+        RuntimeEnvironment.setQualifiers("+de-w400dp-h860dp")
+        compose.setContent { SputnikTheme(false) { CaptionsDialog(true, {}, Showing(LiveText()), Spoken.DE) {} } }
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/live-choice-light-de.png")
+    }
 }

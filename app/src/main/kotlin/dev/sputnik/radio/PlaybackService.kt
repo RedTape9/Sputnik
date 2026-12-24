@@ -163,7 +163,8 @@ class PlaybackService : MediaLibraryService() {
         val loading = ProfiledLoading()
         val policy = ListeningPreferences(this)
         val levels = LevelProcessor(LocalLevels(this))
-        val player = ExoPlayer.Builder(this, OwnSoundPath(this, levels))
+        val live = LocalLiveCaptions.of(this)
+        val player = ExoPlayer.Builder(this, OwnSoundPath(this, levels, SoundTap { live.ear }))
             .setLoadControl(loading)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, guardedHttp(counter) { policy.plain })))
             .setAudioAttributes(soundFor(policy.captions), true)
@@ -185,7 +186,7 @@ class PlaybackService : MediaLibraryService() {
             // On the phone's own player: a cast device's sound is never captioned here.
             applyCaptions = { player.setAudioAttributes(soundFor(it), true) },
             applyEvenSound = { levels.on = it },
-            nextStation = levels::expect,
+            nextStation = { levels.expect(it); live.afresh() },
             castName = { CastSupport.deviceName(this) }, now = SystemClock::elapsedRealtime,
         )
         val library = carLibrary(policy)

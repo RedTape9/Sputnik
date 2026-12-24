@@ -525,4 +525,14 @@
     <string name="podcast_place">Сейчас на %1$d-м месте</string>
     <string name="podcast_follow_named">Подписаться на %1$s</string>
     <string name="podcast_unfollow_named">Отписаться от %1$s</string>
+    <string name="live_title">Sputnik записывает сам</string>
+    <string name="live_what">То, что говорят, появляется вместо картинки через несколько секунд. Это делает сам телефон, звук его не покидает.</string>
+    <string name="live_limits">Для речи: новости, разговоры, ведущие. В песнях текст часто неверный. Расходует много заряда, не даёт экрану погаснуть и останавливается, когда вы выходите из плеера.</string>
+    <string name="live_start">Включить субтитры</string>
+    <string name="live_stop">Выключить субтитры</string>
+    <string name="live_starting">Субтитры запускаются …</string>
+    <string name="live_listening">Слушает. Первые слова появятся через несколько секунд.</string>
+    <string name="live_slow">Телефон не успевает, поэтому часть текста пропущена.</string>
+    <string name="live_busy">Сейчас создаётся текст выпуска. После этого субтитры снова заработают.</string>
+    <string name="live_android">Субтитры от Android</string>
 </resources>

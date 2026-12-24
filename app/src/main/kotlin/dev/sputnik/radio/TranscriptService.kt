@@ -25,6 +25,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
+import kotlin.concurrent.withLock
 import kotlinx.coroutines.flow.update
 
 private const val CHANNEL = "transcripts"
@@ -67,6 +68,8 @@ class TranscriptService : Service() {
     }
 
     private fun write(entry: Started, spoken: Spoken, key: String) {
+        // Asked for just now, so it goes before captions that may still be running.
+        LocalLiveCaptions.of(this).stop()
         val problem = if (stopped) null else attempt(entry, spoken, key)
         TranscriptDesk.work.update { all ->
             all.filterNot { it.key == key && (!stopped || problem != null) } + listOfNotNull(problem?.let { TranscriptWork(key, TranscriptStep.FAILED, problem = it) })
@@ -140,14 +143,14 @@ class TranscriptService : Service() {
 }
 
 /** Writes one saved episode down with everything this phone has; used right away and in the night. One at a time: two models would need too much memory. */
-internal fun writeTranscript(context: Context, entry: Started, spoken: Spoken, going: () -> Boolean, report: (TranscriptStep, Float?) -> Unit): TranscriptProblem? = synchronized(TranscriptDesk) {
+internal fun writeTranscript(context: Context, entry: Started, spoken: Spoken, going: () -> Boolean, report: (TranscriptStep, Float?) -> Unit): TranscriptProblem? = SpeechTurn.withLock {
     if (!going()) return null
     runCatching {
         val rules = ListeningPreferences(context).profiles
         TranscriptJob(
             shelf = transcriptShelf(context), models = speechFolder(context), sound = DecodedSound(context),
             network = { fetchHindrance(context, rules) }, space = { context.noBackupFilesDir.usableSpace },
-            load = { loadSpeech(it, speechFolder(context), (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)) },
+            load = { loadSpeech(it, speechFolder(context), speechThreads()) },
             report = report, going = going,
         ).run(entry.podcast, entry.episode, LocalEpisodeFiles(context).local(entry.podcast, entry.episode), spoken)
     }.getOrElse { TranscriptProblem.SOUND }
