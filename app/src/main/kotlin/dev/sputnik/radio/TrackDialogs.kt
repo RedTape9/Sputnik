@@ -130,7 +130,7 @@ internal fun Context.shareText(text: String) {
     startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-private fun Context.copy(text: String) {
+internal fun Context.copy(text: String) {
     getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Sputnik", text))
 }
 

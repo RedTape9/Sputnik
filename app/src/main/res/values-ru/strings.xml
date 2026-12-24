@@ -472,4 +472,15 @@
     <string name="download_broken">Не удалось скачать</string>
     <string name="speech_models_question">Удалить распознавание речи?</string>
     <string name="speech_models_again">Для следующего текста его придётся скачать снова.</string>
+    <string name="transcript_more">Ещё для этого текста</string>
+    <string name="transcript_copy">Скопировать текст</string>
+    <string name="transcript_copied">Текст скопирован.</string>
+    <string name="transcript_passage_copied">Абзац скопирован.</string>
+    <string name="transcript_too_long">Текст слишком длинный для буфера обмена. Сохраните его в файл.</string>
+    <string name="transcript_save">Сохранить в файл</string>
+    <string name="transcript_saved">Файл сохранён.</string>
+    <string name="transcript_unsaved">Не удалось сохранить файл.</string>
+    <string name="transcript_delete">Удалить текст</string>
+    <string name="transcript_delete_question">Удалить этот текст?</string>
+    <string name="transcript_delete_info">Выпуск останется. Чтобы вернуть текст, телефону придётся записать его заново.</string>
 </resources>

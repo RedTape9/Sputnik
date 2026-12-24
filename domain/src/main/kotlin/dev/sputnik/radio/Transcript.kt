@@ -22,6 +22,23 @@ data class Transcript(val lines: List<TranscriptLine> = emptyList()) {
     }
 }
 
+/**
+ * The text for use outside the app, one paragraph per passage. [times] puts the place in the episode before each one.
+ * A speaker is named when the voice changes, and only when there is more than one.
+ */
+fun Transcript.plainText(times: Boolean): String {
+    val voices = lines.mapTo(mutableSetOf()) { it.speaker }.size > 1
+    return lines.mapIndexed { index, line ->
+        val at = line.startMs?.takeIf { times }?.let { "[${clock(it)}]" }
+        val speaker = line.speaker.takeIf { voices && it.isNotEmpty() && it != lines.getOrNull(index - 1)?.speaker }?.let { "$it:" }
+        listOfNotNull(at, speaker, line.text).joinToString(" ")
+    }.joinToString("\n\n")
+}
+
+/** What a saved file holds: which episode it is, and its text with times. */
+fun transcriptFile(podcast: Podcast, episode: Episode, text: Transcript): String =
+    listOf(podcast.title, episode.title).filter(String::isNotBlank).joinToString("\n") + "\n\n" + text.plainText(times = true) + "\n"
+
 enum class TranscriptFormat { VTT, SRT, JSON, HTML, TEXT }
 
 /** Told by the type the feed names; feeds that name none or a vague one are told by the file's ending. */

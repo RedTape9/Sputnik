@@ -468,4 +468,15 @@
     <string name="download_broken">Download fehlgeschlagen</string>
     <string name="speech_models_question">Spracherkennung löschen?</string>
     <string name="speech_models_again">Für das nächste Transkript muss sie neu geladen werden.</string>
+    <string name="transcript_more">Mehr zu diesem Transkript</string>
+    <string name="transcript_copy">Text kopieren</string>
+    <string name="transcript_copied">Text kopiert.</string>
+    <string name="transcript_passage_copied">Absatz kopiert.</string>
+    <string name="transcript_too_long">Der Text ist zu lang für die Zwischenablage. Speichere ihn als Datei.</string>
+    <string name="transcript_save">Als Datei speichern</string>
+    <string name="transcript_saved">Datei gespeichert.</string>
+    <string name="transcript_unsaved">Die Datei ließ sich nicht speichern.</string>
+    <string name="transcript_delete">Transkript löschen</string>
+    <string name="transcript_delete_question">Dieses Transkript löschen?</string>
+    <string name="transcript_delete_info">Die Folge bleibt erhalten. Für einen neuen Text muss dein Handy sie noch einmal mitschreiben.</string>
 </resources>

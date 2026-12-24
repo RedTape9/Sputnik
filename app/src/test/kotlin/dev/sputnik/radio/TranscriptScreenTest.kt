@@ -69,6 +69,16 @@ class TranscriptScreenTest {
         compose.onNodeWithTag("captions").assertExists()
     }
 
+    @Test fun aTextOfTheShowCanBeCopiedButNotDeleted() {
+        read()
+        compose.onNodeWithTag("transcriptMore").performClick()
+        compose.onNodeWithTag("transcriptSave").assertExists()
+        compose.onNodeWithTag("transcriptDelete").assertDoesNotExist()
+        compose.onNodeWithTag("transcriptCopy").performClick()
+        val text = context.getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString()
+        assertTrue(text.startsWith("Anna: Sentence 0\n\nSentence 1"))
+    }
+
     @Test fun theTextFollowsTheVoice() {
         read(at(12_000))
         compose.onNodeWithTag("line-1").assertIsSelected().assertTextContains("Sentence 1")
