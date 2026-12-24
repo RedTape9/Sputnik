@@ -127,6 +127,8 @@ class PlaybackService : MediaSessionService() {
             radio.transferred(loaded.getAndSet(0))
             radio.tick()
             PlayerWidget.show(this@PlaybackService, radio.state.value.toWidgetView())
+            // Asks every few minutes, and only when the listener has chosen a district.
+            if (radio.state.value.active) WarningWatch.of(this@PlaybackService).due()
             handler.postDelayed(this, if ((radio.state.value.remainingMs ?: Long.MAX_VALUE) <= 15_000) 250 else 1000)
         }
     }

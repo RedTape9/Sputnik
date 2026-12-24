@@ -133,7 +133,7 @@
     <string name="privacy">Datenschutz und Daten</string>
     <string name="privacy_local">Sputnik funktioniert ohne Konto und ohne eigene Werbung. Favoriten, Verläufe und Einstellungen bleiben auf diesem Gerät.</string>
     <string name="privacy_network_title">Server, die die App anspricht</string>
-    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\n• Apple (itunes.apple.com): Podcast-Suche und Charts.\n• Der Server jedes Podcasts, den du öffnest: Folgenliste, Bilder, Ton und, wenn du es öffnest, das Transkript. Wenn du „Neue Folgen melden“ einschaltest, werden die Server deiner abonnierten Podcasts zusätzlich etwa alle sechs Stunden im Hintergrund abgefragt.\nJeder dieser Server sieht deine IP-Adresse. Ein Sender, der nur über http sendet, wird unverschlüsselt erreicht, sofern du das nicht unter Einstellungen › Sicherheit ausschaltest. An Sputnik wird nichts gesendet.</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\n• Apple (itunes.apple.com): Podcast-Suche und Charts.\n• Der Server jedes Podcasts, den du öffnest: Folgenliste, Bilder, Ton und, wenn du es öffnest, das Transkript. Wenn du „Neue Folgen melden“ einschaltest, werden die Server deiner abonnierten Podcasts zusätzlich etwa alle sechs Stunden im Hintergrund abgefragt.\n• warnung.bund.de: nur wenn du unter „Amtliche Warnungen“ einen Kreis wählst, alle fünf Minuten, während du hörst oder die App offen hast. Das Portal erfährt, welchen Kreis du gewählt hast.\nJeder dieser Server sieht deine IP-Adresse. Ein Sender, der nur über http sendet, wird unverschlüsselt erreicht, sofern du das nicht unter Einstellungen › Sicherheit ausschaltest. An Sputnik wird nichts gesendet.</string>
     <string name="privacy_delete_title">Gespeicherte Daten löschen</string>
     <string name="clear_catalog">Gespeicherte Senderliste löschen</string>
     <string name="clear_listening">Hörverlauf löschen</string>
@@ -387,4 +387,32 @@
     <string name="captions_how">Öffne die Seite, schalte „Automatische Untertitel“ ein und komm zurück. Oder drück beim Hören eine Lautstärketaste und tippe dort auf das Untertitel-Zeichen.</string>
     <string name="captions_limits">Nicht jedes Handy hat automatische Untertitel, und die Sprachen hängen vom Gerät ab. Russisch braucht ein neueres Modell mit Android 14. Lieder werden nicht mitgeschrieben, und der Akku wird stärker belastet.</string>
     <string name="captions_open">Untertitel öffnen</string>
+    <string name="warnings">Amtliche Warnungen</string>
+    <string name="warnings_menu">Amtliche Warnungen (Deutschland)</string>
+    <string name="warning_official">Amtliche Warnung</string>
+    <string name="warnings_about">Wähle deinen Landkreis oder deine Stadt. Während du hörst oder die App offen hast, fragt Sputnik alle fünf Minuten das Warnportal des Bundes nach Meldungen zu Katastrophenschutz, Unwetter, Hochwasser und Polizei für diesen Kreis. Dein Standort wird nicht verwendet.</string>
+    <string name="warnings_district_search">Landkreis oder Stadt suchen</string>
+    <string name="warnings_change">Kreis ändern</string>
+    <string name="warnings_off">Ausschalten</string>
+    <string name="warnings_refused">Benachrichtigungen sind für Sputnik ausgeschaltet. Neue Warnungen erscheinen dann nur auf der Startseite.</string>
+    <string name="warnings_unreachable">Das Warnportal ist gerade nicht erreichbar. Ob es Warnungen gibt, ist nicht bekannt.</string>
+    <string name="warnings_stale">Das Warnportal ist nicht erreichbar. Letzte Antwort: %1$s. Die Liste kann veraltet sein.</string>
+    <string name="warnings_asking">Warnportal wird gefragt …</string>
+    <string name="warnings_none">Keine Warnungen für diesen Kreis. Stand %1$s</string>
+    <string name="warnings_as_of">Stand %1$s</string>
+    <string name="warnings_limits">Das ersetzt weder die NINA-App noch Sirenen oder Durchsagen: Sputnik fragt nur, während es spielt oder offen ist, und eine Warnung kann verspätet oder gar nicht ankommen. Leichtere Wetter- und Hochwassermeldungen stehen nur in der Liste, ohne Benachrichtigung.</string>
+    <string name="warnings_portal">warnung.bund.de öffnen</string>
+    <string name="warnings_source">Quelle: warnung.bund.de (Bundesamt für Bevölkerungsschutz und Katastrophenhilfe, Deutscher Wetterdienst, Hochwasserzentralen der Länder, Polizei). Texte unverändert.</string>
+    <string name="warnings_map_source">Liste der Kreise: © BKG (2026) dl-de/by-2-0, Namen angepasst</string>
+    <string name="warning_until">Gültig bis %1$s</string>
+    <string name="warning_read">Weiterlesen</string>
+    <string name="warning_all_clear">Entwarnung</string>
+    <string name="severity_extreme">Extreme Gefahr</string>
+    <string name="severity_severe">Schwer</string>
+    <string name="severity_moderate">Mäßig</string>
+    <string name="severity_minor">Gering</string>
+    <plurals name="warnings_more">
+        <item quantity="one">%d weitere Warnung</item>
+        <item quantity="other">%d weitere Warnungen</item>
+    </plurals>
 </resources>

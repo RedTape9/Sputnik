@@ -55,6 +55,11 @@ fun RadioScreen(
     episodeNews: NewsSwitch = remember { RememberedNews() },
     showPodcast: Podcast? = null,
     podcastShown: () -> Unit = {},
+    warnings: WarningState = WarningState(),
+    chooseDistrict: (District?) -> Unit = {},
+    warningText: (String, String) -> WarningText = { _, _ -> WarningText("", "") },
+    showWarnings: Boolean = false,
+    warningsShown: () -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var networkOpen by remember { mutableStateOf(false) }
@@ -72,6 +77,14 @@ fun RadioScreen(
     var viewOpen by remember { mutableStateOf(false) }
     var securityOpen by remember { mutableStateOf(false) }
     var podcastSettingsOpen by remember { mutableStateOf(false) }
+    var warningsOpen by remember { mutableStateOf(false) }
+    // A tap on the notification of a warning leads straight to its text.
+    LaunchedEffect(showWarnings) {
+        if (showWarnings) {
+            warningsOpen = true
+            warningsShown()
+        }
+    }
     // A tap on a "new episodes" notification leads straight to that show.
     LaunchedEffect(showPodcast) {
         if (showPodcast != null) {
@@ -147,8 +160,10 @@ fun RadioScreen(
                             transfer = { transferOpen = true }, alarms = { alarmsOpen = true }, view = { viewOpen = true },
                             security = { securityOpen = true },
                             podcastSettings = { podcastSettingsOpen = true },
+                            warnings = { warningsOpen = true },
                             lead = { AreaMenu(state, model::showFavorites, { podcastsOpen = PodcastRoute.Browse }, Modifier.weight(1f)) },
                         )
+                        WarningBanner(warnings, Modifier.fillMaxWidth()) { warningsOpen = true }
                         SearchRow(
                             state, model::setQuery,
                             search = {
@@ -352,6 +367,11 @@ fun RadioScreen(
         }
         if (helpOpen) HelpDialog { helpOpen = false }
         if (viewOpen) ViewDialog(state.view, model::setView) { viewOpen = false }
+        if (warningsOpen) {
+            val resources = LocalContext.current.resources
+            val districts = remember { parseDistricts(resources.openRawResource(R.raw.districts).bufferedReader().use { it.readText() }) }
+            WarningScreen(warnings, districts, chooseDistrict, warningText) { warningsOpen = false }
+        }
         if (podcastSettingsOpen) PodcastSettingsDialog(downloadPlace, episodeNews) { podcastSettingsOpen = false }
         if (securityOpen) SecurityDialog(state.plainStreams, model::allowPlainStreams) { securityOpen = false }
         if (alarmsOpen) AlarmDialog(alarms, (state.saved + heard).distinctBy { it.id }) { alarmsOpen = false }

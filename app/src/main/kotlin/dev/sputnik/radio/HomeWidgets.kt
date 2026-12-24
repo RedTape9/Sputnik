@@ -73,6 +73,7 @@ internal fun Header(
     view: () -> Unit = {},
     security: () -> Unit = {},
     podcastSettings: () -> Unit = {},
+    warnings: () -> Unit = {},
     lead: @Composable RowScope.() -> Unit = {
         Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
     },
@@ -140,6 +141,11 @@ internal fun Header(
                     text = { Text(stringResource(R.string.plain_streams), Modifier.padding(vertical = 6.dp)) },
                     leadingIcon = { Icon(Icons.Default.Lock, null) },
                     onClick = close(security), modifier = Modifier.testTag("security"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.warnings_menu), Modifier.padding(vertical = 6.dp)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.warning), null) },
+                    onClick = close(warnings), modifier = Modifier.testTag("officialWarnings"),
                 )
                 MenuSection(R.string.settings_about)
                 DropdownMenuItem(

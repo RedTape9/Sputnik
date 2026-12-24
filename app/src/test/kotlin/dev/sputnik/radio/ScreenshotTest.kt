@@ -232,4 +232,27 @@ class ScreenshotTest {
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/transcript-light-de.png")
         podcastLoading = Dispatchers.IO
     }
+
+    private val warned = WarningState(
+        District("02000", "Hamburg"),
+        listOf(
+            OfficialWarning("a", mapOf("de" to "Amtliche UNWETTERWARNUNG vor ORKANBÖEN"), Severity.SEVERE, "DWD", expiresAt = 1_798_150_000_000L),
+            OfficialWarning("b", mapOf("de" to "Vorwarnung Hochwassergefahr"), Severity.UNKNOWN, "LHP"),
+        ),
+        1_798_120_000_000L,
+    )
+
+    @Test fun aWarningOnTheStartPage() {
+        RuntimeEnvironment.setQualifiers("+de")
+        val model = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), stations, Dispatchers.Unconfined, appearance = LocalAppearance(context))
+        model.setDark(false)
+        compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}, warnings = warned) }
+        compose.onRoot().captureRoboImage("build/screenshots/warning-home-light-de.png")
+    }
+
+    @Test fun theWarningsOfADistrict() {
+        RuntimeEnvironment.setQualifiers("+de")
+        compose.setContent { SputnikTheme(false) { WarningScreen(warned, emptyList(), {}, { _, _ -> WarningText("", "") }) {} } }
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/warning-list-light-de.png")
+    }
 }
