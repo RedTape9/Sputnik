@@ -58,7 +58,7 @@ class TranscriptService : Service() {
             return START_NOT_STICKY
         }
         val key = transcriptKey(entry.podcast, entry.episode)
-        if (TranscriptDesk.work.value.any { it.key == key && it.step != TranscriptStep.FAILED }) return START_NOT_STICKY
+        if (TranscriptDesk.work.value.any { it.key == key && it.busy }) return START_NOT_STICKY
         say(TranscriptWork(key, TranscriptStep.WAITING))
         open++
         if (lock == null) lock = getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Sputnik:transcript")?.apply { acquire(LONGEST_MS) }
@@ -67,8 +67,7 @@ class TranscriptService : Service() {
     }
 
     private fun write(entry: Started, spoken: Spoken, key: String) {
-        // Stopped and started again at once, the old work may still be at its last stretch; two models at a time would need too much memory.
-        val problem = synchronized(TranscriptDesk) { if (stopped) null else attempt(entry, spoken, key) }
+        val problem = if (stopped) null else attempt(entry, spoken, key)
         TranscriptDesk.work.update { all ->
             all.filterNot { it.key == key && (!stopped || problem != null) } + listOfNotNull(problem?.let { TranscriptWork(key, TranscriptStep.FAILED, problem = it) })
         }
@@ -79,23 +78,14 @@ class TranscriptService : Service() {
         }
     }
 
-    private fun attempt(entry: Started, spoken: Spoken, key: String): TranscriptProblem? = runCatching {
-        val rules = ListeningPreferences(this).profiles
-        TranscriptJob(
-            shelf = transcriptShelf(this), models = speechFolder(this), sound = DecodedSound(this),
-            network = { fetchHindrance(this, rules) }, space = { noBackupFilesDir.usableSpace },
-            load = { loadSpeech(it, speechFolder(this), (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)) },
-            report = { step, share ->
-                if (!stopped) {
-                    say(TranscriptWork(key, step, share))
-                    show(entry, step, share)
-                }
-            },
-            going = { !stopped },
-        ).run(entry.podcast, entry.episode, LocalEpisodeFiles(this).local(entry.podcast, entry.episode), spoken)
-    }.getOrElse { TranscriptProblem.SOUND }
+    private fun attempt(entry: Started, spoken: Spoken, key: String): TranscriptProblem? = writeTranscript(this, entry, spoken, { !stopped }) { step, share ->
+        if (!stopped) {
+            say(TranscriptWork(key, step, share))
+            show(entry, step, share)
+        }
+    }
 
-    private fun say(work: TranscriptWork) = TranscriptDesk.work.update { all -> all.filterNot { it.key == work.key } + work }
+    private fun say(work: TranscriptWork) = TranscriptDesk.say(work)
 
     /** The notification follows about once a second; Android would drop more frequent changes anyway. */
     private fun show(entry: Started, step: TranscriptStep, share: Float?) {
@@ -137,7 +127,7 @@ class TranscriptService : Service() {
         stopped = true
         worker.shutdown()
         lock?.takeIf { it.isHeld }?.release()
-        TranscriptDesk.work.update { all -> all.filter { it.step == TranscriptStep.FAILED } }
+        TranscriptDesk.work.update { all -> all.filterNot { it.busy } }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
@@ -147,6 +137,20 @@ class TranscriptService : Service() {
         const val SPOKEN = "spoken"
         const val STOP = "dev.sputnik.radio.TRANSCRIPT_STOP"
     }
+}
+
+/** Writes one saved episode down with everything this phone has; used right away and in the night. One at a time: two models would need too much memory. */
+internal fun writeTranscript(context: Context, entry: Started, spoken: Spoken, going: () -> Boolean, report: (TranscriptStep, Float?) -> Unit): TranscriptProblem? = synchronized(TranscriptDesk) {
+    if (!going()) return null
+    runCatching {
+        val rules = ListeningPreferences(context).profiles
+        TranscriptJob(
+            shelf = transcriptShelf(context), models = speechFolder(context), sound = DecodedSound(context),
+            network = { fetchHindrance(context, rules) }, space = { context.noBackupFilesDir.usableSpace },
+            load = { loadSpeech(it, speechFolder(context), (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)) },
+            report = report, going = going,
+        ).run(entry.podcast, entry.episode, LocalEpisodeFiles(context).local(entry.podcast, entry.episode), spoken)
+    }.getOrElse { TranscriptProblem.SOUND }
 }
 
 /** Decodes with the phone's own decoders, so every format the player can play from a file is understood. */

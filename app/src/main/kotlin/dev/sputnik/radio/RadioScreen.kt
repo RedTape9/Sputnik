@@ -397,7 +397,7 @@ fun RadioScreen(
         renaming?.let { station ->
             RenameDialog(station.name, { model.rename(station.id, it); renaming = null }) { renaming = null }
         }
-        if (transferOpen) TransferDialog(model, playback, files, command) { transferOpen = false }
+        if (transferOpen) TransferDialog(model, playback, files, command, ownTranscripts) { transferOpen = false }
         if (historyOpen) HistoryDialog(playback.listened, command) { historyOpen = false }
         if (privacyOpen) {
             PrivacyDialog(

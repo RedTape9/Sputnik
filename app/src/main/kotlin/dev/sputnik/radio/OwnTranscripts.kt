@@ -11,11 +11,15 @@ import java.io.IOException
 import java.security.MessageDigest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 /** What the phone is doing for a transcript right now, or why it had to give up. */
 data class TranscriptWork(val key: String, val step: TranscriptStep, val share: Float? = null, val problem: TranscriptProblem? = null)
 
-enum class TranscriptStep { WAITING, FETCHING, WRITING, FAILED }
+/** [PLANNED] waits for the charger; everything else is under way or over. */
+enum class TranscriptStep { PLANNED, WAITING, FETCHING, WRITING, FAILED }
+
+val TranscriptWork.busy: Boolean get() = step != TranscriptStep.FAILED && step != TranscriptStep.PLANNED
 
 enum class TranscriptProblem { NETWORK, WIFI_ONLY, SPACE, SOUND, MEMORY }
 
@@ -37,6 +41,20 @@ interface OwnTranscripts {
     fun missing(spoken: Spoken): Long
     fun start(podcast: Podcast, episode: Episode, spoken: Spoken)
     fun stop()
+
+    /** Has them written down as soon as the phone is charging. */
+    fun startLater(wanted: List<Pair<Started, Spoken>>) = Unit
+    fun cancelLater(podcast: Podcast, episode: Episode) = Unit
+
+    /** Every text on the phone. */
+    fun all(): List<WrittenText> = emptyList()
+
+    /** Adds texts from a backup. */
+    fun put(texts: List<WrittenText>) = Unit
+
+    /** The show's own text. Once [load]ed it stays on the phone, so it can be searched and read without a connection. */
+    @Throws(IOException::class)
+    fun published(podcast: Podcast, episode: Episode, load: () -> Transcript): Transcript = load()
 
     /** What the fetched models take up. */
     fun modelBytes(): Long
@@ -73,8 +91,17 @@ class TranscriptShelf(private val folder: File) {
         val target = file(podcast, episode)
         // Written beside and then swapped in, so that a sudden end never leaves half a file.
         val fresh = File(folder, target.name + ".new")
-        fresh.writeText(TranscriptStorage.encode(made))
+        fresh.writeText(TranscriptStorage.encode(WrittenText(Started(podcast, episode), made)))
         if (!fresh.renameTo(target)) throw IOException("The text could not be saved")
+    }
+
+    /** Texts written by earlier versions do not name their episode; [known] episodes are tried for those. */
+    fun all(known: List<Started>): List<WrittenText> {
+        val names by lazy { known.associateBy { file(it.podcast, it.episode).name } }
+        return folder.listFiles { file -> file.name.endsWith(".json") }.orEmpty().sortedByDescending { it.lastModified() }.mapNotNull { file ->
+            val text = runCatching { file.readText() }.getOrNull() ?: return@mapNotNull null
+            TranscriptStorage.decodeWritten(text) ?: names[file.name]?.let { entry -> TranscriptStorage.decode(text)?.let { WrittenText(entry, it) } }
+        }.filter { it.made.text.lines.isNotEmpty() }
     }
 
     private fun file(podcast: Podcast, episode: Episode): File {
@@ -154,6 +181,9 @@ class TranscriptJob(
 /** What the background service is doing, for the screen. */
 internal object TranscriptDesk {
     val work = MutableStateFlow(emptyList<TranscriptWork>())
+
+    fun say(now: TranscriptWork) = work.update { all -> all.filterNot { it.key == now.key } + now }
+    fun clear(key: String) = work.update { all -> all.filterNot { it.key == key } }
 }
 
 internal fun speechFolder(context: Context) = ModelStore(File(context.noBackupFilesDir, "speech"))
@@ -194,6 +224,24 @@ class LocalOwnTranscripts(context: Context, private val files: EpisodeFiles) : O
         val ask = Intent(app, TranscriptService::class.java).putExtra(TranscriptService.EPISODE, PodcastStorage.encodeEpisodes(listOf(Started(podcast, episode))))
             .putExtra(TranscriptService.SPOKEN, spoken.name)
         runCatching { ContextCompat.startForegroundService(app, ask) }
+    }
+
+    private val plan = TranscriptPlan(app).also { it.show() }
+
+    override fun startLater(wanted: List<Pair<Started, Spoken>>) { plan.add(wanted) }
+
+    override fun cancelLater(podcast: Podcast, episode: Episode) { plan.remove(Started(podcast, episode).key) }
+
+    override fun all() = shelf.all(files.kept() + LocalPodcasts(app).library.started)
+
+    override fun put(texts: List<WrittenText>) = texts.forEach { runCatching { shelf.write(it.entry.podcast, it.entry.episode, it.made) } }
+
+    override fun published(podcast: Podcast, episode: Episode, load: () -> Transcript): Transcript {
+        shelf.read(podcast, episode)?.takeIf { it.published && it.text.lines.isNotEmpty() }?.let { return it.text }
+        val text = load()
+        // Reading matters more than keeping: a full phone must not hide the text.
+        if (text.lines.isNotEmpty()) runCatching { shelf.write(podcast, episode, OwnTranscript(text, episode.durationMs ?: 0, true, guessSpoken(podcast, episode), published = true)) }
+        return text
     }
 
     override fun stop() { app.stopService(Intent(app, TranscriptService::class.java)) }

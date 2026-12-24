@@ -264,13 +264,13 @@ class RadioModel(
 
     fun exportFavorites(): Export = exportM3u(current.value.saved)
 
-    fun backup(history: ListeningHistory?, profiles: Profiles, podcasts: PodcastLibrary? = null): String =
-        BackupStorage.encode(Backup(current.value.saved, history, profiles, current.value.dark, current.value.shelves, podcasts))
+    fun backup(history: ListeningHistory?, profiles: Profiles, podcasts: PodcastLibrary? = null, songs: Songs? = null, texts: List<WrittenText>? = null): String =
+        BackupStorage.encode(Backup(current.value.saved, history, profiles, current.value.dark, current.value.shelves, podcasts, songs, texts))
 
     /** Applies a backup file to favorites and appearance. Null means the file is no backup and nothing changed. */
-    fun restore(file: String, replace: Boolean, history: ListeningHistory, profiles: Profiles, podcasts: PodcastLibrary? = null): Backup? {
+    fun restore(file: String, replace: Boolean, history: ListeningHistory, profiles: Profiles, podcasts: PodcastLibrary? = null, songs: Songs? = null, texts: List<WrittenText>? = null): Backup? {
         val backup = BackupStorage.decode(file) ?: return null
-        val restored = Backup(current.value.saved, history, profiles, current.value.dark, current.value.shelves, podcasts).restore(backup, replace)
+        val restored = Backup(current.value.saved, history, profiles, current.value.dark, current.value.shelves, podcasts, songs, texts).restore(backup, replace)
         saveFavorites(restored.favorites)
         restored.shelves?.let { kept -> arrange { kept.prune(restored.favorites) } }
         restored.dark?.let(::setDark)

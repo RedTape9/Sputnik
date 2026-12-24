@@ -40,11 +40,17 @@ data class Backup(
     val shelves: Shelves? = null,
     /** Followed shows, progress in episodes and the queue. */
     val podcasts: PodcastLibrary? = null,
+    val songs: Songs? = null,
+    /** Transcripts on the phone. */
+    val texts: List<WrittenText>? = null,
 ) {
     /** Merging keeps what is there and adds what is missing; replacing takes the backup, but never invents data it lacks. */
     fun restore(backup: Backup, replace: Boolean): Backup =
         if (replace) {
-            Backup(backup.favorites, backup.history ?: history, backup.profiles ?: profiles, backup.dark ?: dark, backup.shelves ?: shelves, backup.podcasts ?: podcasts)
+            Backup(
+                backup.favorites, backup.history ?: history, backup.profiles ?: profiles, backup.dark ?: dark, backup.shelves ?: shelves, backup.podcasts ?: podcasts,
+                backup.songs ?: songs, both(texts, backup.texts),
+            )
         } else {
             Backup(
                 favorites = (favorites + backup.favorites).distinctBy { it.id },
@@ -53,8 +59,12 @@ data class Backup(
                 dark = dark ?: backup.dark,
                 shelves = if (shelves == null || backup.shelves == null) shelves ?: backup.shelves else shelves.merge(backup.shelves),
                 podcasts = if (podcasts == null || backup.podcasts == null) podcasts ?: backup.podcasts else podcasts.merge(backup.podcasts),
+                songs = if (songs == null || backup.songs == null) songs ?: backup.songs else songs.with(backup.songs),
+                texts = both(texts, backup.texts),
             )
         }
+
+    private fun both(mine: List<WrittenText>?, theirs: List<WrittenText>?) = if (mine == null || theirs == null) mine ?: theirs else mine.with(theirs)
 
     private fun merge(mine: ListeningHistory?, theirs: ListeningHistory?): ListeningHistory? {
         if (mine == null || theirs == null) return mine ?: theirs

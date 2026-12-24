@@ -75,8 +75,21 @@ class SpeechModelsTest {
 
     @Test fun writtenTextSurvivesStorage() {
         val made = OwnTranscript(Transcript(listOf(TranscriptLine(0, "Привет."), TranscriptLine(9_000, "Hallo „du“"))), 24_000, false, Spoken.DE)
-        assertEquals(made, TranscriptStorage.decode(TranscriptStorage.encode(made)))
+        val entry = Started(Podcast("1", "Show", feed = "https://a.example/f"), Episode("e", "One", "https://a.example/1.mp3"))
+        assertEquals(made, TranscriptStorage.decode(TranscriptStorage.encode(WrittenText(entry, made))))
+        val published = WrittenText(entry, made.copy(text = Transcript(listOf(TranscriptLine(null, "Hi.", "Anna"))), published = true))
+        assertEquals(published, TranscriptStorage.decodeWritten(TranscriptStorage.encode(published)))
+        assertNull("a file of an earlier version names no episode", TranscriptStorage.decodeWritten("""{"spoken":"RU","doneMs":5,"complete":true,"lines":[{"at":0,"text":"x"}]}"""))
         assertNull(TranscriptStorage.decode("broken"))
         assertNull(TranscriptStorage.decode(""))
+    }
+
+    @Test fun songsAndTranscriptsTravelInTheBackup() {
+        val entry = Started(Podcast("1", "Show", feed = "https://a.example/f"), Episode("e", "One", "https://a.example/1.mp3"))
+        val backup = Backup(songs = Songs(listOf(Track("Queen", "Innuendo"))), texts = listOf(WrittenText(entry, OwnTranscript(Transcript(listOf(TranscriptLine(0, "Hallo."))), 5, true, Spoken.DE))))
+        val back = BackupStorage.decode(BackupStorage.encode(backup))
+        assertEquals(backup.songs, back?.songs)
+        assertEquals(backup.texts, back?.texts)
+        assertNull(BackupStorage.decode("""{"format":"sputnik-backup","version":1}""")?.texts)
     }
 }

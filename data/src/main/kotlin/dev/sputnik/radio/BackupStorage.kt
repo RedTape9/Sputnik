@@ -18,6 +18,8 @@ object BackupStorage {
         val dark: Boolean?,
         val shelves: String?,
         val podcasts: String?,
+        val songs: String?,
+        val texts: List<String?>?,
     )
 
     fun encode(backup: Backup): String = gson.toJson(
@@ -29,6 +31,8 @@ object BackupStorage {
             backup.dark,
             backup.shelves?.let(ShelfStorage::encode),
             backup.podcasts?.let(PodcastStorage::encode),
+            backup.songs?.let(TrackStorage::encodeSongs),
+            backup.texts?.map(TranscriptStorage::encode),
         ),
     )
 
@@ -43,6 +47,8 @@ object BackupStorage {
             dark = saved.dark,
             shelves = saved.shelves?.let(ShelfStorage::decode),
             podcasts = saved.podcasts?.let(PodcastStorage::decode),
+            songs = saved.songs?.let(TrackStorage::decodeSongs),
+            texts = saved.texts?.mapNotNull { it?.let(TranscriptStorage::decodeWritten) },
         )
     }.getOrNull()
 

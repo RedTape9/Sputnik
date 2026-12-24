@@ -318,7 +318,7 @@ internal fun PlayerScreen(
         if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
         if (captions) CaptionsDialog(playback.captions, { command(Command.Captions(it)) }) { captions = false }
         if (reading && episode != null) {
-            if (episode.episode.transcripts.isNotEmpty()) TranscriptScreen(episode, transcript, command) { reading = false }
+            if (episode.episode.transcripts.isNotEmpty()) TranscriptScreen(episode, { ownTranscripts.published(episode.podcast, it) { transcript(it) } }, command) { reading = false }
             else OwnTranscriptPage(episode, ownTranscripts, command) { reading = false }
         }
     }

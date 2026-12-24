@@ -26,7 +26,7 @@ interface FileAccess {
     fun save(name: String, text: String)
 }
 
-private const val LARGEST_FILE = 2 * 1024 * 1024
+private const val LARGEST_FILE = 40 * 1024 * 1024
 
 /** Reads at most [limit] bytes, so a huge or endless file cannot exhaust memory. */
 private fun InputStream.readText(limit: Int): String {
@@ -75,7 +75,7 @@ internal fun rememberFileAccess(): FileAccess {
 
 /** Station lists in and out, and a backup file the listener keeps wherever they like. */
 @Composable
-internal fun TransferDialog(model: RadioModel, playback: Playback, files: FileAccess, command: (Command) -> Unit, dismiss: () -> Unit) {
+internal fun TransferDialog(model: RadioModel, playback: Playback, files: FileAccess, command: (Command) -> Unit, texts: OwnTranscripts = NoOwnTranscripts, dismiss: () -> Unit) {
     var preview by remember { mutableStateOf<ImportPreview?>(null) }
     var incoming by remember { mutableStateOf<String?>(null) }
     var withHistory by remember { mutableStateOf(false) }
@@ -113,7 +113,7 @@ internal fun TransferDialog(model: RadioModel, playback: Playback, files: FileAc
                 }
                 Text(stringResource(R.string.backup_contents), style = MaterialTheme.typography.bodySmall)
                 Action(R.string.backup_create, "createBackup") {
-                    files.save("sputnik-backup.json", model.backup(playback.listened.takeIf { withHistory }, playback.profiles, playback.podcasts))
+                    files.save("sputnik-backup.json", model.backup(playback.listened.takeIf { withHistory }, playback.profiles, playback.podcasts, playback.songs, texts.all()))
                     note = null
                 }
                 Action(R.string.backup_restore, "restoreBackup") {
@@ -132,10 +132,12 @@ internal fun TransferDialog(model: RadioModel, playback: Playback, files: FileAc
     }
     incoming?.let { file ->
         fun apply(replace: Boolean) {
-            model.restore(file, replace, playback.listened, playback.profiles, playback.podcasts)?.let { restored ->
+            model.restore(file, replace, playback.listened, playback.profiles, playback.podcasts, playback.songs, texts.all())?.let { restored ->
                 restored.profiles?.let { command(Command.Network(it)) }
                 restored.history?.let { command(Command.RestoreStations(it)) }
                 restored.podcasts?.let { command(Command.RestorePodcasts(it)) }
+                restored.songs?.let { command(Command.RestoreSongs(it)) }
+                restored.texts?.let(texts::put)
                 note = restoredNote
             }
             incoming = null

@@ -44,6 +44,7 @@ sealed interface Command {
     /** The queue: episodes that start by themselves, one after the other, when the one before is over. */
     data class Enqueue(val podcast: Podcast, val episode: Episode) : Command
     data class Dequeue(val podcast: Podcast, val episode: Episode) : Command
+    data class RestoreSongs(val songs: Songs) : Command
     data class RestorePodcasts(val library: PodcastLibrary) : Command
 }
 
@@ -237,6 +238,10 @@ class RadioPlayer(
             is Command.MarkEpisode -> keep(shelf.mark(command.podcast, command.episode, command.done, wallClock()))
             is Command.Enqueue -> keep(shelf.enqueue(command.podcast, command.episode))
             is Command.Dequeue -> keep(shelf.dequeue(command.podcast, command.episode))
+            is Command.RestoreSongs -> {
+                songs = command.songs
+                library.songs = songs
+            }
             is Command.RestorePodcasts -> keep(command.library)
             is Command.Sleep -> if (station != null) timer.start(now(), command.durationMs)
             Command.Extend -> timer.extend(600_000L)

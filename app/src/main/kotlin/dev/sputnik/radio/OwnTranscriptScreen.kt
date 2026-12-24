@@ -55,11 +55,17 @@ internal fun OwnTranscriptPage(on: EpisodeOnAir, own: OwnTranscripts, command: (
     when {
         !made.first -> Unit
         text != null && (text.complete || reading) -> TranscriptScreen(
-            on, { text.text }, command, if (text.complete) R.string.own_transcript_note else R.string.own_transcript_note_unfinished,
+            on, { text.text }, command,
+            when {
+                text.published -> null
+                text.complete -> R.string.own_transcript_note
+                else -> R.string.own_transcript_note_unfinished
+            },
             // While the phone is still writing, the text would only come back.
-            delete = if (work != null && work.step != TranscriptStep.FAILED) null else {
+            delete = if (work?.busy == true) null else {
                 { own.remove(on.podcast, on.episode); dismiss() }
             },
+            deleteInfo = if (text.published) R.string.transcript_delete_published else R.string.transcript_delete_info,
             dismiss = dismiss,
         )
         else -> OwnTranscriptDialog(on, own, work, text, { reading = true }, dismiss)
@@ -69,24 +75,27 @@ internal fun OwnTranscriptPage(on: EpisodeOnAir, own: OwnTranscripts, command: (
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OwnTranscriptDialog(on: EpisodeOnAir, own: OwnTranscripts, work: TranscriptWork?, made: OwnTranscript?, read: () -> Unit, dismiss: () -> Unit) {
-    val busy = work != null && work.step != TranscriptStep.FAILED
+    val busy = work?.busy == true
+    val planned = work?.step == TranscriptStep.PLANNED
     var spoken by remember { mutableStateOf(made?.spoken ?: guessSpoken(on.podcast, on.episode).takeIf { it in own.languages } ?: own.languages.firstOrNull() ?: Spoken.EN) }
     val missing = remember(spoken, work?.step) { own.missing(spoken) }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(stringResource(if (busy) R.string.own_transcript_busy else R.string.own_transcript_make)) },
+        title = { Text(stringResource(if (busy || planned) R.string.own_transcript_busy else R.string.own_transcript_make)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (busy) {
+                if (planned) {
+                    Text(stringResource(R.string.write_waiting), Modifier.testTag("transcriptPlanned"))
+                } else if (busy) {
                     val step = stringResource(
-                        when (work.step) {
+                        when (work?.step) {
                             TranscriptStep.FETCHING -> R.string.own_transcript_fetching
                             TranscriptStep.WRITING -> R.string.own_transcript_writing
                             else -> R.string.own_transcript_waiting
                         },
                     )
-                    Text(work.share?.let { "$step: ${(it * 100).toInt()} %" } ?: step, Modifier.testTag("transcriptProgress"))
-                    val share = work.share
+                    Text(work?.share?.let { "$step: ${(it * 100).toInt()} %" } ?: step, Modifier.testTag("transcriptProgress"))
+                    val share = work?.share
                     if (share == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ share }, Modifier.fillMaxWidth())
                     Text(stringResource(R.string.own_transcript_go_on), style = MaterialTheme.typography.bodySmall)
                 } else {
@@ -110,7 +119,8 @@ private fun OwnTranscriptDialog(on: EpisodeOnAir, own: OwnTranscripts, work: Tra
             }
         },
         confirmButton = {
-            if (busy) TextButton(onClick = own::stop, modifier = Modifier.testTag("stopTranscript")) { Text(stringResource(R.string.own_transcript_stop)) }
+            if (planned) TextButton(onClick = { own.cancelLater(on.podcast, on.episode) }, modifier = Modifier.testTag("cancelPlan")) { Text(stringResource(R.string.write_forget)) }
+            else if (busy) TextButton(onClick = own::stop, modifier = Modifier.testTag("stopTranscript")) { Text(stringResource(R.string.own_transcript_stop)) }
             else Button(onClick = { own.start(on.podcast, on.episode, spoken) }, modifier = Modifier.testTag("startTranscript")) {
                 Text(stringResource(if (made != null && made.spoken == spoken) R.string.own_transcript_continue else R.string.own_transcript_start))
             }
