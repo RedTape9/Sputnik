@@ -119,4 +119,35 @@ class PodcastDirectoryTest {
         assertEquals(library, PodcastStorage.decode(PodcastStorage.encode(library)))
         assertEquals(library, BackupStorage.decode(BackupStorage.encode(Backup(podcasts = library)))?.podcasts)
     }
+
+    private val transcriptFeed = """<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><item><title>One</title><guid>g</guid>
+        <enclosure url="https://show.example/1.mp3" type="audio/mpeg"/>
+        <podcast:transcript url="https://show.example/1.txt" type="text/plain"/>
+        <podcast:transcript url="http://show.example/1.vtt" type="text/vtt"/>
+        <podcast:transcript url="https://show.example/1.json" type="application/json" language="de"/></item></channel></rss>"""
+
+    @Test fun textsNamedInTheFeedAreKnownWithTheEpisodeAndKeptOnTheDevice() {
+        val episode = parsePodcastFeed(transcriptFeed).single()
+        assertEquals("an unencrypted text is left out", listOf("https://show.example/1.txt", "https://show.example/1.json"), episode.transcripts.map { it.url })
+        assertEquals("de", episode.transcripts.last().language)
+        assertEquals(3, parsePodcastFeed(transcriptFeed, plain = true).single().transcripts.size)
+        val kept = Started(Podcast("7", "Show", "", "https://show.example/feed.xml"), episode)
+        assertEquals(listOf(kept), PodcastStorage.decodeEpisodes(PodcastStorage.encodeEpisodes(listOf(kept))))
+    }
+
+    @Test fun theBestTextIsLoadedAndRead() {
+        val asked = mutableListOf<String>()
+        val directory = PodcastDirectory(plain = { false }) { asked += it; """[{"start":16.059,"end":21.58,"text":"Hallo."},{"start":22,"end":23,"text":" "}]""" }
+        val text = directory.transcript(parsePodcastFeed(transcriptFeed).single())
+        assertEquals(listOf("https://show.example/1.json"), asked)
+        assertEquals(listOf(TranscriptLine(16_059, "Hallo.")), text.lines)
+        assertTrue(directory.transcript(Episode("e", "E", "https://show.example/e.mp3")).lines.isEmpty())
+        assertEquals(1, asked.size)
+    }
+
+    @Test fun theNamespacesOwnJsonShapeIsReadToo() {
+        val text = parseJsonTranscript("""{"version":"1.0.0","segments":[{"speaker":"Anna","startTime":0.5,"endTime":2,"body":"Hi."},{"speaker":"Ben","startTime":3,"endTime":4,"body":"Yes."}]}""")
+        assertEquals(listOf(TranscriptLine(500, "Hi.", "Anna"), TranscriptLine(3_000, "Yes.", "Ben")), text.lines)
+        assertTrue(parseJsonTranscript("<html>").lines.isEmpty())
+    }
 }

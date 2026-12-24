@@ -123,6 +123,7 @@ internal fun PlayerScreen(
     onFavorite: () -> Unit,
     recognizer: Recognizer,
     onDetails: () -> Unit = {},
+    transcript: (Episode) -> Transcript = { Transcript() },
     onDismiss: () -> Unit,
 ) {
     val station = playback.station ?: return
@@ -130,6 +131,8 @@ internal fun PlayerScreen(
     var timer by remember { mutableStateOf(false) }
     var tracks by remember { mutableStateOf(false) }
     var diagnostics by remember { mutableStateOf(false) }
+    var captions by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(false) }
     // The player rises from where the small bar sits and sinks back there; leaving is quicker than arriving.
     val calm = LocalCalm.current
     val shown = remember { MutableTransitionState(calm).apply { targetState = true } }
@@ -241,11 +244,15 @@ internal fun PlayerScreen(
                         ActionTile(stringResource(R.string.speed, speedLabel(episode.speed)), R.drawable.tune, Modifier.weight(1f).testTag("episodeSpeed")) {
                             command(Command.Speed(nextSpeed(episode.speed)))
                         }
+                        // Offered only when the show publishes the episode's text.
+                        if (episode.episode.transcripts.isNotEmpty()) {
+                            ActionTile(stringResource(R.string.transcript), R.drawable.transcript, Modifier.weight(1f).testTag("transcript")) { reading = true }
+                        }
                     }
                 }
                 if (episode == null) StreamChoices(playback, station, command)
                 if (episode != null && playback.podcasts.queue.isNotEmpty()) EpisodeQueue(playback.podcasts.queue, command)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                     val context = LocalContext.current
                     if (episode != null) {
                         TextButton(
@@ -259,6 +266,13 @@ internal fun PlayerScreen(
                     if (episode == null) shareText(station)?.let { text ->
                         TextButton(onClick = { context.shareText(text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("shareStation")) {
                             Text(stringResource(R.string.share_station))
+                        }
+                    }
+                    // The phone captions what it plays itself, so not what a cast device plays.
+                    if (captionsPossible && playback.castDevice == null) {
+                        TextButton(onClick = { captions = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("captions")) {
+                            Icon(painterResource(R.drawable.captions), null, Modifier.size(18.dp))
+                            Text(stringResource(R.string.captions), Modifier.padding(start = 6.dp))
                         }
                     }
                     if (playback.failed) {
@@ -301,6 +315,8 @@ internal fun PlayerScreen(
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
         if (tracks) TracksDialog(playback, command) { tracks = false }
         if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
+        if (captions) CaptionsDialog { captions = false }
+        if (reading && episode != null) TranscriptScreen(episode, transcript, command) { reading = false }
     }
 }
 

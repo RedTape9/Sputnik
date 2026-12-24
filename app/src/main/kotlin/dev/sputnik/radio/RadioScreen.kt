@@ -343,6 +343,7 @@ fun RadioScreen(
                 onFavorite = { star(station) },
                 recognizer = recognizer,
                 onDetails = { model.showCard(station) },
+                transcript = podcasts::transcript,
                 onDismiss = { expanded = false },
             )
         }
