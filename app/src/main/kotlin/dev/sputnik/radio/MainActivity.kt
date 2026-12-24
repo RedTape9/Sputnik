@@ -16,10 +16,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Asked at every request, so the switch under Settings › Security takes effect without a restart. */
 private var plainStreams: () -> Boolean = { false }
@@ -110,11 +115,20 @@ class MainActivity : AppCompatActivity() {
         showPodcast = LocalPodcasts(applicationContext).library.subscriptions.firstOrNull { it.podcast.id == wanted }?.podcast
     }
 
+    private var showWarnings by mutableStateOf(false)
+
+    private fun warningsRequested(intent: Intent?) {
+        if (intent?.action != OPEN_WARNINGS) return
+        intent.action = null
+        showWarnings = true
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         playRequested(intent)
         linkReceived(intent)
         podcastRequested(intent)
+        warningsRequested(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -123,6 +137,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) playRequested(intent)
         if (savedInstanceState == null) linkReceived(intent)
         if (savedInstanceState == null) podcastRequested(intent)
+        if (savedInstanceState == null) warningsRequested(intent)
         // A ringing alarm may show its buttons above the lock screen.
         if (intent?.action == SHOW_ALARM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
@@ -134,7 +149,18 @@ class MainActivity : AppCompatActivity() {
         val episodeNews = LocalEpisodeNews(applicationContext) { listening.profiles.wifiOnly }
         // The Wi-Fi rule may have changed since the check for new episodes was scheduled.
         episodeNews.schedule()
+        // While the app is on screen; the player does the same while it plays.
+        val warningWatch = WarningWatch.of(applicationContext)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    warningWatch.due()
+                    delay(30_000)
+                }
+            }
+        }
         setContent {
+            val warnings by warningWatch.state.collectAsStateWithLifecycle()
             val state = radio?.state?.collectAsStateWithLifecycle()?.value
             RadioScreen(
                 model = model,
@@ -154,6 +180,11 @@ class MainActivity : AppCompatActivity() {
                 episodeNews = episodeNews,
                 showPodcast = showPodcast,
                 podcastShown = { showPodcast = null },
+                warnings = warnings,
+                chooseDistrict = warningWatch::choose,
+                warningText = warningWatch::text,
+                showWarnings = showWarnings,
+                warningsShown = { showWarnings = false },
             )
         }
     }
