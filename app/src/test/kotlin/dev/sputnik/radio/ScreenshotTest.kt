@@ -184,7 +184,7 @@ class ScreenshotTest {
             override fun remove(podcast: Podcast, episode: Episode) = Unit
             override fun local(podcast: Podcast, episode: Episode): String? = null
             override fun kept() = listOf(Started(science, episode(1)))
-            override fun bytes() = 48_000_000L
+            override fun bytes(podcast: Podcast, episode: Episode) = 48_000_000L
         }
         compose.setContent { RadioScreen(model, playback, { _, _ -> }, {}, {}, {}, podcasts = shows, episodeFiles = onDevice) }
         act()

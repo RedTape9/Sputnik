@@ -335,9 +335,6 @@
     <string name="podcast_back">Back</string>
     <string name="episode_position">Position in the episode</string>
     <string name="downloaded">Downloaded</string>
-    <string name="downloads_summary">Episodes: %1$d · %2$d MB</string>
-    <string name="delete_downloads">Delete all</string>
-    <string name="delete_downloads_question">Delete all downloaded episodes?</string>
     <string name="download_episode">Download for offline listening</string>
     <string name="download_failed">Download failed. Tap to try again.</string>
     <string name="downloading">Downloading. Tap to cancel.</string>
@@ -448,4 +445,29 @@
     <string name="speech_models">Speech recognition for transcripts</string>
     <string name="speech_models_size">Takes up %1$d MB. Finished transcripts stay when you delete it.</string>
     <string name="speech_models_delete">Delete speech recognition</string>
+    <plurals name="episode_count"><item quantity="one">%1$d episode</item><item quantity="other">%1$d episodes</item></plurals>
+    <plurals name="delete_episodes_question"><item quantity="one">Delete %1$d episode from your phone?</item><item quantity="other">Delete %1$d episodes from your phone?</item></plurals>
+    <plurals name="fetch_episodes_question"><item quantity="one">Download %1$d episode?</item><item quantity="other">Download %1$d episodes?</item></plurals>
+    <plurals name="downloads_started"><item quantity="one">%1$d download started.</item><item quantity="other">%1$d downloads started.</item></plurals>
+    <plurals name="downloads_refused"><item quantity="one">%1$d episode cannot be downloaded.</item><item quantity="other">%1$d episodes cannot be downloaded.</item></plurals>
+    <plurals name="downloads_removed"><item quantity="one">%1$d episode deleted from your phone.</item><item quantity="other">%1$d episodes deleted from your phone.</item></plurals>
+    <string name="pick">Select</string>
+    <string name="pick_episodes">Select episodes</string>
+    <string name="pick_all">All</string>
+    <string name="pick_none">None</string>
+    <string name="pick_end">Stop selecting</string>
+    <string name="picked">%1$d selected</string>
+    <string name="fetch_picked">Download selected: %1$d</string>
+    <string name="delete_picked">Delete selected: %1$d</string>
+    <string name="download">Download</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="delete_episodes_frees">Frees %1$d MB.</string>
+    <string name="delete_episodes_later">You can download again later whatever the podcast still offers.</string>
+    <string name="fetch_episodes_info">An hour often takes 50 to 100 MB. The downloads go on even when Sputnik is closed.</string>
+    <string name="downloads_none">No episodes yet</string>
+    <string name="downloads_empty">Nothing downloaded yet. Open a podcast and tap the arrow next to an episode, or select several at once.</string>
+    <string name="download_busy">Downloading</string>
+    <string name="download_broken">Download failed</string>
+    <string name="speech_models_question">Delete speech recognition?</string>
+    <string name="speech_models_again">For the next transcript it has to be downloaded again.</string>
 </resources>

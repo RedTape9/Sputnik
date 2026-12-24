@@ -333,9 +333,6 @@
     <string name="podcast_back">Назад</string>
     <string name="episode_position">Место в выпуске</string>
     <string name="downloaded">Загружено</string>
-    <string name="downloads_summary">Выпусков: %1$d · %2$d МБ</string>
-    <string name="delete_downloads">Удалить все</string>
-    <string name="delete_downloads_question">Удалить все загруженные выпуски?</string>
     <string name="download_episode">Загрузить для прослушивания без сети</string>
     <string name="download_failed">Не удалось загрузить. Нажмите, чтобы повторить.</string>
     <string name="downloading">Загружается. Нажмите, чтобы отменить.</string>
@@ -450,4 +447,29 @@
     <string name="speech_models">Распознавание речи для текстов</string>
     <string name="speech_models_size">Занимает %1$d МБ. Готовые тексты останутся, если его удалить.</string>
     <string name="speech_models_delete">Удалить распознавание речи</string>
+    <plurals name="episode_count"><item quantity="one">%1$d выпуск</item><item quantity="few">%1$d выпуска</item><item quantity="many">%1$d выпусков</item><item quantity="other">%1$d выпуска</item></plurals>
+    <plurals name="delete_episodes_question"><item quantity="one">Удалить с телефона %1$d выпуск?</item><item quantity="few">Удалить с телефона %1$d выпуска?</item><item quantity="many">Удалить с телефона %1$d выпусков?</item><item quantity="other">Удалить с телефона %1$d выпуска?</item></plurals>
+    <plurals name="fetch_episodes_question"><item quantity="one">Скачать %1$d выпуск?</item><item quantity="few">Скачать %1$d выпуска?</item><item quantity="many">Скачать %1$d выпусков?</item><item quantity="other">Скачать %1$d выпуска?</item></plurals>
+    <plurals name="downloads_started"><item quantity="one">Начата загрузка: %1$d выпуск.</item><item quantity="few">Начата загрузка: %1$d выпуска.</item><item quantity="many">Начата загрузка: %1$d выпусков.</item><item quantity="other">Начата загрузка: %1$d выпуска.</item></plurals>
+    <plurals name="downloads_refused"><item quantity="one">Нельзя скачать: %1$d выпуск.</item><item quantity="few">Нельзя скачать: %1$d выпуска.</item><item quantity="many">Нельзя скачать: %1$d выпусков.</item><item quantity="other">Нельзя скачать: %1$d выпуска.</item></plurals>
+    <plurals name="downloads_removed"><item quantity="one">Удалено с телефона: %1$d выпуск.</item><item quantity="few">Удалено с телефона: %1$d выпуска.</item><item quantity="many">Удалено с телефона: %1$d выпусков.</item><item quantity="other">Удалено с телефона: %1$d выпуска.</item></plurals>
+    <string name="pick">Выбрать</string>
+    <string name="pick_episodes">Выбрать выпуски</string>
+    <string name="pick_all">Все</string>
+    <string name="pick_none">Снять</string>
+    <string name="pick_end">Закончить выбор</string>
+    <string name="picked">Выбрано: %1$d</string>
+    <string name="fetch_picked">Скачать выбранные: %1$d</string>
+    <string name="delete_picked">Удалить выбранные: %1$d</string>
+    <string name="download">Скачать</string>
+    <string name="size_mb">%1$d МБ</string>
+    <string name="delete_episodes_frees">Освободится %1$d МБ.</string>
+    <string name="delete_episodes_later">Позже можно снова скачать то, что подкаст ещё предлагает.</string>
+    <string name="fetch_episodes_info">Час часто занимает от 50 до 100 МБ. Загрузка продолжается, даже когда Sputnik закрыт.</string>
+    <string name="downloads_none">Пока нет выпусков</string>
+    <string name="downloads_empty">Пока ничего не скачано. Откройте подкаст и нажмите стрелку рядом с выпуском или выберите сразу несколько.</string>
+    <string name="download_busy">Скачивается</string>
+    <string name="download_broken">Не удалось скачать</string>
+    <string name="speech_models_question">Удалить распознавание речи?</string>
+    <string name="speech_models_again">Для следующего текста его придётся скачать снова.</string>
 </resources>

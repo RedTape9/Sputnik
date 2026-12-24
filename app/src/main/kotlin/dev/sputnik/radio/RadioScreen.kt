@@ -214,6 +214,7 @@ fun RadioScreen(
                         item {
                             PodcastsBlock(
                                 playback.podcasts, command, open = { podcastsOpen = it },
+                                downloads = remember(podcastsOpen == null) { episodeFiles.kept().size },
                                 modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp),
                             )
                         }

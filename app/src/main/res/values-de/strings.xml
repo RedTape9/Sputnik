@@ -333,9 +333,6 @@
     <string name="podcast_back">Zurück</string>
     <string name="episode_position">Stelle in der Folge</string>
     <string name="downloaded">Heruntergeladen</string>
-    <string name="downloads_summary">Folgen: %1$d · %2$d MB</string>
-    <string name="delete_downloads">Alle löschen</string>
-    <string name="delete_downloads_question">Alle heruntergeladenen Folgen löschen?</string>
     <string name="download_episode">Zum Offline-Hören herunterladen</string>
     <string name="download_failed">Download fehlgeschlagen. Tippen, um es erneut zu versuchen.</string>
     <string name="downloading">Wird heruntergeladen. Tippen zum Abbrechen.</string>
@@ -446,4 +443,29 @@
     <string name="speech_models">Spracherkennung für Transkripte</string>
     <string name="speech_models_size">Belegt %1$d MB. Fertige Transkripte bleiben erhalten, wenn du sie löschst.</string>
     <string name="speech_models_delete">Spracherkennung löschen</string>
+    <plurals name="episode_count"><item quantity="one">%1$d Folge</item><item quantity="other">%1$d Folgen</item></plurals>
+    <plurals name="delete_episodes_question"><item quantity="one">%1$d Folge vom Handy löschen?</item><item quantity="other">%1$d Folgen vom Handy löschen?</item></plurals>
+    <plurals name="fetch_episodes_question"><item quantity="one">%1$d Folge herunterladen?</item><item quantity="other">%1$d Folgen herunterladen?</item></plurals>
+    <plurals name="downloads_started"><item quantity="one">%1$d Download gestartet.</item><item quantity="other">%1$d Downloads gestartet.</item></plurals>
+    <plurals name="downloads_refused"><item quantity="one">%1$d Folge lässt sich nicht herunterladen.</item><item quantity="other">%1$d Folgen lassen sich nicht herunterladen.</item></plurals>
+    <plurals name="downloads_removed"><item quantity="one">%1$d Folge vom Handy gelöscht.</item><item quantity="other">%1$d Folgen vom Handy gelöscht.</item></plurals>
+    <string name="pick">Auswählen</string>
+    <string name="pick_episodes">Folgen auswählen</string>
+    <string name="pick_all">Alle</string>
+    <string name="pick_none">Keine</string>
+    <string name="pick_end">Auswahl beenden</string>
+    <string name="picked">%1$d ausgewählt</string>
+    <string name="fetch_picked">Ausgewählte herunterladen: %1$d</string>
+    <string name="delete_picked">Ausgewählte löschen: %1$d</string>
+    <string name="download">Herunterladen</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="delete_episodes_frees">Macht %1$d MB frei.</string>
+    <string name="delete_episodes_later">Du kannst später wieder herunterladen, was der Podcast dann noch anbietet.</string>
+    <string name="fetch_episodes_info">Eine Stunde braucht oft 50 bis 100 MB. Die Downloads laufen weiter, auch wenn Sputnik geschlossen ist.</string>
+    <string name="downloads_none">Noch keine Folgen</string>
+    <string name="downloads_empty">Noch nichts heruntergeladen. Öffne einen Podcast und tippe auf den Pfeil neben einer Folge, oder wähle gleich mehrere aus.</string>
+    <string name="download_busy">Wird geladen</string>
+    <string name="download_broken">Download fehlgeschlagen</string>
+    <string name="speech_models_question">Spracherkennung löschen?</string>
+    <string name="speech_models_again">Für das nächste Transkript muss sie neu geladen werden.</string>
 </resources>
