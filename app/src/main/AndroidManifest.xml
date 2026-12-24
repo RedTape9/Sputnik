@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -70,6 +71,11 @@
             android:name=".AlarmService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!-- Writes a saved episode down; runs only when the listener asks for it and shows a notification meanwhile. -->
+        <service
+            android:name=".TranscriptService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <receiver android:name=".AlarmReceiver" android:exported="false" />
         <!-- Looks for new episodes of followed shows; only scheduled while the listener has switched that on. -->
         <service

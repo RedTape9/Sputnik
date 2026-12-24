@@ -33,7 +33,7 @@ class PrivacyScreenTest {
         compose.onNodeWithTag("privacy").performScrollTo().performClick()
     }
 
-    @Test fun appAsksOnlyForWhatPlaybackAndAlarmsNeed() {
+    @Test fun appAsksOnlyForWhatPlaybackAlarmsAndTranscriptsNeed() {
         val requested = context.packageManager
             .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toSet()
         val allowed = setOf(
@@ -42,6 +42,8 @@ class PrivacyScreenTest {
             // The alarm: set again after a restart, ring on time, show its buttons, also above the lock screen.
             "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.SCHEDULE_EXACT_ALARM",
             "android.permission.POST_NOTIFICATIONS", "android.permission.USE_FULL_SCREEN_INTENT",
+            // Transcripts: goes on writing a saved episode down while the listener uses other apps; granted without a question.
+            "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
         )
         assertEquals(emptySet<String>(), requested.filterNot { it in allowed || it.startsWith(context.packageName) }.toSet())
     }

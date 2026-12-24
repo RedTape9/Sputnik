@@ -1,0 +1,206 @@
+package dev.sputnik.radio
+
+import android.app.ActivityManager
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** What the phone is doing for a transcript right now, or why it had to give up. */
+data class TranscriptWork(val key: String, val step: TranscriptStep, val share: Float? = null, val problem: TranscriptProblem? = null)
+
+enum class TranscriptStep { WAITING, FETCHING, WRITING, FAILED }
+
+enum class TranscriptProblem { NETWORK, WIFI_ONLY, SPACE, SOUND, MEMORY }
+
+/** Transcripts the phone writes itself, for saved episodes whose show publishes none. */
+interface OwnTranscripts {
+    val work: StateFlow<List<TranscriptWork>>
+
+    /** Whether the episode has such a text or could get one here. */
+    fun offered(podcast: Podcast, episode: Episode): Boolean
+    fun read(podcast: Podcast, episode: Episode): OwnTranscript?
+
+    /** Languages this phone has enough memory for. */
+    val languages: Set<Spoken>
+
+    /** How much has to be fetched before [spoken] can be written down; 0 when everything is here. */
+    fun missing(spoken: Spoken): Long
+    fun start(podcast: Podcast, episode: Episode, spoken: Spoken)
+    fun stop()
+
+    /** What the fetched models take up. */
+    fun modelBytes(): Long
+    fun forgetModels()
+}
+
+/** Offers nothing, for previews and for tests that are not about transcripts. */
+object NoOwnTranscripts : OwnTranscripts {
+    override val work = MutableStateFlow(emptyList<TranscriptWork>())
+    override val languages = emptySet<Spoken>()
+    override fun offered(podcast: Podcast, episode: Episode) = false
+    override fun read(podcast: Podcast, episode: Episode): OwnTranscript? = null
+    override fun missing(spoken: Spoken) = 0L
+    override fun start(podcast: Podcast, episode: Episode, spoken: Spoken) = Unit
+    override fun stop() = Unit
+    override fun modelBytes() = 0L
+    override fun forgetModels() = Unit
+}
+
+fun transcriptKey(podcast: Podcast, episode: Episode) = "${podcast.id}|${episode.id}"
+
+/** The written texts, one small file per episode. They stay when the episode itself is taken off the phone. */
+class TranscriptShelf(private val folder: File) {
+    fun read(podcast: Podcast, episode: Episode): OwnTranscript? =
+        file(podcast, episode).takeIf(File::exists)?.let { runCatching { it.readText() }.getOrNull() }?.let(TranscriptStorage::decode)
+
+    fun has(podcast: Podcast, episode: Episode): Boolean = file(podcast, episode).exists()
+
+    fun write(podcast: Podcast, episode: Episode, made: OwnTranscript) {
+        folder.mkdirs()
+        val target = file(podcast, episode)
+        // Written beside and then swapped in, so that a sudden end never leaves half a file.
+        val fresh = File(folder, target.name + ".new")
+        fresh.writeText(TranscriptStorage.encode(made))
+        if (!fresh.renameTo(target)) throw IOException("The text could not be saved")
+    }
+
+    private fun file(podcast: Podcast, episode: Episode): File {
+        val name = MessageDigest.getInstance("SHA-256").digest(transcriptKey(podcast, episode).toByteArray()).take(12).joinToString("") { "%02x".format(it) }
+        return File(folder, "$name.json")
+    }
+}
+
+/** An episode's sound, decoded piece by piece. */
+interface EpisodeSound {
+    /**
+     * Hands over the sound at [SPEECH_RATE] from [fromMs] on until it ends or [going] says to stop.
+     * [length] hears how long the episode is, when the file tells.
+     */
+    @Throws(IOException::class)
+    fun read(address: String, fromMs: Long, going: () -> Boolean, length: (Long) -> Unit, hear: (FloatArray) -> Unit)
+}
+
+/** Everything one transcript needs, from fetching the model to the finished text. Knows nothing of Android, so it can be tested. */
+class TranscriptJob(
+    private val shelf: TranscriptShelf,
+    private val models: ModelStore,
+    private val sound: EpisodeSound,
+    private val network: () -> TranscriptProblem?,
+    private val space: () -> Long,
+    private val load: (Spoken) -> LoadedSpeech,
+    private val report: (TranscriptStep, Float?) -> Unit,
+    private val going: () -> Boolean,
+) {
+    /** What went wrong, or null when the text is complete or the listener stopped it. What was written so far is kept either way. */
+    fun run(podcast: Podcast, episode: Episode, address: String?, spoken: Spoken): TranscriptProblem? {
+        if (address == null) return TranscriptProblem.SOUND
+        val earlier = shelf.read(podcast, episode)?.takeIf { it.spoken == spoken } ?: OwnTranscript(spoken = spoken)
+        if (earlier.complete) return null
+        val model = modelFor(spoken)
+        val missing = models.missing(model)
+        if (missing > 0) {
+            network()?.let { return it }
+            if (space() < missing + SPARE) return TranscriptProblem.SPACE
+            report(TranscriptStep.FETCHING, share(model.bytes - missing, model.bytes))
+            try {
+                if (!models.fetch(model, going) { report(TranscriptStep.FETCHING, share(it, model.bytes)) }) return null
+            } catch (_: IOException) {
+                return TranscriptProblem.NETWORK
+            }
+        }
+        var length = episode.durationMs
+        report(TranscriptStep.WRITING, share(earlier.doneMs, length))
+        try {
+            load(spoken).use { speech ->
+                val writer = TranscriptWriter(speech, earlier) { made ->
+                    shelf.write(podcast, episode, made)
+                    report(TranscriptStep.WRITING, if (made.complete) 1f else share(made.doneMs, length))
+                }
+                sound.read(address, earlier.doneMs, going, { length = it }) { writer.feed(it) }
+                if (going()) writer.finish()
+            }
+        } catch (_: IOException) {
+            return TranscriptProblem.SOUND
+        } catch (_: OutOfMemoryError) {
+            return TranscriptProblem.MEMORY
+        } catch (_: RuntimeException) {
+            return TranscriptProblem.SOUND
+        } catch (_: ai.onnxruntime.OrtException) {
+            return TranscriptProblem.MEMORY
+        }
+        return null
+    }
+
+    private fun share(done: Long, whole: Long?): Float? = whole?.takeIf { it > 0 }?.let { (done.toFloat() / it).coerceIn(0f, 1f) }
+
+    private companion object {
+        const val SPARE = 200_000_000L
+    }
+}
+
+/** What the background service is doing, for the screen. */
+internal object TranscriptDesk {
+    val work = MutableStateFlow(emptyList<TranscriptWork>())
+}
+
+internal fun speechFolder(context: Context) = ModelStore(File(context.noBackupFilesDir, "speech"))
+internal fun transcriptShelf(context: Context) = TranscriptShelf(File(context.noBackupFilesDir, "transcripts"))
+
+/** Why nothing may be fetched right now; null when it may. */
+internal fun fetchHindrance(context: Context, rules: Profiles): TranscriptProblem? {
+    val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    return when {
+        connectivity?.activeNetwork == null -> TranscriptProblem.NETWORK
+        rules.wifiOnly && connectivity.isActiveNetworkMetered -> TranscriptProblem.WIFI_ONLY
+        else -> null
+    }
+}
+
+class LocalOwnTranscripts(context: Context, private val files: EpisodeFiles) : OwnTranscripts {
+    private val app = context.applicationContext
+    private val shelf = transcriptShelf(app)
+    private val models = speechFolder(app)
+
+    override val work: StateFlow<List<TranscriptWork>> = TranscriptDesk.work
+
+    override val languages: Set<Spoken> by lazy {
+        val memory = ActivityManager.MemoryInfo().also { app.getSystemService(ActivityManager::class.java)?.getMemoryInfo(it) }.totalMem
+        spokenFor("arm64-v8a" in Build.SUPPORTED_ABIS, memory)
+    }
+
+    override fun offered(podcast: Podcast, episode: Episode): Boolean =
+        shelf.has(podcast, episode) || languages.isNotEmpty() && files.state(podcast, episode) == Saved.YES
+
+    override fun read(podcast: Podcast, episode: Episode) = shelf.read(podcast, episode)
+
+    override fun missing(spoken: Spoken) = models.missing(modelFor(spoken))
+
+    override fun start(podcast: Podcast, episode: Episode, spoken: Spoken) {
+        val ask = Intent(app, TranscriptService::class.java).putExtra(TranscriptService.EPISODE, PodcastStorage.encodeEpisodes(listOf(Started(podcast, episode))))
+            .putExtra(TranscriptService.SPOKEN, spoken.name)
+        runCatching { ContextCompat.startForegroundService(app, ask) }
+    }
+
+    override fun stop() { app.stopService(Intent(app, TranscriptService::class.java)) }
+
+    override fun modelBytes() = models.bytes()
+
+    override fun forgetModels() {
+        stop()
+        models.clear()
+    }
+}
+
+/** The German model needs about one gigabyte while it works, the other one little more than half of that. */
+internal fun spokenFor(able: Boolean, memoryBytes: Long): Set<Spoken> = when {
+    !able || memoryBytes < 2_600_000_000 -> emptySet()
+    memoryBytes < 5_000_000_000 -> GIGA_MODEL.languages
+    else -> Spoken.entries.toSet()
+}

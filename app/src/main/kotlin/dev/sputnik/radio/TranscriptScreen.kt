@@ -38,11 +38,11 @@ private sealed interface Reading {
 }
 
 /**
- * The episode's text as its show publishes it. A text with times follows the voice, and a tap on a passage plays
+ * The episode's text, as its show publishes it or, with a [note] of its own, as the phone wrote it. A text with times follows the voice, and a tap on a passage plays
  * from there. Scrolling by hand stops the following until the listener asks for it again.
  */
 @Composable
-internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, command: (Command) -> Unit, dismiss: () -> Unit) {
+internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, command: (Command) -> Unit, note: Int? = null, dismiss: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     var reading by remember(on.episode.id) { mutableStateOf<Reading>(Reading.Loading) }
     LaunchedEffect(on.episode.id, attempt) {
@@ -69,7 +69,7 @@ internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, c
                         Text(stringResource(R.string.transcript_failed), style = MaterialTheme.typography.bodyLarge)
                         TextButton(onClick = { attempt++ }, modifier = Modifier.testTag("transcriptRetry")) { Text(stringResource(R.string.retry_search)) }
                     }
-                    is Reading.Ready -> TranscriptText(state.text, on.positionMs, command)
+                    is Reading.Ready -> TranscriptText(state.text, on.positionMs, note, command)
                 }
             }
         }
@@ -77,7 +77,7 @@ internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, c
 }
 
 @Composable
-private fun ColumnScope.TranscriptText(text: Transcript, positionMs: Long, command: (Command) -> Unit) {
+private fun ColumnScope.TranscriptText(text: Transcript, positionMs: Long, note: Int?, command: (Command) -> Unit) {
     var words by remember { mutableStateOf("") }
     val hits = remember(text, words) { text.find(words) }
     var hit by remember(hits) { mutableIntStateOf(0) }
@@ -133,7 +133,7 @@ private fun ColumnScope.TranscriptText(text: Transcript, positionMs: Long, comma
             }
             item {
                 Text(
-                    stringResource(if (text.timed) R.string.transcript_note else R.string.transcript_note_untimed),
+                    stringResource(note ?: if (text.timed) R.string.transcript_note else R.string.transcript_note_untimed),
                     Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
