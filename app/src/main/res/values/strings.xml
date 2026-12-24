@@ -417,4 +417,8 @@
         <item quantity="one">%d more warning</item>
         <item quantity="other">%d more warnings</item>
     </plurals>
+    <string name="captions_switch">Allow captions for Sputnik</string>
+    <string name="captions_off">Captions off</string>
+    <string name="captions_blocked">Sputnik plays without captions, even while they are switched on in Android. Other apps keep theirs. Screen recordings have no sound from Sputnik in the meantime.</string>
+    <string name="captions_quality">Many wrong words? Check on that page that the language is the one being spoken: with the wrong one hardly a word fits. Music under the voice and dialects lead to mistakes as well. For podcasts, the transcript is usually better where there is one.</string>
 </resources>

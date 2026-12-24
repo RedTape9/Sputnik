@@ -19,6 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /** Android's own page for Live Caption; the system's settings open it the same way. */
@@ -41,25 +50,37 @@ internal fun Context.openCaptions() {
 }
 
 /**
- * Speech becomes text by Android itself, on the phone, for any app that plays sound. Sputnik cannot switch it on;
- * it explains what it does and opens the right page.
+ * Speech becomes text by Android itself, on the phone, for any app that plays sound. Sputnik cannot switch that on;
+ * it opens the right page. It can keep the captions away from its own sound, and that is what the switch does.
  */
 @Composable
-internal fun CaptionsDialog(dismiss: () -> Unit) {
+internal fun CaptionsDialog(allowed: Boolean, allow: (Boolean) -> Unit, dismiss: () -> Unit) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.captions)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.captions_what))
-                Text(stringResource(R.string.captions_how))
-                Text(stringResource(R.string.captions_limits), style = MaterialTheme.typography.bodySmall)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(allowed, role = Role.Switch, onValueChange = allow).testTag("captionsSwitch"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.captions_switch), Modifier.weight(1f).padding(end = 12.dp), fontWeight = FontWeight.Bold)
+                    Switch(checked = allowed, onCheckedChange = null)
+                }
+                if (allowed) {
+                    Text(stringResource(R.string.captions_how))
+                    Text(stringResource(R.string.captions_quality))
+                    Text(stringResource(R.string.captions_what), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.captions_limits), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text(stringResource(R.string.captions_blocked), Modifier.testTag("captionsBlocked"))
+                }
             }
         },
         confirmButton = {
-            Button(onClick = { dismiss(); context.openCaptions() }, modifier = Modifier.testTag("openCaptions")) { Text(stringResource(R.string.captions_open)) }
+            if (allowed) Button(onClick = { dismiss(); context.openCaptions() }, modifier = Modifier.testTag("openCaptions")) { Text(stringResource(R.string.captions_open)) }
         },
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.close)) } },
+        dismissButton = { TextButton(onClick = dismiss, modifier = Modifier.testTag("captionsClose")) { Text(stringResource(R.string.close)) } },
     )
 }

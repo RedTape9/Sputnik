@@ -45,6 +45,11 @@ class ListeningPreferences(context: Context) : StreamPolicy {
         get() = BufferProfile.entries.find { it.name == storage.getString("buffer", null) } ?: BufferProfile.Normal
         set(value) = storage.edit { putString("buffer", value.name) }
 
+    /** Whether Android may write captions for what Sputnik plays. */
+    var captions: Boolean
+        get() = storage.getBoolean("captions", true)
+        set(value) = storage.edit { putBoolean("captions", value) }
+
     var dataUse: DataUse
         get() = DataUseStorage.decode(storage.getString("data-use", null) ?: "null")
         set(value) = storage.edit { putString("data-use", DataUseStorage.encode(value)) }

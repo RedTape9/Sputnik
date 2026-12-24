@@ -151,4 +151,17 @@ class TranscriptScreenTest {
         open(at(0, device = "Living room"))
         compose.onNodeWithTag("captions").assertDoesNotExist()
     }
+
+    @Test fun captionsCanBeSwitchedOffForSputnikAndTheButtonSaysSo() {
+        open(at(0))
+        compose.onNodeWithTag("captions").performScrollTo().assertTextEquals("Captions").performClick()
+        compose.onNodeWithTag("captionsSwitch").assertIsOn().performClick()
+        assertEquals(Command.Captions(false), commands.last())
+        playback = playback.copy(captions = false)
+        compose.onNodeWithTag("captionsSwitch").assertIsOff()
+        compose.onNodeWithTag("captionsBlocked").assertExists()
+        compose.onNodeWithTag("openCaptions").assertDoesNotExist()
+        compose.onNodeWithTag("captionsClose").performClick()
+        compose.onNodeWithTag("captions").assertTextEquals("Captions off")
+    }
 }
