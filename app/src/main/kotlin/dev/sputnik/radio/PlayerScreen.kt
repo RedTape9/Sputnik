@@ -272,7 +272,7 @@ internal fun PlayerScreen(
                     if (captionsPossible && playback.castDevice == null) {
                         TextButton(onClick = { captions = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("captions")) {
                             Icon(painterResource(R.drawable.captions), null, Modifier.size(18.dp))
-                            Text(stringResource(R.string.captions), Modifier.padding(start = 6.dp))
+                            Text(stringResource(if (playback.captions) R.string.captions else R.string.captions_off), Modifier.padding(start = 6.dp))
                         }
                     }
                     if (playback.failed) {
@@ -315,7 +315,7 @@ internal fun PlayerScreen(
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
         if (tracks) TracksDialog(playback, command) { tracks = false }
         if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
-        if (captions) CaptionsDialog { captions = false }
+        if (captions) CaptionsDialog(playback.captions, { command(Command.Captions(it)) }) { captions = false }
         if (reading && episode != null) TranscriptScreen(episode, transcript, command) { reading = false }
     }
 }

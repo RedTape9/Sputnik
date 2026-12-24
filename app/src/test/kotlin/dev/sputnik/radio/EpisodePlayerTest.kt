@@ -166,4 +166,23 @@ class EpisodePlayerTest {
         assertTrue(player.currentMediaItem?.localConfiguration?.uri.toString().startsWith("content://"))
         assertNull(radio.state.value.blocked)
     }
+
+    @Test fun closingTheSoundToCaptionsTakesEffectAtOnceAndIsRemembered() {
+        val applied = mutableListOf<Boolean>()
+        fun started() = RadioPlayer(
+            player, ListeningPreferences(context), LocalTracks(context), LocalListening(context), podcasts = shelf, applyCaptions = applied::add,
+        ) { now }
+        val first = started()
+        assertTrue(first.state.value.captions)
+        first.command(Command.Captions(false))
+        assertFalse(first.state.value.captions)
+        assertFalse(started().state.value.captions)
+        assertEquals(listOf(true, false, false), applied)
+    }
+
+    @Test fun onlyTheClosedSoundIsKeptFromAndroidsCaptions() {
+        assertEquals(androidx.media3.common.C.ALLOW_CAPTURE_BY_NONE, soundFor(captions = false).allowedCapturePolicy)
+        assertEquals(androidx.media3.common.C.ALLOW_CAPTURE_BY_ALL, soundFor(captions = true).allowedCapturePolicy)
+        assertEquals(androidx.media3.common.C.USAGE_MEDIA, soundFor(captions = false).usage)
+    }
 }

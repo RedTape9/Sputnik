@@ -21,6 +21,7 @@ sealed interface Command {
     data object ClearStations : Command
     data object ClearStatistics : Command
     data class Buffer(val profile: BufferProfile) : Command
+    data class Captions(val allowed: Boolean) : Command
     data class DataLimit(val limitMb: Int?, val atLimit: AtLimit) : Command
     data object ResetData : Command
     data class Recognized(val track: Track) : Command
@@ -63,6 +64,7 @@ class RadioPlayer(
     private val castName: () -> String? = { null },
     private val podcasts: PodcastShelf = RememberedPodcasts(),
     private val savedCopy: (Podcast, Episode) -> String? = { _, _ -> null },
+    private val applyCaptions: (Boolean) -> Unit = {},
     private val now: () -> Long,
 ) : Player.Listener {
     private val timer = SleepTimer()
@@ -98,9 +100,10 @@ class RadioPlayer(
     private var shelf = podcasts.library
     private var speed = 1f
     private var notedAt = 0L
+    private var captions = preferences.captions
 
     private val current = MutableStateFlow(
-        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data, troubled = troubled, podcasts = shelf),
+        Playback(profiles = profiles, history = history, songs = songs, listened = listened, technical = Technical(buffer = buffer), data = data, troubled = troubled, podcasts = shelf, captions = captions),
     )
     val state = current.asStateFlow()
     val canSkip get() = if (show != null) shelf.queue.isNotEmpty() else queue.size > 1
@@ -108,6 +111,7 @@ class RadioPlayer(
     init {
         player.addListener(this)
         applyBuffer(buffer)
+        applyCaptions(captions)
     }
 
     fun start(queue: List<Station>, station: Station, selected: Stream?) {
@@ -260,6 +264,11 @@ class RadioPlayer(
                 preferences.buffer = command.profile
                 buffer = command.profile
                 applyBuffer(buffer)
+            }
+            is Command.Captions -> {
+                preferences.captions = command.allowed
+                captions = command.allowed
+                applyCaptions(captions)
             }
             is Command.RestoreStations -> remember(command.history)
             Command.ClearTracks -> {
@@ -545,6 +554,7 @@ class RadioPlayer(
             castDevice = if (player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) castName().orEmpty() else null,
             dataWarning = station != null && data.warns(today(), connection),
             podcasts = shelf,
+            captions = captions,
             episode = show?.let {
                 EpisodeOnAir(it.podcast, it.episode, player.currentPosition.coerceAtLeast(0), player.duration.takeIf { length -> length > 0 } ?: it.episode.durationMs, speed)
             },

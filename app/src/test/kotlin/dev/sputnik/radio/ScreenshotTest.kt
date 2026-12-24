@@ -255,4 +255,10 @@ class ScreenshotTest {
         compose.setContent { SputnikTheme(false) { WarningScreen(warned, emptyList(), {}, { _, _ -> WarningText("", "") }) {} } }
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/warning-list-light-de.png")
     }
+
+    @Test fun theCaptionsSwitch() {
+        RuntimeEnvironment.setQualifiers("+de")
+        compose.setContent { SputnikTheme(false) { CaptionsDialog(true, {}) {} } }
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/captions-light-de.png")
+    }
 }

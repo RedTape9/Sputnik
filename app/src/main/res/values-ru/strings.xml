@@ -419,4 +419,8 @@
         <item quantity="many">ещё %d предупреждений</item>
         <item quantity="other">ещё %d предупреждения</item>
     </plurals>
+    <string name="captions_switch">Разрешить субтитры для Sputnik</string>
+    <string name="captions_off">Субтитры выкл.</string>
+    <string name="captions_blocked">Sputnik играет без субтитров, даже если они включены в Android. В других приложениях они остаются. На записи экрана в это время нет звука Sputnik.</string>
+    <string name="captions_quality">Много неверных слов? Проверьте на той странице, выбран ли язык, на котором говорят: с другим языком почти ни одно слово не совпадёт. К ошибкам ведут и музыка под голосом, и диалекты. В подкастах текст выпуска обычно точнее, если он есть.</string>
 </resources>

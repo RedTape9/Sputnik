@@ -78,6 +78,8 @@ data class Playback(
     val podcasts: PodcastLibrary = PodcastLibrary(),
     /** The episode that is loaded instead of a live station, with the place in it. */
     val episode: EpisodeOnAir? = null,
+    /** Whether Android may write captions for what Sputnik plays. */
+    val captions: Boolean = true,
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -155,7 +157,7 @@ class PlaybackService : MediaSessionService() {
         val player = ExoPlayer.Builder(this)
             .setLoadControl(loading)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, guardedHttp(counter) { policy.plain })))
-            .setAudioAttributes(AudioAttributes.DEFAULT, true)
+            .setAudioAttributes(soundFor(policy.captions), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
@@ -170,7 +172,10 @@ class PlaybackService : MediaSessionService() {
             output, ListeningPreferences(this), LocalTracks(this), LocalListening(this),
             podcasts = LocalPodcasts(this),
             savedCopy = LocalEpisodeFiles(this)::local,
-            applyBuffer = { loading.profile = it }, castName = { CastSupport.deviceName(this) }, now = SystemClock::elapsedRealtime,
+            applyBuffer = { loading.profile = it },
+            // On the phone's own player: a cast device's sound is never captioned here.
+            applyCaptions = { player.setAudioAttributes(soundFor(it), true) },
+            castName = { CastSupport.deviceName(this) }, now = SystemClock::elapsedRealtime,
         )
         session = MediaSession.Builder(this, StationControls(output, radio)).build()
         addSession(session)
@@ -198,6 +203,14 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 }
+
+/**
+ * Android's captions listen in on the sound an app plays. An app cannot switch them on or off, but it can close
+ * its own sound to them. That closes it to screen recordings as well, which is why it stays open otherwise.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+internal fun soundFor(captions: Boolean): AudioAttributes =
+    if (captions) AudioAttributes.DEFAULT else AudioAttributes.Builder().setAllowedCapturePolicy(C.ALLOW_CAPTURE_BY_NONE).build()
 
 const val LOCAL_PLAYBACK = "dev.sputnik.radio.CONTROL"
 class PlaybackBinder(val radio: RadioPlayer) : android.os.Binder()

@@ -415,4 +415,8 @@
         <item quantity="one">%d weitere Warnung</item>
         <item quantity="other">%d weitere Warnungen</item>
     </plurals>
+    <string name="captions_switch">Untertitel für Sputnik erlauben</string>
+    <string name="captions_off">Untertitel aus</string>
+    <string name="captions_blocked">Sputnik spielt ohne Untertitel, auch wenn sie in Android eingeschaltet sind. Andere Apps behalten ihre. Bildschirmaufnahmen haben so lange keinen Ton von Sputnik.</string>
+    <string name="captions_quality">Viele falsche Wörter? Prüf auf der Seite, ob die Sprache eingestellt ist, die gesprochen wird: Mit der falschen passt kaum ein Wort. Auch Musik unter der Stimme und Dialekte führen zu Fehlern. Bei Podcasts ist das Transkript meist besser, wenn es eines gibt.</string>
 </resources>
