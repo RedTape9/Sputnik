@@ -1,5 +1,6 @@
 package dev.sputnik.radio
 
+import android.app.SearchManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -7,6 +8,7 @@ import android.content.ServiceConnection
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.provider.MediaStore
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -92,6 +94,20 @@ class MainActivity : AppCompatActivity() {
         radio?.let(start) ?: run { pending = start }
     }
 
+    /** "Play … on Sputnik", said to the phone's assistant. Without a name the last station comes back. */
+    private fun spokenRequest(intent: Intent?) {
+        if (intent?.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return
+        val words = intent.getStringExtra(SearchManager.QUERY).orEmpty().trim()
+        intent.action = null
+        val start: (RadioPlayer) -> Unit = { player ->
+            val listened = player.state.value.listened
+            val known = model.state.value.saved
+            if (words.isEmpty()) resume(null, known, listened)?.let { player.resume(it.queue, it.station) }
+            else named(words, known + listened.stations + featuredStations).let { found -> found.firstOrNull()?.let { player.resume(found, it) } }
+        }
+        radio?.let(start) ?: run { pending = start }
+    }
+
     /** A station link shared to the app, or opened with it, shows that station's card. */
     private fun linkReceived(intent: Intent?) {
         val text = when (intent?.action) {
@@ -126,6 +142,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         playRequested(intent)
+        spokenRequest(intent)
         linkReceived(intent)
         podcastRequested(intent)
         warningsRequested(intent)
@@ -135,6 +152,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) playRequested(intent)
+        if (savedInstanceState == null) spokenRequest(intent)
         if (savedInstanceState == null) linkReceived(intent)
         if (savedInstanceState == null) podcastRequested(intent)
         if (savedInstanceState == null) warningsRequested(intent)
