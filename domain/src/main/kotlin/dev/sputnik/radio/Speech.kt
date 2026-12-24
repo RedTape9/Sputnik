@@ -14,8 +14,8 @@ interface Speech {
 /** The languages the phone can write down. */
 enum class Spoken { RU, EN, DE }
 
-/** Text the phone wrote itself. [doneMs] is how far into the episode it reaches. */
-data class OwnTranscript(val text: Transcript = Transcript(), val doneMs: Long = 0, val complete: Boolean = false, val spoken: Spoken = Spoken.EN)
+/** Text the phone wrote itself, or keeps from the show when it is [published]. [doneMs] is how far into the episode it reaches. */
+data class OwnTranscript(val text: Transcript = Transcript(), val doneMs: Long = 0, val complete: Boolean = false, val spoken: Spoken = Spoken.EN, val published: Boolean = false)
 
 private val CYRILLIC = Regex("[а-яё]{3,}", RegexOption.IGNORE_CASE)
 private val WORD = Regex("""\p{L}+""")

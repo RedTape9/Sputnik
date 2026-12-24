@@ -76,6 +76,11 @@
             android:name=".TranscriptService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- Writes planned episodes down while the phone is charging. Only Android itself may start it. -->
+        <service
+            android:name=".TranscriptNight"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".AlarmReceiver" android:exported="false" />
         <!-- Looks for new episodes of followed shows; only scheduled while the listener has switched that on. -->
         <service

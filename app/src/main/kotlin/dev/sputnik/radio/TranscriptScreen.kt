@@ -51,7 +51,7 @@ private sealed interface Reading {
  * and, when there is a way to [delete] it, deleted after a question.
  */
 @Composable
-internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, command: (Command) -> Unit, note: Int? = null, delete: (() -> Unit)? = null, dismiss: () -> Unit) {
+internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, command: (Command) -> Unit, note: Int? = null, delete: (() -> Unit)? = null, deleteInfo: Int = R.string.transcript_delete_info, dismiss: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     var reading by remember(on.episode.id) { mutableStateOf<Reading>(Reading.Loading) }
     LaunchedEffect(on.episode.id, attempt) {
@@ -72,7 +72,7 @@ internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, c
                             Text(stringResource(R.string.transcript), style = MaterialTheme.typography.titleLarge)
                             Text(on.episode.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        (reading as? Reading.Ready)?.let { TranscriptMore(on, it.text, notices, delete) }
+                        (reading as? Reading.Ready)?.let { TranscriptMore(on, it.text, notices, delete, deleteInfo) }
                         IconButton(onClick = dismiss, modifier = Modifier.testTag("transcriptClose")) { Icon(Icons.Default.Close, stringResource(R.string.close)) }
                     }
                     when (val state = reading) {
@@ -92,7 +92,7 @@ internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, c
 
 /** What can be done with the whole text. */
 @Composable
-private fun TranscriptMore(on: EpisodeOnAir, text: Transcript, notices: Notices, delete: (() -> Unit)?) {
+private fun TranscriptMore(on: EpisodeOnAir, text: Transcript, notices: Notices, delete: (() -> Unit)?, deleteInfo: Int) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
@@ -144,7 +144,7 @@ private fun TranscriptMore(on: EpisodeOnAir, text: Transcript, notices: Notices,
     if (asking && delete != null) AlertDialog(
         onDismissRequest = { asking = false },
         title = { Text(stringResource(R.string.transcript_delete_question)) },
-        text = { Text(stringResource(R.string.transcript_delete_info)) },
+        text = { Text(stringResource(deleteInfo)) },
         confirmButton = {
             TextButton(onClick = { asking = false; delete() }, modifier = Modifier.testTag("confirmTranscriptDelete")) {
                 Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
@@ -235,7 +235,7 @@ private fun ColumnScope.TranscriptText(text: Transcript, positionMs: Long, note:
 }
 
 /** The searched words stand out by weight alone, so colour is not needed to see them. */
-private fun marked(text: String, words: String) = buildAnnotatedString {
+internal fun marked(text: String, words: String) = buildAnnotatedString {
     append(text)
     if (words.isEmpty()) return@buildAnnotatedString
     var at = text.indexOf(words, ignoreCase = true)

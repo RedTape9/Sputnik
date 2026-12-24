@@ -363,7 +363,7 @@
     <string name="queue_added">Добавлено в очередь. Выпуск начнётся, когда закончится предыдущий.</string>
     <string name="queue_waiting">В очереди</string>
     <string name="queue_title">Далее</string>
-    <string name="backup_contents">В резервной копии — избранное, подборки, настройки и ваши подкасты с тем, что вы прослушали. Загруженные выпуски в неё не входят.</string>
+    <string name="backup_contents">В резервной копии — избранное, подборки, настройки, сохранённые песни, тексты выпусков и ваши подкасты с тем, что вы прослушали. Загруженные выпуски в неё не входят.</string>
     <string name="your_favorites">Ваше избранное</string>
     <string name="what_to_hear">Что хотите послушать?</string>
     <string name="genre_pop">Поп</string>
@@ -483,4 +483,26 @@
     <string name="transcript_delete">Удалить текст</string>
     <string name="transcript_delete_question">Удалить этот текст?</string>
     <string name="transcript_delete_info">Выпуск останется. Чтобы вернуть текст, телефону придётся записать его заново.</string>
+    <plurals name="transcripts_searchable"><item quantity="one">%1$d текст для чтения и поиска</item><item quantity="few">%1$d текста для чтения и поиска</item><item quantity="many">%1$d текстов для чтения и поиска</item><item quantity="other">%1$d текста для чтения и поиска</item></plurals>
+    <plurals name="transcripts_hits"><item quantity="one">%1$d место</item><item quantity="few">%1$d места</item><item quantity="many">%1$d мест</item><item quantity="other">%1$d места</item></plurals>
+    <plurals name="write_episodes"><item quantity="one">Создать %1$d текст?</item><item quantity="few">Создать %1$d текста?</item><item quantity="many">Создать %1$d текстов?</item><item quantity="other">Создать %1$d текста?</item></plurals>
+    <string name="transcripts">Тексты выпусков</string>
+    <string name="transcripts_none">Поиск по тому, что говорили в выпусках</string>
+    <string name="transcripts_empty">Пока нет текстов. Нажмите значок текста у скачанного выпуска или выберите сразу несколько в разделе «Загружено».</string>
+    <string name="transcripts_search">Поиск по всем текстам</string>
+    <string name="transcripts_no_hits">В ваших текстах этого никто не говорит.</string>
+    <string name="transcripts_published">Текст от подкаста</string>
+    <string name="transcripts_unfinished">Записано до %1$s</string>
+    <string name="transcript_delete_published">Выпуск останется. Текст публикует подкаст, он загрузится снова при следующем открытии.</string>
+    <string name="write_episodes_info">Телефон запишет их по очереди. Язык он определит по названиям.</string>
+    <string name="write_charging">Во время зарядки</string>
+    <string name="write_now">Сейчас</string>
+    <string name="write_waiting">Начнётся, когда телефон встанет на зарядку, и продолжится, пока всё не будет записано.</string>
+    <string name="write_forget">Не создавать</string>
+    <string name="write_picked">Создать тексты для выбранных: %1$d</string>
+    <string name="write_share">текст %1$d %%</string>
+    <string name="write_planned">текст во время зарядки</string>
+    <string name="write_soon">текст скоро</string>
+    <string name="pick_heard">Выбрать прослушанные</string>
+    <string name="transcripts_clear">Очистить поиск</string>
 </resources>

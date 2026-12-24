@@ -49,6 +49,7 @@ import kotlinx.coroutines.withContext
 internal sealed interface PodcastRoute {
     data object Browse : PodcastRoute
     data object Downloads : PodcastRoute
+    data object Transcripts : PodcastRoute
     data class Show(val podcast: Podcast, val cameFrom: PodcastRoute = Browse) : PodcastRoute
 }
 
@@ -176,7 +177,7 @@ internal fun PodcastScreen(
         when {
             picking.active -> picking.end()
             route is PodcastRoute.Show -> navigate(route.cameFrom)
-            route == PodcastRoute.Downloads -> navigate(PodcastRoute.Browse)
+            route == PodcastRoute.Downloads || route == PodcastRoute.Transcripts -> navigate(PodcastRoute.Browse)
             else -> dismiss()
         }
     }
@@ -193,6 +194,7 @@ internal fun PodcastScreen(
                             picking.active -> stringResource(R.string.picked, picking.picked.size)
                             route is PodcastRoute.Show -> route.podcast.title
                             route == PodcastRoute.Downloads -> stringResource(R.string.downloaded)
+                            route == PodcastRoute.Transcripts -> stringResource(R.string.transcripts)
                             else -> stringResource(R.string.podcasts)
                         },
                         Modifier.padding(start = 4.dp).weight(1f).testTag("podcastTitle"),
@@ -202,10 +204,14 @@ internal fun PodcastScreen(
                 }
                 Box(Modifier.weight(1f)) {
                     when (route) {
-                        PodcastRoute.Browse -> BrowsePodcasts(catalog, playback.podcasts, navigate, files)
+                        PodcastRoute.Browse -> BrowsePodcasts(catalog, playback.podcasts, navigate, files, ownTranscripts)
                         PodcastRoute.Downloads -> DownloadsPage(
                             playback, files, ownTranscripts, picking, { writing = it }, { navigate(PodcastRoute.Show(it, PodcastRoute.Downloads)) }, command,
                         )
+                        PodcastRoute.Transcripts -> TranscriptsPage(ownTranscripts, writing, { writing = it }) { entry, at ->
+                            if (playback.episode?.let { Started(it.podcast, it.episode).key } != entry.key) command(Command.PlayEpisode(entry.podcast, entry.episode))
+                            command(Command.Seek(at))
+                        }
                         is PodcastRoute.Show -> ShowPage(route.podcast, catalog, playback, command, files, ownTranscripts, picking) { writing = it }
                     }
                     // While picking, the message moves up: the buttons below must stay in reach.
@@ -235,6 +241,7 @@ private fun BrowsePodcasts(
     library: PodcastLibrary,
     navigate: (PodcastRoute) -> Unit,
     files: EpisodeFiles,
+    own: OwnTranscripts,
 ) {
     var typed by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf("") }
@@ -259,9 +266,13 @@ private fun BrowsePodcasts(
             )
         }
         if (!searching) item {
+            Column {
             // What is on the device comes first: it is what still plays in a tunnel or on a plane.
             val (count, bytes) = produceState(0 to 0L, files) { value = withContext(podcastLoading) { files.kept().size to files.bytes() } }.value
             DownloadsEntry(count, bytes, Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { navigate(PodcastRoute.Downloads) }
+            val texts = produceState(-1, own) { value = withContext(podcastLoading) { own.all().size } }.value
+            if (texts > 0 || texts == 0 && own.languages.isNotEmpty()) TranscriptsEntry(texts, Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { navigate(PodcastRoute.Transcripts) }
+            }
         }
         if (!searching && library.subscriptions.isNotEmpty()) {
             item { SectionTitle(R.string.podcast_following) }

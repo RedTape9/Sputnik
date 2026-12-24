@@ -363,7 +363,7 @@
     <string name="queue_added">Added to the queue. It starts when the episode before it is over.</string>
     <string name="queue_waiting">In the queue</string>
     <string name="queue_title">Up next</string>
-    <string name="backup_contents">The backup holds favorites, collections, settings, and your podcasts with what you have heard. Downloaded episodes are not part of it.</string>
+    <string name="backup_contents">The backup holds favorites, collections, settings, saved songs, transcripts, and your podcasts with what you have heard. Downloaded episodes are not part of it.</string>
     <string name="your_favorites">Your favorites</string>
     <string name="what_to_hear">What would you like to hear?</string>
     <string name="genre_pop">Pop</string>
@@ -481,4 +481,26 @@
     <string name="transcript_delete">Delete transcript</string>
     <string name="transcript_delete_question">Delete this transcript?</string>
     <string name="transcript_delete_info">The episode stays. To get the text back, your phone has to write it again.</string>
+    <plurals name="transcripts_searchable"><item quantity="one">%1$d transcript to read and search</item><item quantity="other">%1$d transcripts to read and search</item></plurals>
+    <plurals name="transcripts_hits"><item quantity="one">%1$d passage</item><item quantity="other">%1$d passages</item></plurals>
+    <plurals name="write_episodes"><item quantity="one">Create %1$d transcript?</item><item quantity="other">Create %1$d transcripts?</item></plurals>
+    <string name="transcripts">Transcripts</string>
+    <string name="transcripts_none">Search what was said in your episodes</string>
+    <string name="transcripts_empty">No transcripts yet. Open a downloaded episode and tap the transcript symbol, or select several under Downloaded.</string>
+    <string name="transcripts_search">Search all transcripts</string>
+    <string name="transcripts_no_hits">Nobody says that in your transcripts.</string>
+    <string name="transcripts_published">Text of the podcast</string>
+    <string name="transcripts_unfinished">Written up to %1$s</string>
+    <string name="transcript_delete_published">The episode stays. The text comes from the podcast and is loaded again when you open it.</string>
+    <string name="write_episodes_info">Your phone writes them down one after another. It guesses the language from the titles.</string>
+    <string name="write_charging">When charging</string>
+    <string name="write_now">Now</string>
+    <string name="write_waiting">Starts as soon as the phone is charging, and goes on until everything is written.</string>
+    <string name="write_forget">Do not create</string>
+    <string name="write_picked">Create transcripts for selected: %1$d</string>
+    <string name="write_share">transcript %1$d %%</string>
+    <string name="write_planned">transcript when charging</string>
+    <string name="write_soon">transcript soon</string>
+    <string name="pick_heard">Select heard</string>
+    <string name="transcripts_clear">Clear search</string>
 </resources>

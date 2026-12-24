@@ -93,7 +93,7 @@ private const val MANY = 10
 
 /** What can be done with the picked episodes. [fetch] and [delete] are those among them that can be fetched or deleted. */
 @Composable
-internal fun PickingBar(picking: Picking, all: Collection<String>, fetch: List<Started>, delete: List<Started>, files: EpisodeFiles, watch: SavedWatch) {
+internal fun PickingBar(picking: Picking, all: Collection<String>, fetch: List<Started>, delete: List<Started>, files: EpisodeFiles, watch: SavedWatch, write: List<Started>? = null, own: OwnTranscripts = NoOwnTranscripts) {
     val scope = rememberCoroutineScope()
     var deleting by remember { mutableStateOf<Pair<List<Started>, Long>?>(null) }
     var fetching by remember { mutableStateOf<List<Started>?>(null) }
@@ -112,12 +112,24 @@ internal fun PickingBar(picking: Picking, all: Collection<String>, fetch: List<S
             dismissButton = { TextButton(onClick = { fetching = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+    var writing by remember { mutableStateOf<List<Started>?>(null) }
+    writing?.let { entries -> WriteManyDialog(entries, own, { writing = null }) { writing = null; picking.end() } }
     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { picking.toggleAll(all) }, modifier = Modifier.heightIn(min = 48.dp).testTag("pickAll")) {
                 Text(stringResource(if (all.isNotEmpty() && picking.picked.containsAll(all)) R.string.pick_none else R.string.pick_all), maxLines = 1)
             }
             Spacer(Modifier.weight(1f))
+            if (write != null) {
+                val spokenWrite = stringResource(R.string.write_picked, write.size)
+                TextButton(
+                    onClick = { writing = write }, enabled = write.isNotEmpty(),
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spokenWrite }.testTag("writePicked"),
+                ) {
+                    Icon(painterResource(R.drawable.transcript), null, Modifier.size(20.dp))
+                    Text("${write.size}", Modifier.padding(start = 6.dp))
+                }
+            }
             val spokenFetch = stringResource(R.string.fetch_picked, fetch.size)
             TextButton(
                 onClick = { if (fetch.size > MANY) fetching = fetch else { fetchNow(fetch); picking.end() } }, enabled = fetch.isNotEmpty(),
@@ -236,7 +248,14 @@ internal fun DownloadsPage(
                 item { Box(Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) { Notice(R.string.downloads_empty) } }
             } else {
                 item {
-                    Text(summary(kept.size, kept.sumOf { it.bytes }), Modifier.padding(horizontal = 8.dp).testTag("downloadsTotal"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val heard = kept.filter { playback.podcasts.progressOf(it.entry.podcast, it.entry.episode)?.done == true }.map { it.entry.key }
+                    Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(summary(kept.size, kept.sumOf { it.bytes }), Modifier.weight(1f).testTag("downloadsTotal"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // The quick way to tidy up; deleting still asks.
+                        if (heard.isNotEmpty()) TextButton(onClick = { if (!picking.active) picking.start(); picking.toggleAll(heard) }, modifier = Modifier.heightIn(min = 48.dp).testTag("pickHeard")) {
+                            Text(stringResource(R.string.pick_heard), maxLines = 1)
+                        }
+                    }
                 }
             }
             shows.forEach { show ->
@@ -249,7 +268,10 @@ internal fun DownloadsPage(
         if (picking.active) {
             val picked = kept.filter { it.entry.key in picking.picked }
             // What is here need not be fetched; what failed can be tried again.
-            PickingBar(picking, kept.map { it.entry.key }, picked.filter { it.state == Saved.FAILED }.map { it.entry }, picked.map { it.entry }, files, watch)
+            PickingBar(
+                picking, kept.map { it.entry.key }, picked.filter { it.state == Saved.FAILED }.map { it.entry }, picked.map { it.entry }, files, watch,
+                write = picked.filter { it.state == Saved.YES && it.entry.episode.transcripts.isEmpty() }.map { it.entry }.takeIf { own.languages.isNotEmpty() }, own = own,
+            )
         }
     }
 }
@@ -355,6 +377,8 @@ internal fun KeptRow(
     write: (Started) -> Unit, command: (Command) -> Unit,
 ) {
     val entry = kept.entry
+    val doing by own.work.collectAsState()
+    val work = doing.firstOrNull { it.key == transcriptKey(entry.podcast, entry.episode) }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
             .playOrPick(picking, entry.key) { command(Command.PlayEpisode(entry.podcast, entry.episode)) }
@@ -371,6 +395,10 @@ internal fun KeptRow(
                     else -> stringResource(R.string.size_mb, kept.bytes / 1_000_000)
                 },
                 leftOf(library.progressOf(entry.podcast, entry.episode), entry.episode),
+                work?.takeIf { it.step != TranscriptStep.FAILED }?.let { doing ->
+                    doing.share?.takeIf { doing.step == TranscriptStep.WRITING }?.let { stringResource(R.string.write_share, (it * 100).toInt()) }
+                        ?: stringResource(if (doing.step == TranscriptStep.PLANNED) R.string.write_planned else R.string.write_soon)
+                },
             )
             Text(
                 facts.joinToString(", "), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
