@@ -22,10 +22,12 @@ class PlaybackServiceTest {
         try {
             assertEquals(1, service.sessions.size)
             val player = service.sessions.single().player
-            val station = Station("1", "Space", "DE", "de", emptyList())
-            player.setMediaItem(station.mediaItem(Stream("https://example.org/mobile", "AAC", 96)))
-            player.setMediaItem(station.mediaItem(Stream("https://example.org/hq", "MP3", 320)))
-            assertEquals(1, player.mediaItemCount)
+            val station = Station("1", "Space", "DE", "de", listOf(Stream("https://example.org/hq", "MP3", 320)))
+            LocalFavorites(service).save(listOf(station))
+            (service.onBind(Intent(LOCAL_PLAYBACK)) as PlaybackBinder).radio.connectionChanged(Connection(wifi = true))
+            player.setMediaItem(station.mediaItem(Stream("https://stranger.example/live", "AAC", 96)))
+            assertEquals("addresses from outside are not played", 0, player.mediaItemCount)
+            player.setMediaItem(androidx.media3.common.MediaItem.Builder().setMediaId("station|favorites|1").build())
             assertEquals("https://example.org/hq", player.currentMediaItem?.localConfiguration?.uri.toString())
         } finally {
             controller.destroy()

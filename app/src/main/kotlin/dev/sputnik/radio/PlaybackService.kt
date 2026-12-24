@@ -9,6 +9,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -29,7 +30,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import androidx.media3.session.MediaLibraryService
 
 fun Station.mediaItem(stream: Stream): MediaItem = MediaItem.Builder()
     .setMediaId(id)
@@ -112,8 +113,9 @@ fun Player.snapshot() = Playback(
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
-class PlaybackService : MediaSessionService() {
-    private lateinit var session: MediaSession
+class PlaybackService : MediaLibraryService() {
+    private lateinit var session: MediaLibrarySession
+    private val aside = Executors.newSingleThreadExecutor()
     private lateinit var radio: RadioPlayer
     private lateinit var connectivity: ConnectivityManager
     private var release: () -> Unit = {}
@@ -186,13 +188,38 @@ class PlaybackService : MediaSessionService() {
             nextStation = levels::expect,
             castName = { CastSupport.deviceName(this) }, now = SystemClock::elapsedRealtime,
         )
-        session = MediaSession.Builder(this, StationControls(output, radio)).build()
+        val library = carLibrary(policy)
+        val controls = StationControls(output, radio) { id ->
+            library.chosen(id)?.let { radio.resume(it.stations, it.station) } ?: library.entry(id)?.let { radio.command(Command.PlayEpisode(it.podcast, it.episode)) }
+        }
+        session = MediaLibrarySession.Builder(this, controls, CarSession(packageName, library, aside)).build()
         addSession(session)
         connectivity = getSystemService(ConnectivityManager::class.java)
         connectivity.registerDefaultNetworkCallback(networkCallback, handler)
         refreshNetwork()
         PlaybackLink.commands = radio::command
         handler.post(ticker)
+    }
+
+    private fun carLibrary(policy: StreamPolicy): CarLibrary {
+        fun drawing(name: Int) = Uri.parse("android.resource://$packageName/$name")
+        val directory = PodcastDirectory({ policy.plain })
+        return CarLibrary(
+            CarNames(getString(R.string.app_name), getString(R.string.favorites), getString(R.string.library_heard), getString(R.string.podcasts), getString(R.string.downloaded)),
+            favorites = { LocalFavorites(this).load() }, heard = { radio.state.value.listened.stations }, podcasts = { radio.state.value.podcasts },
+            kept = { LocalEpisodeFiles(this).let { files -> files.kept().filter { files.state(it.podcast, it.episode) == Saved.YES } } },
+            episodes = directory::episodes, picture = { CarPictures.of(this, it) },
+            icon = { name ->
+                drawing(
+                    when (name) {
+                        "star" -> R.drawable.star_outline
+                        "recent" -> R.drawable.history
+                        "podcasts" -> R.drawable.genre_talk
+                        else -> R.drawable.downloaded
+                    },
+                )
+            },
+        )
     }
 
     override fun onBind(intent: Intent?): IBinder? =
@@ -209,6 +236,7 @@ class PlaybackService : MediaSessionService() {
         removeSession(session)
         release()
         session.release()
+        aside.shutdown()
         super.onDestroy()
     }
 }
