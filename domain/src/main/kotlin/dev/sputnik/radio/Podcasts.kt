@@ -14,6 +14,8 @@ data class Episode(
     val type: String = "",
     /** The episode's own page on the web, when the feed names one. */
     val link: String = "",
+    /** The places where the show publishes the episode as text; empty when it does not. */
+    val transcripts: List<TranscriptSource> = emptyList(),
 )
 
 /** How far the listener got in one episode and when they last listened to it. */
@@ -194,6 +196,9 @@ interface PodcastCatalog {
     fun search(term: String, country: String): List<Podcast>
     fun top(country: String): List<Podcast>
     fun episodes(podcast: Podcast): List<Episode>
+
+    /** The episode's text as published by the show; empty when there is none. */
+    fun transcript(episode: Episode): Transcript = Transcript()
 }
 
 /** Whether an episode is kept on the device for listening without a connection. */

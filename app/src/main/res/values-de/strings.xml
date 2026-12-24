@@ -133,7 +133,7 @@
     <string name="privacy">Datenschutz und Daten</string>
     <string name="privacy_local">Sputnik funktioniert ohne Konto und ohne eigene Werbung. Favoriten, Verläufe und Einstellungen bleiben auf diesem Gerät.</string>
     <string name="privacy_network_title">Server, die die App anspricht</string>
-    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\n• Apple (itunes.apple.com): Podcast-Suche und Charts.\n• Der Server jedes Podcasts, den du öffnest: Folgenliste, Bilder und Ton. Wenn du „Neue Folgen melden“ einschaltest, werden die Server deiner abonnierten Podcasts zusätzlich etwa alle sechs Stunden im Hintergrund abgefragt.\nJeder dieser Server sieht deine IP-Adresse. Ein Sender, der nur über http sendet, wird unverschlüsselt erreicht, sofern du das nicht unter Einstellungen › Sicherheit ausschaltest. An Sputnik wird nichts gesendet.</string>
+    <string name="privacy_network">• Radio Browser (radio-browser.info): Senderliste und Suche.\n• Sender deines Landes und bei einer Suche alle hinterlegten Sender: deren eigene Senderdateien.\n• Der Server des Senders, den du hörst, und Server, die Senderlogos bereitstellen.\n• Adressen, die du selbst eingibst, werden direkt geprüft.\n• Apple (itunes.apple.com): Podcast-Suche und Charts.\n• Der Server jedes Podcasts, den du öffnest: Folgenliste, Bilder, Ton und, wenn du es öffnest, das Transkript. Wenn du „Neue Folgen melden“ einschaltest, werden die Server deiner abonnierten Podcasts zusätzlich etwa alle sechs Stunden im Hintergrund abgefragt.\nJeder dieser Server sieht deine IP-Adresse. Ein Sender, der nur über http sendet, wird unverschlüsselt erreicht, sofern du das nicht unter Einstellungen › Sicherheit ausschaltest. An Sputnik wird nichts gesendet.</string>
     <string name="privacy_delete_title">Gespeicherte Daten löschen</string>
     <string name="clear_catalog">Gespeicherte Senderliste löschen</string>
     <string name="clear_listening">Hörverlauf löschen</string>
@@ -373,4 +373,18 @@
     <string name="genre_classical">Klassik</string>
     <string name="genre_news">Nachrichten und Talk</string>
     <string name="genre_sport">Sport</string>
+    <string name="transcript">Transkript</string>
+    <string name="transcript_search">Im Text suchen</string>
+    <string name="transcript_previous">Vorheriger Treffer</string>
+    <string name="transcript_next">Nächster Treffer</string>
+    <string name="transcript_follow">Wieder mitlaufen</string>
+    <string name="transcript_play_here">Ab hier abspielen</string>
+    <string name="transcript_failed">Der Text dieser Folge lässt sich gerade nicht laden.</string>
+    <string name="transcript_note">Der Text kommt vom Podcast selbst und kann Fehler enthalten. Spielt der Podcast jedem Hörer andere Werbung ein, kann der Text vor- oder nachgehen.</string>
+    <string name="transcript_note_untimed">Der Text kommt vom Podcast selbst und kann Fehler enthalten. Er enthält keine Zeiten und kann deshalb nicht mitlaufen.</string>
+    <string name="captions">Untertitel</string>
+    <string name="captions_what">Android kann mitschreiben, was gerade gesprochen wird, bei Radio und Podcasts. Das passiert auf deinem Handy; der Ton wird nirgendwohin geschickt.</string>
+    <string name="captions_how">Öffne die Seite, schalte „Automatische Untertitel“ ein und komm zurück. Oder drück beim Hören eine Lautstärketaste und tippe dort auf das Untertitel-Zeichen.</string>
+    <string name="captions_limits">Nicht jedes Handy hat automatische Untertitel, und die Sprachen hängen vom Gerät ab. Russisch braucht ein neueres Modell mit Android 14. Lieder werden nicht mitgeschrieben, und der Akku wird stärker belastet.</string>
+    <string name="captions_open">Untertitel öffnen</string>
 </resources>

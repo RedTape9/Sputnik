@@ -157,6 +157,15 @@ class ScreenshotTest {
         summary = "Eine einfache Frage mit einer überraschend tiefen Antwort: Olbers' Paradoxon und das Alter des Universums.",
     )
     private val shows = object : PodcastCatalog {
+        override fun transcript(episode: Episode) = Transcript(
+            listOf(
+                TranscriptLine(0, "Willkommen zu einer neuen Folge. Heute schauen wir in den Nachthimmel.", "Anna"),
+                TranscriptLine(9_000, "Und fragen uns, warum er eigentlich dunkel ist.", "Ben"),
+                TranscriptLine(18_000, "Das klingt nach einer Kinderfrage, aber Astronomen haben lange darüber gestritten.", "Anna"),
+                TranscriptLine(29_000, "Wenn das Weltall unendlich groß und voller Sterne wäre, müsste der Himmel überall hell sein.", "Anna"),
+                TranscriptLine(41_000, "Genau. Dieses Rätsel hat sogar einen Namen: das Olberssche Paradoxon.", "Ben"),
+            ),
+        )
         override fun search(term: String, country: String) = listOf(science)
         override fun top(country: String) = listOf(daily, science, daily.copy(id = "13", title = "Lage der Nation"), science.copy(id = "14", title = "Geschichten aus der Geschichte"))
         override fun episodes(podcast: Podcast) = (1..6).map(::episode)
@@ -200,5 +209,27 @@ class ScreenshotTest {
             episode = EpisodeOnAir(science, episode(2), 9 * 60_000L, 22 * 60_000L, 1.2f), connection = Connection(true),
         )
         podcastShot("podcasts-player-dark-de", "de", true, on) { compose.onNodeWithTag("expandPlayer").performClick() }
+    }
+
+    private val written get() = episode(2).copy(transcripts = listOf(TranscriptSource("https://science.example/2.vtt", "text/vtt")))
+
+    @Test fun episodeThatOffersItsText() {
+        val carried = written.asStation(science)
+        val on = Playback(
+            stationId = carried.id, title = carried.name, station = carried, stream = carried.streams.first(), active = true, podcasts = library,
+            episode = EpisodeOnAir(science, written, 22_000L, 22 * 60_000L, 1f), connection = Connection(true),
+        )
+        podcastShot("transcript-player-light-ru", "ru", false, on) { compose.onNodeWithTag("expandPlayer").performClick() }
+    }
+
+    /** The page alone: with the player's window below it, the picture would show the player. */
+    @Test fun theTextFollowingTheVoice() {
+        RuntimeEnvironment.setQualifiers("+de")
+        podcastLoading = Dispatchers.Unconfined
+        compose.setContent { SputnikTheme(false) { TranscriptScreen(EpisodeOnAir(science, written, 22_000L, 22 * 60_000L, 1f), shows::transcript, {}) {} } }
+        compose.onNodeWithTag("transcriptQuery").performTextInput("himmel")
+        compose.waitForIdle()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/transcript-light-de.png")
+        podcastLoading = Dispatchers.IO
     }
 }

@@ -54,6 +54,18 @@ class PodcastDirectory(
         return parsePodcastFeed(load(podcast.feed), open)
     }
 
+    override fun transcript(episode: Episode): Transcript {
+        val open = plain()
+        val source = bestTranscript(episode.transcripts.filter { isSecureStream(it.url) || (open && isWebStream(it.url)) }) ?: return Transcript()
+        val text = load(source.url)
+        return when (source.format) {
+            TranscriptFormat.VTT, TranscriptFormat.SRT -> parseCues(text)
+            TranscriptFormat.JSON -> parseJsonTranscript(text)
+            TranscriptFormat.HTML -> parseHtmlTranscript(text)
+            TranscriptFormat.TEXT -> parsePlainTranscript(text)
+        }
+    }
+
     private fun shows(answer: JsonObject): List<Podcast> {
         val open = plain()
         return answer.get("results")?.takeIf { it.isJsonArray }?.asJsonArray?.toList().orEmpty().mapNotNull { it.asObject()?.toPodcast(open) }.distinctBy { it.id }
@@ -105,6 +117,34 @@ private fun Element.child(name: String): Element? {
     return null
 }
 
+/**
+ * JSON texts come in two shapes: the podcast namespace's "segments" with startTime, body and speaker,
+ * and a bare list with start and text, as large hosts publish it. Times are seconds in both.
+ */
+fun parseJsonTranscript(json: String): Transcript = runCatching {
+    val root = JsonParser.parseString(json.removePrefix("\uFEFF"))
+    val pieces = (if (root.isJsonArray) root.asJsonArray else root.asJsonObject.getAsJsonArray("segments")).mapNotNull { entry ->
+        val piece = entry.asObject() ?: return@mapNotNull null
+        val said = piece.text("body").ifEmpty { piece.text("text") }.replace(Regex("\\s+"), " ")
+        val start = piece.text("startTime").ifEmpty { piece.text("start") }.toDoubleOrNull()
+        if (said.isEmpty()) null else TranscriptLine(start?.let { (it * 1000).toLong() }, said, piece.text("speaker"))
+    }
+    Transcript(joined(pieces))
+}.getOrDefault(Transcript())
+
+private fun Element.transcripts(plain: Boolean): List<TranscriptSource> {
+    val found = mutableListOf<TranscriptSource>()
+    var node = firstChild
+    while (node != null) {
+        if (node is Element && (node.localName ?: node.nodeName) == "transcript") {
+            val url = node.getAttribute("url").trim()
+            if (isSecureStream(url) || (plain && isWebStream(url))) found += TranscriptSource(url, node.getAttribute("type").trim().lowercase(), node.getAttribute("language").trim())
+        }
+        node = node.nextSibling
+    }
+    return found
+}
+
 private fun Element.childText(name: String): String = child(name)?.textContent?.trim().orEmpty()
 
 private fun Element.toEpisode(plain: Boolean): Episode? {
@@ -121,6 +161,7 @@ private fun Element.toEpisode(plain: Boolean): Episode? {
         summary = summary.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(SUMMARY),
         type = enclosure.getAttribute("type").trim().lowercase(),
         link = childText("link").takeIf(::isSecureStream).orEmpty(),
+        transcripts = transcripts(plain),
     )
 }
 
@@ -159,7 +200,7 @@ object PodcastStorage {
     fun decodeEpisodes(text: String): List<Started> = decode(text).started
 
     private fun Podcast.stored() = StoredPodcast(id, title, author, feed, artwork)
-    private fun Episode.stored() = StoredEpisode(id, title, audio, publishedAt, durationMs, summary, type, link)
+    private fun Episode.stored() = StoredEpisode(id, title, audio, publishedAt, durationMs, summary, type, link, transcripts.map { StoredText(it.url, it.type, it.language) })
 
     /** Gson bypasses Kotlin null-safety, so stored shapes are nullable and validated before reaching the domain. */
     private class Stored(val follows: List<StoredFollow?>?, val progress: List<StoredProgress?>?, val started: List<StoredStarted?>?, val queue: List<StoredStarted?>?)
@@ -174,10 +215,13 @@ object PodcastStorage {
             return Podcast(id?.takeIf(String::isNotBlank) ?: return null, title?.takeIf(String::isNotBlank) ?: return null, author.orEmpty(), address, artwork?.takeIf(::isSecureStream).orEmpty())
         }
     }
-    private class StoredEpisode(val id: String?, val title: String?, val audio: String?, val publishedAt: Long?, val durationMs: Long?, val summary: String?, val type: String?, val link: String?) {
+    private class StoredEpisode(val id: String?, val title: String?, val audio: String?, val publishedAt: Long?, val durationMs: Long?, val summary: String?, val type: String?, val link: String?, val texts: List<StoredText?>?) {
         fun episode(): Episode? {
             val address = audio?.takeIf(::isWebStream) ?: return null
-            return Episode(id?.takeIf(String::isNotBlank) ?: return null, title?.takeIf(String::isNotBlank) ?: return null, address, publishedAt, durationMs, summary.orEmpty(), type.orEmpty(), link?.takeIf(::isSecureStream).orEmpty())
+            return Episode(id?.takeIf(String::isNotBlank) ?: return null, title?.takeIf(String::isNotBlank) ?: return null, address, publishedAt, durationMs, summary.orEmpty(), type.orEmpty(), link?.takeIf(::isSecureStream).orEmpty(), texts.orEmpty().mapNotNull { it?.source() })
         }
+    }
+    private class StoredText(val url: String?, val type: String?, val language: String?) {
+        fun source(): TranscriptSource? = url?.takeIf(::isWebStream)?.let { TranscriptSource(it, type.orEmpty(), language.orEmpty()) }
     }
 }
