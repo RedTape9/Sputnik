@@ -66,6 +66,7 @@ class PodcastScreenTest {
         compose.waitForIdle()
         assertEquals(listOf("top:US"), asked)
         compose.onNodeWithText("Popular right now").assertExists()
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasText("Catalog: Apple Podcasts"))
         compose.onNodeWithText("Catalog: Apple Podcasts").assertExists()
         compose.onNodeWithTag("show-11").assertTextContains("The Daily").performClick()
         compose.onNodeWithText("A Paper").assertExists()

@@ -118,11 +118,23 @@ internal fun PodcastSettingsDialog(
                     Switch(checked = announcing, onCheckedChange = null)
                 }
                 Text(stringResource(R.string.news_info), style = MaterialTheme.typography.bodySmall)
+                var forgetting by remember { mutableStateOf(false) }
+                if (forgetting) AlertDialog(
+                    onDismissRequest = { forgetting = false },
+                    title = { Text(stringResource(R.string.speech_models_question)) },
+                    text = { Text(stringResource(R.string.speech_models_again)) },
+                    confirmButton = {
+                        TextButton(onClick = { forgetting = false; transcripts.forgetModels(); changes++ }, modifier = Modifier.testTag("confirmForgetModels")) {
+                            Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { forgetting = false }) { Text(stringResource(R.string.cancel)) } },
+                )
                 val taken = remember(changes) { transcripts.modelBytes() }
                 if (taken > 0) {
                     Text(stringResource(R.string.speech_models), Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.speech_models_size, (taken + 999_999) / 1_000_000), Modifier.testTag("speechModels"), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { transcripts.forgetModels(); changes++ }, modifier = Modifier.heightIn(min = 48.dp).testTag("forgetModels")) {
+                    TextButton(onClick = { forgetting = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("forgetModels")) {
                         Text(stringResource(R.string.speech_models_delete))
                     }
                 }

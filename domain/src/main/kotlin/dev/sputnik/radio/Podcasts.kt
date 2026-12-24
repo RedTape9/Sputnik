@@ -217,5 +217,8 @@ interface EpisodeFiles {
 
     /** Everything that is saved or being saved, the newest first. */
     fun kept(): List<Started>
-    fun bytes(): Long
+    fun bytes(): Long = kept().sumOf { bytes(it.podcast, it.episode) }
+
+    /** What one saved episode takes up; 0 while it is not here. */
+    fun bytes(podcast: Podcast, episode: Episode): Long
 }

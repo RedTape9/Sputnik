@@ -19,7 +19,7 @@ object NoEpisodeFiles : EpisodeFiles {
     override fun remove(podcast: Podcast, episode: Episode) = Unit
     override fun local(podcast: Podcast, episode: Episode): String? = null
     override fun kept() = emptyList<Started>()
-    override fun bytes() = 0L
+    override fun bytes(podcast: Podcast, episode: Episode) = 0L
 }
 
 /** Where saved episodes go: the app's own folder, or one the listener picked with Android's folder chooser. */
@@ -86,7 +86,7 @@ class DocumentFolders(context: Context) : SharedFolders {
     }.getOrNull()
 }
 
-/** Episodes being carried into the listener's folder right now, across every instance in this process. */
+/** Episodes being carried into the listener's folder right now, across every instance in this process. Also guards the list of saved episodes. */
 private val carrying = mutableSetOf<String>()
 
 /**
@@ -188,10 +188,13 @@ class LocalEpisodeFiles(
             .setAllowedOverMetered(!limits.wifiOnly)
             .setAllowedOverRoaming(!limits.blockRoaming)
         val id = runCatching { downloads.enqueue(request) }.getOrNull() ?: return false
-        val list = listOf(Started(podcast, episode)) + kept().filterNot { key(it.podcast, it.episode) == key }
-        notes.edit {
-            putLong("id:$key", id)
-            putString("list", PodcastStorage.encodeEpisodes(list))
+        // Many episodes at once are saved off the main thread, while a tap or a finished download may change the list too.
+        synchronized(carrying) {
+            val list = listOf(Started(podcast, episode)) + kept().filterNot { key(it.podcast, it.episode) == key }
+            notes.edit {
+                putLong("id:$key", id)
+                putString("list", PodcastStorage.encodeEpisodes(list))
+            }
         }
         return true
     }
@@ -212,15 +215,13 @@ class LocalEpisodeFiles(
 
     override fun kept(): List<Started> = PodcastStorage.decodeEpisodes(notes.getString("list", null) ?: "null")
 
-    override fun bytes(): Long = kept().sumOf { entry ->
-        val key = key(entry.podcast, entry.episode)
-        when {
-            state(entry.podcast, entry.episode) != Saved.YES -> 0
-            else -> notes.getString("doc:$key", null)?.let { folders.size(it) ?: 0 } ?: file(key, entry.episode)?.length() ?: 0
-        }
+    override fun bytes(podcast: Podcast, episode: Episode): Long {
+        if (state(podcast, episode) != Saved.YES) return 0
+        val key = key(podcast, episode)
+        return notes.getString("doc:$key", null)?.let { folders.size(it) ?: 0 } ?: file(key, episode)?.length() ?: 0
     }
 
-    private fun forget(key: String) {
+    private fun forget(key: String) = synchronized(carrying) {
         val list = kept().filterNot { key(it.podcast, it.episode) == key }
         notes.edit {
             remove("id:$key")

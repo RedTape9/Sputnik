@@ -215,7 +215,7 @@ class OwnTranscriptTest {
             override fun kept() = listOf(Started(show, episode))
             override fun state(podcast: Podcast, episode: Episode) = Saved.YES
         }
-        compose.setContent { SputnikTheme(false) { PodcastScreen(PodcastRoute.Browse, NoPodcasts, Playback(), commands::add, {}, {}, files, own) {} } }
+        compose.setContent { SputnikTheme(false) { PodcastScreen(PodcastRoute.Downloads, NoPodcasts, Playback(), commands::add, {}, {}, files, own) {} } }
         compose.onNodeWithTag("keptTranscript-0").performClick()
         compose.onNodeWithTag("line-1").performClick()
         assertEquals(listOf(Command.PlayEpisode(show, episode), Command.Seek(30_000)), commands)
@@ -225,6 +225,8 @@ class OwnTranscriptTest {
         compose.setContent { SputnikTheme(false) { PodcastSettingsDialog(AppFolderOnly(), RememberedNews(), own, { { } }, { { } }) {} } }
         compose.onNodeWithTag("speechModels").performScrollTo().assertTextContains("250 MB", substring = true)
         compose.onNodeWithTag("forgetModels").performScrollTo().performClick()
+        assertTrue("asked first", own.asked.isEmpty())
+        compose.onNodeWithTag("confirmForgetModels").performClick()
         assertEquals(listOf("forget"), own.asked)
         compose.onNodeWithTag("speechModels").assertDoesNotExist()
     }
