@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
@@ -66,14 +67,14 @@ internal object NoPodcasts : PodcastCatalog {
 /** The catalog is asked off the main thread. Tests replace this so that answers arrive at once. */
 internal var podcastLoading: CoroutineDispatcher = Dispatchers.IO
 
-private sealed interface Loaded<out T> {
+internal sealed interface Loaded<out T> {
     data object Busy : Loaded<Nothing>
     data object Failed : Loaded<Nothing>
     data class Ready<T>(val value: T) : Loaded<T>
 }
 
 @Composable
-private fun <T> loaded(key: Any?, attempt: Int, ask: () -> T): Loaded<T> =
+internal fun <T> loaded(key: Any?, attempt: Int, ask: () -> T): Loaded<T> =
     produceState<Loaded<T>>(Loaded.Busy, key, attempt) {
         value = Loaded.Busy
         value = try {
@@ -88,69 +89,6 @@ private fun <T> loaded(key: Any?, attempt: Int, ask: () -> T): Loaded<T> =
 internal fun PodcastArt(podcast: Podcast, size: Dp, corner: Dp = 14.dp) {
     val standIn = remember(podcast) { Station(PODCAST + podcast.id, podcast.title, "", "", emptyList(), logo = podcast.artwork) }
     StationAvatar(standIn, size, RoundedCornerShape(corner), if (size > 64.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium)
-}
-
-/** The podcast corner of the start screen: what to go on with, what is followed, and the way to more. */
-@Composable
-internal fun PodcastsBlock(library: PodcastLibrary, command: (Command) -> Unit, open: (PodcastRoute) -> Unit, modifier: Modifier = Modifier, downloads: Int = 0) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.podcasts), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { open(PodcastRoute.Browse) }, modifier = Modifier.heightIn(min = 48.dp).testTag("podcastsOpen")) {
-                Icon(Icons.Default.Search, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.podcasts_discover), Modifier.padding(start = 6.dp))
-            }
-        }
-        val next = library.unfinished.firstOrNull()
-        if (next != null) {
-            val progress = library.progressOf(next.podcast, next.episode)
-            Surface(
-                onClick = { command(Command.PlayEpisode(next.podcast, next.episode)) },
-                modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().testTag("continueEpisode"),
-                shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
-            ) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PodcastArt(next.podcast, 56.dp)
-                    Column(Modifier.padding(horizontal = 12.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(R.string.podcast_continue), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(next.episode.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(leftOf(progress, next.episode) ?: next.podcast.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        progress?.share?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) }
-                    }
-                    Icon(Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-        if (downloads > 0) DownloadsEntry(downloads, null, Modifier.padding(horizontal = 20.dp)) { open(PodcastRoute.Downloads) }
-        if (library.subscriptions.isNotEmpty()) {
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(library.subscriptions, key = { it.podcast.id }) { followed ->
-                    Column(
-                        // Not clipped as a whole: a rounded cut would shave the first letters of the title.
-                        Modifier.width(112.dp).testTag("followed-${followed.podcast.id}")
-                            .clickable(role = Role.Button) { open(PodcastRoute.Show(followed.podcast)) },
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        PodcastArt(followed.podcast, 112.dp, 18.dp)
-                        Text(followed.podcast.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
-                    }
-                }
-            }
-        }
-        if (next == null && library.subscriptions.isEmpty()) {
-            // Nothing followed yet: one calm invitation instead of an empty shelf.
-            Surface(
-                onClick = { open(PodcastRoute.Browse) },
-                modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().testTag("podcastsInvite"),
-                shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
-            ) {
-                Text(
-                    stringResource(R.string.podcasts_invite), Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -169,7 +107,8 @@ internal fun PodcastScreen(
     playback: Playback,
     command: (Command) -> Unit,
     navigate: (PodcastRoute) -> Unit,
-    expandPlayer: () -> Unit,
+    /** The small player, as on the main pages. */
+    mini: @Composable () -> Unit = {},
     files: EpisodeFiles = NoEpisodeFiles,
     ownTranscripts: OwnTranscripts = NoOwnTranscripts,
     /** The bar with the places of the app. */
@@ -178,9 +117,12 @@ internal fun PodcastScreen(
 ) {
     var writing by remember { mutableStateOf<Started?>(null) }
     val picking = remember(route) { Picking() }
+    val first = remember { route }
     val back = {
         when {
             picking.active -> picking.end()
+            // Back leads out of the page that was opened first, wherever it was opened from.
+            route == first -> dismiss()
             route is PodcastRoute.Show -> navigate(route.cameFrom)
             route == PodcastRoute.Downloads || route == PodcastRoute.Transcripts -> navigate(PodcastRoute.Browse)
             else -> dismiss()
@@ -197,7 +139,8 @@ internal fun PodcastScreen(
                     Text(
                         when {
                             picking.active -> stringResource(R.string.picked, picking.picked.size)
-                            route is PodcastRoute.Show -> route.podcast.title
+                            // The page of a show carries its name large, right below.
+                            route is PodcastRoute.Show -> ""
                             route == PodcastRoute.Downloads -> stringResource(R.string.downloaded)
                             route == PodcastRoute.Transcripts -> stringResource(R.string.transcripts)
                             else -> stringResource(R.string.podcasts)
@@ -205,6 +148,10 @@ internal fun PodcastScreen(
                         Modifier.padding(start = 4.dp).weight(1f).testTag("podcastTitle"),
                         style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
+                    if (route is PodcastRoute.Show && !picking.active) {
+                        val context = LocalContext.current
+                        IconButton(onClick = { context.shareText(shareLine(route.podcast)) }, modifier = Modifier.testTag("sharePodcast")) { Icon(painterResource(R.drawable.share), stringResource(R.string.share)) }
+                    }
                     if (picking.possible && !picking.active) PickButton(picking)
                 }
                 Box(Modifier.weight(1f)) {
@@ -233,7 +180,7 @@ internal fun PodcastScreen(
                     }) { writing = null }
                 }
                 if (playback.stationId != null) {
-                    MiniPlayer(playback, { command(Command.Toggle) }, { command(Command.Stop) }, expandPlayer)
+                    mini()
                 }
                 if (!picking.active) places()
             }
@@ -375,14 +322,43 @@ private fun ShowRow(podcast: Podcast, following: Boolean, follow: () -> Unit, op
     }
 }
 
+private enum class Which { ALL, NEW, SAVED }
+
+/** The picture of the show on a soft ground of its own colours, and what it says about itself. */
+@Composable
+private fun ShowHead(podcast: Podcast, about: String, fresh: Int) {
+    Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
+            SoftPicture(podcast.artwork, tintFor(podcast.title).container, Modifier.matchParentSize())
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                PodcastArt(podcast, 112.dp, 16.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(podcast.title, Modifier.testTag("showTitle"), color = Color.White, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (podcast.author.isNotBlank()) Text(podcast.author, color = Color(0xFFE3E5EC), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (fresh > 0) Text(stringResource(R.string.episodes_new, fresh), Modifier.testTag("newEpisodes"), style = MaterialTheme.typography.labelLarge, color = Fresh)
+                }
+            }
+        }
+        if (about.isNotBlank()) {
+            var whole by rememberSaveable(podcast.id) { mutableStateOf(false) }
+            var longer by remember(about) { mutableStateOf(false) }
+            Column(Modifier.clickable(enabled = longer || whole, onClickLabel = stringResource(if (whole) R.string.read_less else R.string.read_more)) { whole = !whole }.testTag("showAbout")) {
+                Text(about, style = MaterialTheme.typography.bodyMedium, maxLines = if (whole) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis, onTextLayout = { if (!whole) longer = it.hasVisualOverflow })
+                if (longer || whole) Text(stringResource(if (whole) R.string.read_less else R.string.read_more), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playback, command: (Command) -> Unit, files: EpisodeFiles, own: OwnTranscripts, picking: Picking, write: (Started) -> Unit) {
     val watch = rememberSavedWatch(files)
     var attempt by remember(podcast.id) { mutableStateOf(0) }
-    val answer = loaded(podcast.id, attempt) { catalog.episodes(podcast) }
+    val answer = loaded(podcast.id, attempt) { catalog.feed(podcast) }
     val library = playback.podcasts
     val following = library.follows(podcast.id)
-    val episodes = (answer as? Loaded.Ready)?.value.orEmpty()
+    val feed = (answer as? Loaded.Ready)?.value
+    val episodes = feed?.episodes.orEmpty()
     val newest = episodes.maxOfOrNull { it.publishedAt ?: 0 } ?: 0
     // What was new when the page opened stays marked while it is open; opening it is what makes it seen.
     var fresh by remember(podcast.id) { mutableStateOf<Set<String>?>(null) }
@@ -397,35 +373,45 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
     val day = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     SideEffect { picking.possible = episodes.isNotEmpty() }
     val here = remember(watch.beat, podcast.id) { files.kept().filter { it.podcast.id == podcast.id } }
+    var which by rememberSaveable(podcast.id) { mutableStateOf(Which.ALL) }
+    val listed = when (which) {
+        Which.ALL -> episodes
+        Which.NEW -> episodes.filter { fresh?.contains(it.id) == true }
+        Which.SAVED -> episodes.filter { one -> here.any { it.episode.id == one.id } }
+    }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("episodeList"), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
-            item {
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PodcastArt(podcast, 96.dp, 20.dp)
-                    Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (podcast.author.isNotBlank()) {
-                            Text(podcast.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (following) {
-                            OutlinedButton(onClick = { command(Command.Unfollow(podcast.id)) }, modifier = Modifier.testTag("follow")) {
-                                Icon(Icons.Default.Check, null, Modifier.size(18.dp))
-                                Text(stringResource(R.string.following), Modifier.padding(start = 6.dp), maxLines = 1)
-                            }
-                        } else {
-                            Button(onClick = { command(Command.Follow(podcast, newest)) }, modifier = Modifier.testTag("follow")) {
-                                Text(stringResource(R.string.follow), maxLines = 1)
-                            }
-                        }
-                        val context = LocalContext.current
-                        TextButton(onClick = { context.shareText(shareLine(podcast)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("sharePodcast")) {
-                            Icon(Icons.Default.Share, null, Modifier.size(18.dp))
-                            Text(stringResource(R.string.share), Modifier.padding(start = 6.dp), maxLines = 1)
-                        }
-                        fresh?.size?.takeIf { it > 0 }?.let {
-                            Text(stringResource(R.string.episodes_new, it), Modifier.testTag("newEpisodes"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        }
+            item(key = "about") {
+                ShowHead(podcast, feed?.about.orEmpty().ifEmpty { podcast.about }, fresh?.size ?: 0)
+            }
+            item(key = "main buttons") {
+                val going = library.unfinished.firstOrNull { it.podcast.id == podcast.id }?.episode
+                val lead = going ?: episodes.maxByOrNull { it.publishedAt ?: 0 }
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = { lead?.let { command(Command.PlayEpisode(podcast, it)) } }, enabled = lead != null,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("playShow"),
+                    ) {
+                        Icon(Icons.Default.PlayArrow, null, Modifier.size(22.dp))
+                        Text(stringResource(if (going != null) R.string.play_on else R.string.play_newest), Modifier.padding(start = 6.dp), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (following) OutlinedButton(onClick = { command(Command.Unfollow(podcast.id)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("follow")) {
+                        Icon(Icons.Default.Check, null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.following), Modifier.padding(start = 6.dp), maxLines = 1)
+                    } else OutlinedButton(onClick = { command(Command.Follow(podcast, newest)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("follow")) {
+                        Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.follow), Modifier.padding(start = 6.dp), maxLines = 1)
                     }
                 }
+            }
+            if (episodes.isNotEmpty()) item(key = "which") {
+                Pills(
+                    listOf(
+                        Triple(stringResource(R.string.filter_all), "whichAll", which == Which.ALL),
+                        Triple(stringResource(R.string.filter_new, fresh?.size ?: 0), "whichNew", which == Which.NEW),
+                        Triple(stringResource(R.string.filter_saved, here.size), "whichSaved", which == Which.SAVED),
+                    ), Modifier.offset(x = (-12).dp),
+                ) { which = Which.entries[it] }
             }
             when (answer) {
                 Loaded.Busy -> item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) }
@@ -446,36 +432,37 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
                     }
                 }
                 is Loaded.Ready -> {
-                    if (episodes.isEmpty()) item { Box(Modifier.padding(horizontal = 8.dp)) { Notice(R.string.podcast_no_episodes) } }
-                    itemsIndexed(episodes, key = { _, episode -> episode.id }) { index, episode ->
+                    if (listed.isEmpty()) item { Box(Modifier.padding(horizontal = 8.dp)) { Notice(R.string.podcast_no_episodes) } }
+                    itemsIndexed(listed, key = { _, episode -> episode.id }) { index, episode ->
                         val progress = library.progressOf(podcast, episode)
                         val onAir = playback.episode?.let { it.podcast.id == podcast.id && it.episode.id == episode.id } == true
+                        val more = episode.summary.isNotBlank()
+                        var open by rememberSaveable(episode.id) { mutableStateOf(false) }
+                        val play = { command(Command.PlayEpisode(podcast, episode)) }
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                                 .background(if (onAir) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
-                                .playOrPick(picking, Started(podcast, episode).key) { command(Command.PlayEpisode(podcast, episode)) }
+                                // The round button plays; the text tells more about the episode, if there is more.
+                                .playOrPick(picking, Started(podcast, episode).key, stringResource(if (more) R.string.details else R.string.play)) { if (more) open = !open else play() }
                                 .padding(start = 8.dp, top = 10.dp, bottom = 10.dp).testTag("episode-$index"),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (picking.active) Checkbox(Started(podcast, episode).key in picking.picked, null, Modifier.padding(end = 12.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (fresh?.contains(episode.id) == true) {
-                                        Box(Modifier.padding(end = 8.dp).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-                                    }
-                                    Text(episode.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                }
+                            else PlayRound(index, episode, begun = progress?.share?.let { it > 0f && it < 1f } == true, play)
+                            Column(Modifier.padding(start = if (picking.active) 0.dp else 12.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(episode.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 val facts = listOfNotNull(
                                     episode.publishedAt?.let { day.format(Date(it)) }, leftOf(progress, episode),
                                     stringResource(R.string.queue_waiting).takeIf { library.queued(podcast, episode) },
                                     // While picking, the button that tells it is not there.
                                     stringResource(R.string.downloaded).takeIf { picking.active && here.any { it.episode.id == episode.id } },
                                 )
-                                Text(facts.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                if (episode.summary.isNotBlank()) {
-                                    Text(episode.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (fresh?.contains(episode.id) == true) NewMark()
+                                    Text(facts.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                progress?.share?.takeIf { it > 0f && it < 1f }?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) }
+                                if (open) Text(episode.summary, Modifier.padding(top = 4.dp).testTag("episodeAbout-$index"), style = MaterialTheme.typography.bodyMedium)
+                                progress?.share?.takeIf { it > 0f && it < 1f }?.let { ThinBar(it, Modifier.fillMaxWidth().padding(top = 4.dp)) }
                             }
                             if (!picking.active) {
                                 SaveButton(podcast, episode, watch, files, "download-$index")
@@ -487,11 +474,20 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
             }
         }
         if (picking.active) {
-            val shown = if (answer == Loaded.Failed) here else episodes.map { Started(podcast, it) }
+            val shown = if (answer == Loaded.Failed) here else listed.map { Started(podcast, it) }
             val (saved, open) = shown.filter { it.key in picking.picked }.partition { one -> here.any { it.key == one.key } }
             PickingBar(picking, shown.map { it.key }, open, saved, files, watch)
         }
     }
+}
+
+@Composable
+private fun PlayRound(index: Int, episode: Episode, begun: Boolean, play: () -> Unit) {
+    val colours = MaterialTheme.colorScheme
+    FilledIconButton(
+        onClick = play, modifier = Modifier.size(48.dp).padding(2.dp).testTag("playEpisode-$index"),
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (begun) colours.primary else colours.surfaceVariant, contentColor = if (begun) colours.onPrimary else colours.onSurface),
+    ) { Icon(Icons.Default.PlayArrow, stringResource(R.string.play_episode, episode.title)) }
 }
 
 /** The less frequent choices for one episode: line it up to play next, or say that it has been heard. */

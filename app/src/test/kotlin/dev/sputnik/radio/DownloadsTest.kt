@@ -98,7 +98,7 @@ class DownloadsTest {
         compose.onNodeWithTag("fetchPicked").performClick()
         assertEquals(listOf("e12", "e11"), files.there.keys.map { it.episode.id })
         compose.onNodeWithText("2 downloads started. 1 episode cannot be downloaded.").assertExists()
-        compose.onNodeWithTag("podcastTitle").assertTextEquals("The Daily")
+        compose.onNodeWithTag("showTitle").assertTextEquals("The Daily")
         assertTrue("picking plays nothing", commands.none { it is Command.PlayEpisode })
     }
 

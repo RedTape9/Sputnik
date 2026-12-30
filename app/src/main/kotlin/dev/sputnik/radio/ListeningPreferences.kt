@@ -55,6 +55,11 @@ class ListeningPreferences(context: Context) : StreamPolicy {
         get() = storage.getBoolean("even-sound", true)
         set(value) = storage.edit { putBoolean("even-sound", value) }
 
+    /** Whether stations' own websites may be asked for a description and a picture. */
+    var siteInfo: Boolean
+        get() = storage.getBoolean("site-info", true)
+        set(value) = storage.edit { putBoolean("site-info", value) }
+
     var news: NewsWish
         get() = NewsWish(
             storage.getBoolean("news-on", false), storage.getString("news-station", null)?.let(StationStorage::decode)?.firstOrNull(),

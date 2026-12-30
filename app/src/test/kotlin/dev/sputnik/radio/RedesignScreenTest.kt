@@ -42,25 +42,23 @@ class RedesignScreenTest {
         show(model)
         assertNull(model.state.value.dark)
         compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithText("Switch to dark mode").performScrollTo().performClick()
+        compose.onNodeWithTag("theme").performScrollTo().performClick().assertIsOn()
         assertEquals(true, model().state.value.dark)
-        compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithText("Switch to light mode").performScrollTo().performClick()
+        compose.onNodeWithTag("theme").performClick().assertIsOff()
         assertEquals(false, model().state.value.dark)
     }
 
-    @Test fun theMenuOfAreasSharesTheHeaderWithASingleSettingsButton() {
+    @Test fun theStartHasOneWayToAllSettings() {
         show(model())
-        compose.onNodeWithTag("listSwitch").assertIsDisplayed()
+        compose.onNodeWithTag("startAll").assertIsDisplayed()
         compose.onNodeWithTag("addStation").assertDoesNotExist()
         compose.onNodeWithTag("network").assertDoesNotExist()
         compose.onNodeWithTag("settings").performClick()
-        for (entry in listOf("Playback", "Look", "About", "Add station by address", "Network profiles", "Switch to dark mode")) {
+        for (entry in listOf("Listening", "App", "About", "Data use", "Dark design", "Android Auto")) {
             compose.onNodeWithText(entry).assertExists()
         }
-        compose.onNodeWithText("Deutsch").assertDoesNotExist()
         compose.onNodeWithTag("language").performScrollTo().performClick()
-        for (entry in listOf("Deutsch", "English", "Русский")) compose.onNodeWithText(entry).assertExists()
+        for (tag in listOf("de", "en", "ru")) compose.onNodeWithTag("language-$tag").assertExists()
     }
 
     @Test fun everyStationKeepsOneLabelInTheListDespiteItsRecommendationTile() {

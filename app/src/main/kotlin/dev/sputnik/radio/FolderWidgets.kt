@@ -64,7 +64,7 @@ internal fun FolderBar(shelves: Shelves, chosen: Int?, model: RadioModel) {
 
 /** What can be done with one favorite: keep it on top, move it, sort it into collections, rename an own station. */
 @Composable
-internal fun FavoriteActions(station: Station, shelves: Shelves, model: RadioModel, rename: () -> Unit, close: () -> Unit) {
+internal fun FavoriteActions(station: Station, shelves: Shelves, model: RadioModel, rename: () -> Unit, remove: () -> Unit, close: () -> Unit) {
     DropdownMenuItem(
         text = { Text(stringResource(R.string.details)) },
         onClick = { model.showCard(station); close() }, modifier = Modifier.testTag("details"),
@@ -95,6 +95,9 @@ internal fun FavoriteActions(station: Station, shelves: Shelves, model: RadioMod
             modifier = Modifier.testTag("renameStation"),
         )
     }
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.car_drop)) }, onClick = then(remove), modifier = Modifier.testTag("removeFavorite"),
+    )
     if (folders) {
         AlertDialog(
             onDismissRequest = close,

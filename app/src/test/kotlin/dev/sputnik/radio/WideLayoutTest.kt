@@ -55,9 +55,9 @@ class WideLayoutTest {
         compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("toTop").assertDoesNotExist()
         compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio 29"))
-        compose.onNodeWithTag("listSwitch").assertDoesNotExist()
+        compose.onNodeWithTag("startAll").assertDoesNotExist()
         compose.onNodeWithTag("toTop").assertIsDisplayed().performClick()
-        compose.onNodeWithTag("listSwitch").assertIsDisplayed()
+        compose.onNodeWithTag("startAll").assertIsDisplayed()
         compose.onNodeWithTag("toTop").assertDoesNotExist()
     }
 

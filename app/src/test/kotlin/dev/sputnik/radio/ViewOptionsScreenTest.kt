@@ -74,10 +74,10 @@ class ViewOptionsScreenTest {
         val model = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), listOf(jazz, b), Dispatchers.Unconfined, appearance = LocalAppearance(context))
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio a"))
-        compose.onNodeWithText("DE  ·  jazz, bebop").assertExists()
+        compose.onNodeWithText("Jazz, bebop, DE").assertExists()
         compose.onAllNodesWithText("128 kbit/s", substring = true).assertCountEquals(0)
         compose.runOnIdle { model.setView(ViewOptions(streamDetails = true)) }
-        compose.onNodeWithText("DE  ·  jazz, bebop  ·  MP3 · 128 kbit/s · ≈ 57.6 MB/h").assertExists()
+        compose.onNodeWithText("Jazz, bebop, DE, MP3 · 128 kbit/s · ≈ 57.6 MB/h").assertExists()
     }
 
     @Test fun rowsOfAnOlderInstallationAlsoStartWithoutTheStreamFacts() {

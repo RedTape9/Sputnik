@@ -54,6 +54,7 @@ class ListeningScreenTest {
     @Test fun artistAndTitleOfTheCurrentSongCanBeCopied() {
         show(playing.copy(track = song))
         compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
         compose.onNodeWithTag("copySong").performScrollTo().performClick()
         val copied = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
         assertEquals("Miles Davis — So What", copied)
@@ -63,6 +64,7 @@ class ListeningScreenTest {
         val history = TrackHistory(listOf(Played(Track(null, "Jingle"), "1", "Radio One", 0)))
         show(playing.copy(songs = Songs(listOf(song)), history = history))
         compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
         compose.onNodeWithTag("tracks").performScrollTo().performClick()
         compose.onNodeWithText("Miles Davis — So What").assertIsDisplayed()
         compose.onNodeWithText("Jingle").assertIsDisplayed()
@@ -73,7 +75,7 @@ class ListeningScreenTest {
     @Test fun diagnosticsAreReviewedBeforeCopyingAndHideCredentialsAndTokens() {
         show(playing.copy(failure = Failure.REFUSED, connection = Connection(wifi = true)))
         compose.onNodeWithTag("expandPlayer").performClick()
-        compose.onNodeWithTag("diagnostics").performScrollTo().performClick()
+        compose.onNodeWithTag("diagnosticsHere").performScrollTo().performClick()
         compose.onNodeWithText("radio.example/live.mp3", substring = true).assertIsDisplayed()
         compose.onNodeWithTag("copyDiagnostics").performClick()
         val copied = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
@@ -86,8 +88,8 @@ class ListeningScreenTest {
         val custom = Stream("https://my.example/stream", "AAC", 96)
         val model = model { address -> Resolution.Audio(custom.copy(url = address), "My Radio") }
         show(Playback(), model)
-        compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("addStation").performScrollTo().performClick()
+        compose.onNodeWithTag("placeLibrary").performClick()
+        compose.onNodeWithTag("addStation").performClick()
         compose.onNodeWithTag("address").performTextInput(custom.url)
         compose.onNodeWithTag("addConfirm").performClick()
         compose.onNodeWithTag("address").assertDoesNotExist()
@@ -98,8 +100,8 @@ class ListeningScreenTest {
     @Test fun webPageIsExplainedAndNothingIsSaved() {
         val model = model(ResolveStream({ Probe(200, "text/html") })::resolve)
         show(Playback(), model)
-        compose.onNodeWithTag("settings").performClick()
-        compose.onNodeWithTag("addStation").performScrollTo().performClick()
+        compose.onNodeWithTag("placeLibrary").performClick()
+        compose.onNodeWithTag("addStation").performClick()
         compose.onNodeWithTag("address").performTextInput("https://radio.example")
         compose.onNodeWithTag("addConfirm").performClick()
         compose.onNodeWithText("web page", substring = true).assertIsDisplayed()

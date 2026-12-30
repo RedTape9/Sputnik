@@ -1,7 +1,14 @@
 package dev.sputnik.radio
 
 /** A show: what the directory knows about it and where its episodes are listed. */
-data class Podcast(val id: String, val title: String, val author: String = "", val feed: String, val artwork: String = "")
+data class Podcast(
+    val id: String, val title: String, val author: String = "", val feed: String, val artwork: String = "",
+    /** What the show says about itself, when the place it was found tells. */
+    val about: String = "",
+)
+
+/** What a show publishes: a few words about itself and its episodes. */
+data class ShowFeed(val about: String, val episodes: List<Episode>)
 
 /** One episode of a show. [id] is the feed's own identifier, or the audio address when the feed gives none. */
 data class Episode(
@@ -196,6 +203,9 @@ interface PodcastCatalog {
     fun search(term: String, country: String): List<Podcast>
     fun top(country: String): List<Podcast>
     fun episodes(podcast: Podcast): List<Episode>
+
+    /** The episodes together with what the show says about itself. */
+    fun feed(podcast: Podcast): ShowFeed = ShowFeed(podcast.about, episodes(podcast))
 
     /** The episode's text as published by the show; empty when there is none. */
     fun transcript(episode: Episode): Transcript = Transcript()

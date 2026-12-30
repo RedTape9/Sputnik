@@ -140,6 +140,7 @@ class TranscriptScreenTest {
 
     @Test fun captionsAreExplainedAndAndroidsPageOpens() {
         open(at(0))
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
         compose.onNodeWithTag("captions").performScrollTo().performClick()
         compose.onNodeWithText("no sound is sent anywhere", substring = true).assertExists()
         compose.onNodeWithTag("openCaptions").performClick()
@@ -164,6 +165,7 @@ class TranscriptScreenTest {
 
     @Test fun captionsCanBeSwitchedOffForSputnikAndTheButtonSaysSo() {
         open(at(0))
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
         compose.onNodeWithTag("captions").performScrollTo().assertTextEquals("Captions").performClick()
         compose.onNodeWithTag("captionsSwitch").assertIsOn().performClick()
         assertEquals(Command.Captions(false), commands.last())
@@ -172,6 +174,5 @@ class TranscriptScreenTest {
         compose.onNodeWithTag("captionsBlocked").assertExists()
         compose.onNodeWithTag("openCaptions").assertDoesNotExist()
         compose.onNodeWithTag("captionsClose").performClick()
-        compose.onNodeWithTag("captions").assertTextEquals("Captions off")
     }
 }

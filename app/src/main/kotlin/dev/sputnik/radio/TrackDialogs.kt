@@ -134,47 +134,67 @@ internal fun Context.copy(text: String) {
     getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Sputnik", text))
 }
 
-/** Current song with the actions that need no audio file: save the title, copy it or look it up. */
+/** The song that is on: its title over two lines if need be, who plays it, and the heart that keeps it. */
 @Composable
-internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit, stacked: Boolean = false) {
-    // In the player the song gets a line of its own with the actions below; in lists both share one row.
-    if (stacked) {
-        Column(Modifier.fillMaxWidth()) {
-            TravellingText(track.label, Modifier.testTag("playerSong"), style = MaterialTheme.typography.headlineSmall)
-            Row(verticalAlignment = Alignment.CenterVertically) { SongActions(track, saved, command) }
+internal fun SongTitle(track: Track, saved: Boolean, command: (Command) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(track.title, Modifier.testTag("playerSong"), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            track.artist?.let { Text(it, Modifier.testTag("playerArtist"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                track.label, Modifier.weight(1f, fill = false).then(if (LocalCalm.current) Modifier else Modifier.basicMarquee()),
-                style = MaterialTheme.typography.titleMedium, maxLines = 1,
-            )
-            SongActions(track, saved, command)
-        }
+        SongHeart(track, saved, command)
     }
+}
+
+/** What can be done with a song besides keeping it, as rows of the "More" page. */
+@Composable
+internal fun SongChoices(track: Track, close: () -> Unit) {
+    val context = LocalContext.current
+    val apps = remember { MusicService.entries.filter { context.hasApp(it.appId) } }
+    MoreRow(R.drawable.copy, stringResource(R.string.copy_title), "copySong") { close(); context.copy(track.label) }
+    MoreRow(R.drawable.share, stringResource(R.string.share_title), "shareSong") { close(); context.shareText(track.label) }
+    apps.forEach { service -> MoreRow(R.drawable.music_note, stringResource(R.string.find_in, service.label), "openIn-${service.name}") { close(); context.openIn(service, track) } }
+    MoreRow(R.drawable.place_search, stringResource(R.string.web_title), "findSong") { close(); context.searchWeb(track) }
+}
+
+/** A song in a list with the actions that need no audio file: save the title, copy it or look it up. */
+@Composable
+internal fun SongRow(track: Track, saved: Boolean, command: (Command) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            track.label, Modifier.weight(1f, fill = false).then(if (LocalCalm.current) Modifier else Modifier.basicMarquee()),
+            style = MaterialTheme.typography.titleMedium, maxLines = 1,
+        )
+        SongActions(track, saved, command)
+    }
+}
+
+@Composable
+private fun SongHeart(track: Track, saved: Boolean, command: (Command) -> Unit) {
+    val notices = LocalNotices.current
+    val kept = stringResource(R.string.song_saved)
+    val dropped = stringResource(R.string.song_removed)
+    val undo = stringResource(R.string.undo)
+    Hinted(stringResource(if (saved) R.string.hint_unsave else R.string.hint_save)) { IconButton(
+        onClick = {
+            command(Command.SaveSong(track))
+            // Saving says where the song went; removing can be taken back.
+            notices.show(if (saved) Notice(dropped, undo) { command(Command.SaveSong(track)) } else Notice(kept))
+        },
+        modifier = Modifier.testTag("saveSong"),
+    ) {
+        Icon(
+            if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            stringResource(if (saved) R.string.remove_song else R.string.save_song, track.label),
+        )
+    } }
 }
 
 @Composable
 private fun SongActions(track: Track, saved: Boolean, command: (Command) -> Unit) {
     val context = LocalContext.current
     run {
-        val notices = LocalNotices.current
-        val kept = stringResource(R.string.song_saved)
-        val dropped = stringResource(R.string.song_removed)
-        val undo = stringResource(R.string.undo)
-        Hinted(stringResource(if (saved) R.string.hint_unsave else R.string.hint_save)) { IconButton(
-            onClick = {
-                command(Command.SaveSong(track))
-                // Saving says where the song went; removing can be taken back.
-                notices.show(if (saved) Notice(dropped, undo) { command(Command.SaveSong(track)) } else Notice(kept))
-            },
-            modifier = Modifier.testTag("saveSong"),
-        ) {
-            Icon(
-                if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                stringResource(if (saved) R.string.remove_song else R.string.save_song, track.label),
-            )
-        } }
+        SongHeart(track, saved, command)
         Hinted(stringResource(R.string.hint_copy)) {
             IconButton(onClick = { context.copy(track.label) }, modifier = Modifier.testTag("copySong")) {
                 Icon(painterResource(R.drawable.copy), stringResource(R.string.copy_song, track.label))

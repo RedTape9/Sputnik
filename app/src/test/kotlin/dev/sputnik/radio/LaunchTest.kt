@@ -58,7 +58,8 @@ class LaunchTest {
         compose.onNodeWithTag("placeLibrary").performClick()
         compose.onNodeWithTag("stations").performScrollToNode(hasText("Radio Paradise"))
         compose.onNodeWithText("Radio Paradise").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Radio Paradise aus Favoriten entfernen").performClick()
+        compose.onNodeWithContentDescription("Optionen für Radio Paradise").performClick()
+        compose.onNodeWithTag("removeFavorite").performClick()
         compose.onNodeWithText("Radio Paradise").assertDoesNotExist()
     }
 }

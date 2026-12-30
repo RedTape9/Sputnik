@@ -29,6 +29,7 @@ internal fun StationCard(
     save: () -> Unit,
     troubled: Boolean = false,
     playing: Boolean = false,
+    about: String = "",
     dismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -44,6 +45,7 @@ internal fun StationCard(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (troubled) Text(stringResource(R.string.troubled), Modifier.testTag("cardTroubled"), color = MaterialTheme.colorScheme.error)
+                if (about.isNotBlank()) Text(about, Modifier.padding(bottom = 6.dp).testTag("cardAbout"), style = MaterialTheme.typography.bodyLarge)
                 Fact(R.string.filter_country, listOf(station.country, station.place).filter(String::isNotBlank).joinToString(", "))
                 Fact(R.string.filter_language, station.languages.joinToString(", "))
                 Fact(R.string.filter_genre, station.tags.joinToString(", "))

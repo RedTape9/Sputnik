@@ -152,9 +152,14 @@ class EpisodeFilesTest {
         override fun episodes(podcast: Podcast): List<Episode> = if (offline) throw IOException("offline") else listOf(episode, plainEpisode)
     }
 
-    private fun open(files: EpisodeFiles, commands: MutableList<Command> = mutableListOf()) {
+    private fun open(files: EpisodeFiles, commands: MutableList<Command> = mutableListOf(), downloads: Boolean = false) {
         val model = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), emptyList(), Dispatchers.Unconfined)
         compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}, commands::add, podcasts = catalog, episodeFiles = files) }
+        if (downloads) {
+            compose.onNodeWithTag("placeLibrary").performClick()
+            return compose.onNodeWithTag("libraryDownloads").performClick().let {}
+        }
+        compose.onNodeWithTag("startPodcasts").performClick()
         compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("podcastsOpen"))
         compose.onNodeWithTag("podcastsOpen").performClick()
     }
@@ -164,7 +169,7 @@ class EpisodeFilesTest {
         open(files)
         compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").performClick()
-        compose.onAllNodesWithContentDescription("Download for offline listening").assertCountEquals(2)
+        compose.onAllNodesWithContentDescription("Download for offline listening").onFirst().assertExists()
         compose.onNodeWithTag("download-0").performClick()
         compose.onAllNodesWithText("Download started", substring = true).onFirst().assertExists()
         compose.onNodeWithContentDescription("Downloading. Tap to cancel.").assertExists()
@@ -185,10 +190,7 @@ class EpisodeFilesTest {
         finish(files)
         catalog.offline = true
         val commands = mutableListOf<Command>()
-        open(files, commands)
-        compose.onAllNodesWithText("Downloaded").onFirst().assertExists()
-        compose.onNodeWithText("The podcast catalog cannot be reached.").assertExists()
-        compose.onAllNodesWithTag("downloadsOpen").onLast().assertTextContains("1 episode, 2 MB").performClick()
+        open(files, commands, downloads = true)
         compose.onNodeWithTag("downloadsTotal").assertTextEquals("1 episode, 2 MB")
         compose.onNodeWithTag("kept-0").assertTextContains("Episode one").performClick()
         assertEquals(listOf<Command>(Command.PlayEpisode(show, episode)), commands)

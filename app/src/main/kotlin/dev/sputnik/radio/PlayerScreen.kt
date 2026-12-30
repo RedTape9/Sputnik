@@ -1,8 +1,6 @@
 package dev.sputnik.radio
 
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.unit.Dp
-import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -13,33 +11,30 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -57,47 +52,63 @@ private fun statusText(playback: Playback): String = playback.status.let { statu
     if (status.argument == null) stringResource(status.text) else stringResource(status.text, status.argument)
 }
 
-/** Floating bar above the system navigation; it stays visible while the lists scroll underneath. */
+/** The red lamp and the word that say: this is on the air now. */
 @Composable
-internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, stop: () -> Unit, expand: () -> Unit) {
+private fun LiveMark(modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.size(7.dp).background(OnAirRed, CircleShape))
+        Text(stringResource(R.string.live), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** Floating bar above the places; it stays visible while the lists scroll underneath. A tap opens the player. */
+@Composable
+internal fun MiniPlayer(playback: Playback, toggle: () -> Unit, favorite: Boolean, onFavorite: () -> Unit, expand: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val station = playback.station
+    val episode = playback.episode
     Surface(
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = colors.surfaceContainerHigh,
         border = BorderStroke(1.dp, colors.outlineVariant),
         shadowElevation = 8.dp,
     ) {
-        Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            playback.station?.let {
-                Box {
-                    // An episode shows its show's picture, never letters made from the episode's title.
-                    playback.episode?.let { on -> PodcastArt(on.podcast, 48.dp, 10.dp) } ?: StationAvatar(it, 48.dp, RoundedCornerShape(10.dp))
-                }
-            }
+        Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // An episode shows its show's picture, never letters made from the episode's title.
+            if (episode != null) PodcastArt(episode.podcast, 46.dp, 10.dp) else if (station != null) StationAvatar(station, 46.dp, RoundedCornerShape(10.dp))
             Column(
-                Modifier.weight(1f).heightIn(min = 52.dp).padding(start = 12.dp, end = 10.dp).testTag("expandPlayer")
+                Modifier.weight(1f).heightIn(min = 50.dp).padding(start = 11.dp, end = 6.dp).testTag("expandPlayer")
                     .clickable(onClickLabel = stringResource(R.string.open_player), onClick = expand),
                 verticalArrangement = Arrangement.Center,
             ) {
                 // A title longer than the bar scrolls through instead of being cut off.
                 val calm = LocalCalm.current
                 AnimatedContent(playback.track?.label ?: playback.title, transitionSpec = { lineChange(calm) }, label = "mini title") { line ->
-                    TravellingText(line, fontWeight = FontWeight.SemiBold)
+                    TravellingText(line, fontWeight = FontWeight.Bold)
                 }
-                val timer = playback.remainingMs?.let { "  ·  " + countdownLabel(it) }.orEmpty()
-                val place = playback.episode?.takeIf { !playback.failed && !playback.buffering }?.let { on ->
-                    clock(on.positionMs) + (on.durationMs?.let { " / " + clock(it) } ?: "")
+                val quiet = playback.failed || playback.buffering || !playback.active || playback.dataWarning
+                // Below the song stands who plays it; without a song the station's name is above already.
+                val below = listOfNotNull(
+                    when {
+                        episode != null && !playback.failed && !playback.buffering -> clock(episode.positionMs) + (episode.durationMs?.let { " / " + clock(it) } ?: "") + ", " + episode.podcast.title
+                        quiet -> statusText(playback)
+                        playback.track != null -> station?.name
+                        else -> station?.inShort()?.ifBlank { null }
+                    },
+                    playback.remainingMs?.let { countdownLabel(it) },
+                ).joinToString(", ")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    if (episode == null && !quiet) LiveMark()
+                    Text(below, color = if (playback.failed) colors.error else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(
-                    (place ?: statusText(playback)) + timer,
-                    color = if (playback.failed) colors.error else colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
             }
-            if (playback.blocked == null) PlayButton(playback, toggle, Modifier.size(52.dp), plain = true)
+            // The star keeps stations; a show is followed on its own page.
+            if (episode == null && station != null) Box(Modifier.testTag("miniFavorite")) {
+                FavoriteStar(favorite, stringResource(if (favorite) R.string.remove else R.string.save, station.name), onFavorite)
+            }
+            if (playback.blocked == null) PlayButton(playback, toggle, Modifier.size(50.dp), plain = true)
             else IconButton(onClick = expand) { Icon(painterResource(R.drawable.network), stringResource(R.string.network)) }
-            IconButton(onClick = stop, modifier = Modifier.testTag("miniStop")) { Icon(painterResource(R.drawable.stop), stringResource(R.string.stop)) }
         }
     }
 }
@@ -108,8 +119,8 @@ private fun PlayButton(playback: Playback, toggle: () -> Unit, modifier: Modifie
     FilledIconButton(onClick = toggle, modifier = modifier, enabled = playback.blocked == null, shape = shape, colors = colours) {
         val calm = LocalCalm.current
         AnimatedContent(playback.active, transitionSpec = { signSwap(calm) }, label = "play or pause") { active ->
-            if (active) Icon(painterResource(R.drawable.pause), stringResource(R.string.pause))
-            else Icon(Icons.Default.PlayArrow, stringResource(R.string.play))
+            if (active) Icon(painterResource(R.drawable.pause), stringResource(R.string.pause), Modifier.size(if (plain) 30.dp else 40.dp))
+            else Icon(Icons.Default.PlayArrow, stringResource(R.string.play), Modifier.size(if (plain) 32.dp else 44.dp))
         }
     }
 }
@@ -127,6 +138,8 @@ internal fun PlayerScreen(
     transcript: (Episode) -> Transcript = { Transcript() },
     ownTranscripts: OwnTranscripts = NoOwnTranscripts,
     live: LiveCaptions = NoLiveCaptions,
+    /** What the station says about itself. */
+    about: String = "",
     onDismiss: () -> Unit,
 ) {
     val station = playback.station ?: return
@@ -136,6 +149,8 @@ internal fun PlayerScreen(
     var diagnostics by remember { mutableStateOf(false) }
     var captions by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
+    var quality by remember { mutableStateOf(false) }
     val said by live.state.collectAsState()
     // The phone hears only what it plays itself, not what a cast device plays.
     val captioned = said.on && playback.castDevice == null
@@ -151,36 +166,51 @@ internal fun PlayerScreen(
             exit = slideOutVertically(tween(CLOSE_MS)) { it / 5 } + fadeOut(tween(CLOSE_MS)),
         ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            // The page takes a breath of the colour of what is playing.
+            val glow = tintFor(episode?.podcast?.title ?: station.name).container
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to glow.copy(alpha = .5f), .55f to Color.Transparent)))
             val colors = MaterialTheme.colorScheme
+            val announced = Modifier.testTag("playerStatus").semantics { liveRegion = LiveRegionMode.Polite }
             val header: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = close) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse), Modifier.size(28.dp)) }
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            stringResource(R.string.now_playing), textAlign = TextAlign.Center, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false,
-                            overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = shrinkFloor(), maxFontSize = 13.sp, stepSize = 0.5.sp),
-                        )
                         // A name too long for the line travels across it; with reduced motion it is cut short instead.
                         TravellingText(episode?.podcast?.title ?: station.name, Modifier.testTag("playerStation"), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            if (episode == null && playback.onAir && !playback.dataWarning) {
+                                LiveMark(announced)
+                                station.inShort().takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            } else if (episode != null || playback.onAir) Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1)
+                        }
                     }
-                    // The star keeps stations; a show is followed on its own page.
-                    if (episode == null) Box(Modifier.testTag("playerFavorite")) {
-                        FavoriteStar(favorite, stringResource(if (favorite) R.string.remove else R.string.save, station.name), onFavorite)
-                    } else Spacer(Modifier.size(48.dp))
+                    Box(Modifier.size(48.dp), Alignment.Center) { CastButton() }
                 }
             }
             // The picture carries the page; everything around it stays quiet.
             val picture: @Composable (Dp) -> Unit = { size ->
                 if (captioned) LiveCard(said, live, Modifier.widthIn(max = 540.dp).fillMaxWidth().height(size.coerceAtLeast(180.dp)))
-                else Surface(Modifier.size(size), shape = RoundedCornerShape(20.dp), color = colors.surface, shadowElevation = 14.dp) {
-                    if (episode != null) PodcastArt(episode.podcast, size, 20.dp)
-                    else StationAvatar(station, size, RoundedCornerShape(20.dp), MaterialTheme.typography.displayMedium)
+                else Surface(Modifier.size(size), shape = RoundedCornerShape(24.dp), color = colors.surface, shadowElevation = 14.dp) {
+                    if (episode != null) PodcastArt(episode.podcast, size, 24.dp)
+                    else StationAvatar(station, size, RoundedCornerShape(24.dp), MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.ExtraBold))
                 }
             }
             val details: @Composable ColumnScope.() -> Unit = {
+                val track = playback.track
                 if (episode != null) {
-                    TravellingText(episode.episode.title, Modifier.testTag("playerEpisode"), style = MaterialTheme.typography.headlineSmall)
+                    Column {
+                        Text(episode.episode.title, Modifier.testTag("playerEpisode"), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(episode.podcast.title, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     EpisodeSeek(episode, command)
+                } else if (track != null) {
+                    AnimatedContent(track, transitionSpec = { lineChange(calm) }, contentKey = { it.label }, label = "song") { song -> SongTitle(song, playback.songs.contains(song), command) }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(station.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val words = about.ifBlank { station.inShort() }
+                        if (words.isNotBlank()) Text(words, Modifier.testTag("playerAbout"), color = colors.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 playback.newsHome?.let { home -> NewsCard(home, playback.newsLeftMs ?: 0, command) }
                 playback.castDevice?.let { device ->
@@ -190,28 +220,12 @@ internal fun PlayerScreen(
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                playback.track?.let { current ->
-                    AnimatedContent(current, transitionSpec = { lineChange(calm) }, contentKey = { it.label }, label = "song") { song ->
-                        SongRow(song, playback.songs.contains(song), command, stacked = true)
-                    }
-                }
                 // Offered only while the station names no song and the recognition app is there to ask.
-                if (episode == null && playback.track == null && playback.active && !playback.buffering && recognizer.available) {
+                if (episode == null && track == null && playback.active && !playback.buffering && recognizer.available) {
                     RecognizeButton(recognizer)
                 }
-                val announced = Modifier.testTag("playerStatus").semantics { liveRegion = LiveRegionMode.Polite }
-                if (episode != null && playback.onAir) {
-                    // The seek bar above already says that the episode is running and where.
-                } else if (playback.onAir && !playback.dataWarning) {
-                    // "On the air" is a state, not something to press: a lit dot and a word, no button shape.
-                    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(9.dp).background(OnAirRed, CircleShape))
-                        Text(statusText(playback), announced, style = MaterialTheme.typography.labelLarge)
-                        HorizontalDivider(Modifier.weight(1f).padding(horizontal = 4.dp), thickness = 3.dp, color = colors.surfaceVariant)
-                        val about = station.tags.firstOrNull()?.replaceFirstChar(Char::uppercase)
-                        if (episode == null && about != null) Text(about, Modifier.widthIn(max = 160.dp), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                } else {
+                // "On the air" stands at the top; only what needs the listener's attention gets a block of its own.
+                if (!playback.onAir || playback.dataWarning) {
                     Surface(
                         // A fixed corner, so a five-line explanation stays a block instead of swelling into an oval that clips its text.
                         shape = RoundedCornerShape(22.dp),
@@ -225,56 +239,44 @@ internal fun PlayerScreen(
                         )
                     }
                 }
-                PlaybackControls(playback, command, toggle) { stop(); onDismiss() }
-                Row(Modifier.widthIn(max = 540.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionTile(
-                        playback.remainingMs?.let(::countdownLabel) ?: stringResource(R.string.sleep),
-                        R.drawable.dark_mode, Modifier.weight(1f).testTag("timer"),
-                    ) { timer = true }
-                    if (episode == null) {
-                        ActionTile(stringResource(R.string.about_station), R.drawable.info, Modifier.weight(1f).testTag("aboutStation"), onDetails)
-                        ActionTile(stringResource(R.string.tracks), R.drawable.history, Modifier.weight(1f).testTag("tracks")) { tracks = true }
-                    } else {
-                        ActionTile(stringResource(R.string.speed, speedLabel(episode.speed)), R.drawable.tune, Modifier.weight(1f).testTag("episodeSpeed")) {
-                            command(Command.Speed(nextSpeed(episode.speed)))
-                        }
-                        // The show's own text, or one the phone can write from the saved episode.
-                        if (episode.episode.transcripts.isNotEmpty() || remember(episode.episode.id, reading) { ownTranscripts.offered(episode.podcast, episode.episode) }) {
-                            ActionTile(stringResource(R.string.transcript), R.drawable.transcript, Modifier.weight(1f).testTag("transcript")) { reading = true }
-                        }
-                    }
-                }
-                if (episode == null) StreamChoices(playback, station, command)
-                if (episode != null && playback.podcasts.queue.isNotEmpty()) EpisodeQueue(playback.podcasts.queue, command)
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
-                    val context = LocalContext.current
-                    if (episode != null) {
-                        TextButton(
-                            onClick = { context.shareText(shareLine(episode.podcast, episode.episode)) },
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("shareEpisode"),
-                        ) {
-                            Icon(Icons.Default.Share, null, Modifier.size(18.dp))
-                            Text(stringResource(R.string.share), Modifier.padding(start = 6.dp))
-                        }
-                    }
-                    if (episode == null) shareText(station)?.let { text ->
-                        TextButton(onClick = { context.shareText(text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("shareStation")) {
-                            Text(stringResource(R.string.share_station))
-                        }
-                    }
+                PlaybackControls(playback, command, toggle)
+                val captionable = (captionsPossible || live.languages.isNotEmpty()) && playback.castDevice == null
+                // The show's own text, or one the phone can write from the saved episode.
+                val readable = episode != null && (episode.episode.transcripts.isNotEmpty() || remember(episode.episode.id, reading) { ownTranscripts.offered(episode.podcast, episode.episode) })
+                Row(Modifier.widthIn(max = 540.dp).fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    if (episode == null) QuickAction(
+                        stringResource(R.string.favorite_short), if (favorite) R.drawable.star_filled else R.drawable.star_outline, "playerFavorite",
+                        stringResource(if (favorite) R.string.remove else R.string.save, station.name), if (favorite) Gold else null, onFavorite,
+                    ) else QuickAction(stringResource(R.string.speed, speedLabel(episode.speed)), R.drawable.speed, "episodeSpeed") { command(Command.Speed(nextSpeed(episode.speed))) }
+                    QuickAction(playback.remainingMs?.let(::countdownLabel) ?: stringResource(R.string.timer_short), R.drawable.dark_mode, "timer", stringResource(R.string.sleep)) { timer = true }
+                    if (readable) QuickAction(stringResource(R.string.transcript), R.drawable.transcript, "transcript") { reading = true }
                     // The phone captions what it plays itself, so not what a cast device plays.
-                    if ((captionsPossible || live.languages.isNotEmpty()) && playback.castDevice == null) {
-                        TextButton(onClick = { captions = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("captions")) {
-                            Icon(painterResource(R.drawable.captions), null, Modifier.size(18.dp))
-                            Text(stringResource(if (playback.captions || live.languages.isNotEmpty()) R.string.captions else R.string.captions_off), Modifier.padding(start = 6.dp))
-                        }
-                    }
-                    if (playback.failed) {
-                        TextButton(onClick = { diagnostics = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("diagnostics")) {
-                            Text(stringResource(R.string.diagnostics))
-                        }
-                    }
+                    else if (captionable) QuickAction(stringResource(if (playback.captions || live.languages.isNotEmpty()) R.string.captions else R.string.captions_off), R.drawable.captions, "captions") { captions = true }
+                    QuickAction(stringResource(R.string.more), R.drawable.more, "playerMore") { more = true }
                 }
+                if (episode != null && playback.podcasts.queue.isNotEmpty()) EpisodeQueue(playback.podcasts.queue, command)
+                if (more) MoreSheet({ more = false }) { away ->
+                    val context = LocalContext.current
+                    if (track != null && episode == null) {
+                        MoreHeading(R.string.this_song)
+                        SongChoices(track, away)
+                    }
+                    MoreHeading(if (episode == null) R.string.this_station else R.string.this_episode)
+                    if (episode == null) {
+                        val last = playback.history.entries.firstOrNull { it.stationName == station.name && it.track != track }?.track?.label
+                        MoreRow(R.drawable.history, stringResource(R.string.what_was_on), "tracks", last) { away(); tracks = true }
+                        MoreRow(R.drawable.sound_bars, stringResource(R.string.sound_quality), "quality", playback.stream?.let { streamLabel(it) }) { away(); quality = true }
+                        MoreRow(R.drawable.info, stringResource(R.string.about_station), "aboutStation", stringResource(R.string.about_info)) { away(); onDetails() }
+                        shareText(station)?.let { text -> MoreRow(R.drawable.share, stringResource(R.string.share_station), "shareStation") { away(); context.shareText(text) } }
+                    } else {
+                        MoreRow(R.drawable.share, stringResource(R.string.share), "shareEpisode") { away(); context.shareText(shareLine(episode.podcast, episode.episode)) }
+                        if (readable && captionable) MoreRow(R.drawable.captions, stringResource(R.string.captions), "captions") { away(); captions = true }
+                    }
+                    if (playback.failed) MoreRow(R.drawable.warning, stringResource(R.string.diagnostics), "diagnostics") { away(); diagnostics = true }
+                    MoreRow(R.drawable.stop_circle, stringResource(R.string.end_playback), "playerStop") { away(); stop(); onDismiss() }
+                }
+                // What went wrong is explained where it is noticed, not only behind "More".
+                if (playback.failed) TextButton(onClick = { diagnostics = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("diagnosticsHere")) { Text(stringResource(R.string.diagnostics)) }
             }
             // In a low, wide window the station sits beside the controls, so play and pause need no scrolling.
             BoxWithConstraints(Modifier.safeDrawingPadding()) {
@@ -300,9 +302,9 @@ internal fun PlayerScreen(
                     ) {
                         header()
                         // On a low phone the picture gives way, so that play stays on the first page.
-                        picture(minOf(this@BoxWithConstraints.maxWidth - 90.dp, this@BoxWithConstraints.maxHeight * 0.36f, 340.dp))
-                        Spacer(Modifier.height(4.dp))
-                        Column(Modifier.widthIn(max = 540.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp), content = details)
+                        picture(minOf(this@BoxWithConstraints.maxWidth - 64.dp, this@BoxWithConstraints.maxHeight * 0.4f, 360.dp))
+                        Spacer(Modifier.height(2.dp))
+                        Column(Modifier.widthIn(max = 540.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp), content = details)
                     }
                 }
             }
@@ -310,6 +312,7 @@ internal fun PlayerScreen(
         }
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
         if (tracks) TracksDialog(playback, command) { tracks = false }
+        if (quality) QualityDialog(playback, station, command) { quality = false }
         if (diagnostics) DiagnosticsDialog(playback) { diagnostics = false }
         if (captions) CaptionsDialog(
             playback.captions, { command(Command.Captions(it)) }, live,
@@ -347,49 +350,69 @@ private fun EpisodeQueue(queue: List<Started>, command: (Command) -> Unit) {
     }
 }
 
+/** One of the four things most often wanted next, as a round button with its name below. */
 @Composable
-private fun ActionTile(label: String, icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = modifier.heightIn(min = 64.dp), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(
-            Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-        ) {
-            Icon(painterResource(icon), null, Modifier.size(20.dp))
-            Text(
-                label, style = MaterialTheme.typography.labelMedium,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun RowScope.QuickAction(label: String, icon: Int, tag: String, spoken: String = label, tint: Color? = null, act: () -> Unit) {
+    val colours = MaterialTheme.colorScheme
+    Column(
+        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = act).padding(vertical = 4.dp).testTag(tag).semantics(mergeDescendants = true) { contentDescription = spoken },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Surface(shape = CircleShape, color = colours.surface, border = BorderStroke(1.dp, colours.outlineVariant)) {
+            Box(Modifier.size(54.dp), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = tint ?: colours.onSurface) }
+        }
+        Text(label, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+    }
+}
+
+/** What is wanted less often, sorted by whether it is about the song or the station. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MoreSheet(dismiss: () -> Unit, content: @Composable ColumnScope.(away: () -> Unit) -> Unit) {
+    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp).testTag("moreSheet")) { content(dismiss) }
+    }
+}
+
+@Composable
+private fun MoreHeading(label: Int) =
+    Text(stringResource(label), Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 2.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+internal fun MoreRow(icon: Int, label: String, tag: String, note: String? = null, act: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = act).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 6.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, fontWeight = FontWeight.SemiBold)
+            if (!note.isNullOrBlank()) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, toggle: () -> Unit, stop: () -> Unit) {
-    // Stop and cast frame the transport, so play stays in the middle; evenly spread, the five fit a 320 dp phone.
+private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, toggle: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = stop, modifier = Modifier.testTag("playerStop")) {
-            Icon(painterResource(R.drawable.stop), stringResource(R.string.stop))
-        }
         if (playback.episode != null) {
             JumpButton("−15", R.string.jump_back, "jumpBack") { command(Command.Jump(-15_000)) }
         } else {
             IconButton(
-                onClick = { command(Command.Skip(-1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("previous"),
-            ) { Icon(painterResource(R.drawable.previous), stringResource(R.string.previous)) }
+                onClick = { command(Command.Skip(-1)) }, enabled = playback.canSkip, modifier = Modifier.size(56.dp).testTag("previous"),
+            ) { Icon(painterResource(R.drawable.previous), stringResource(R.string.previous), Modifier.size(34.dp)) }
         }
         PlayButton(playback, toggle, Modifier.size(84.dp), CircleShape)
         if (playback.episode != null) {
             JumpButton("+30", R.string.jump_forward, "jumpForward") { command(Command.Jump(30_000)) }
         } else {
             IconButton(
-                onClick = { command(Command.Skip(1)) }, enabled = playback.canSkip, modifier = Modifier.testTag("next"),
-            ) { Icon(painterResource(R.drawable.next), stringResource(R.string.next)) }
+                onClick = { command(Command.Skip(1)) }, enabled = playback.canSkip, modifier = Modifier.size(56.dp).testTag("next"),
+            ) { Icon(painterResource(R.drawable.next), stringResource(R.string.next), Modifier.size(34.dp)) }
         }
-        Box(Modifier.size(48.dp), Alignment.Center) { CastButton() }
     }
 }
 
@@ -397,8 +420,8 @@ private fun PlaybackControls(playback: Playback, command: (Command) -> Unit, tog
 @Composable
 private fun JumpButton(label: String, description: Int, tag: String, onClick: () -> Unit) {
     val spoken = stringResource(description)
-    IconButton(onClick = onClick, modifier = Modifier.testTag(tag).semantics { contentDescription = spoken }) {
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    IconButton(onClick = onClick, modifier = Modifier.size(56.dp).testTag(tag).semantics { contentDescription = spoken }) {
+        Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -426,49 +449,39 @@ private fun EpisodeSeek(episode: EpisodeOnAir, command: (Command) -> Unit) {
     }
 }
 
+/** What is heard right now, and the station's other streams. */
 @Composable
-private fun StreamChoices(playback: Playback, station: Station, command: (Command) -> Unit) {
+private fun QualityDialog(playback: Playback, station: Station, command: (Command) -> Unit, dismiss: () -> Unit) {
     val profile = playback.connection?.let(playback.profiles::forNetwork)
     val mode = if (playback.pinned) R.string.manual else profile?.mode?.label ?: R.string.auto
     val current = playback.stream
-    Card(Modifier.widthIn(max = 540.dp).fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.quality) + " · " + stringResource(mode), fontWeight = FontWeight.Bold)
-            if (current != null) {
-                Text(stringResource(R.string.listed) + " · " + streamLabel(current), style = MaterialTheme.typography.bodySmall)
-            }
-            // What the decoder measures is an estimate and may differ from the listing, for example with variable bitrate.
-            if (playback.active && !playback.buffering && current != null) {
-                val measured = playback.detectedKbps?.let { "≈ " + stringResource(R.string.bitrate, it) } ?: stringResource(R.string.unknown_value)
-                Text(
-                    stringResource(R.string.detected) + " · " + measured,
-                    Modifier.testTag("detected"), style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            // The choice of streams is for the few who want it; folded away, the player ends sooner.
-            var open by rememberSaveable { mutableStateOf(false) }
-            TextButton(onClick = { open = !open }, modifier = Modifier.testTag("qualityToggle")) {
-                Text(stringResource(if (open) R.string.hide_streams else R.string.choose_stream))
-            }
-            if (open) TextButton(onClick = { command(Command.Choose(null)) }) {
-                Text(stringResource(R.string.network_choice))
-            }
-            if (open) station.streams.forEach { stream ->
-                val allowed = profile?.permits(stream) ?: false
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .clickable(enabled = allowed) { command(Command.Choose(stream)) },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = stream == current, onClick = null, enabled = allowed)
-                    Text(
-                        streamLabel(stream), Modifier.padding(start = 10.dp),
-                        color = LocalContentColor.current.copy(alpha = if (allowed) 1f else .5f),
-                    )
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.sound_quality)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(mode), fontWeight = FontWeight.Bold)
+                if (current != null) Text(stringResource(R.string.listed) + ": " + streamLabel(current), style = MaterialTheme.typography.bodySmall)
+                // What the decoder measures is an estimate and may differ from the listing, for example with variable bitrate.
+                if (playback.active && !playback.buffering && current != null) {
+                    val measured = playback.detectedKbps?.let { "≈ " + stringResource(R.string.bitrate, it) } ?: stringResource(R.string.unknown_value)
+                    Text(stringResource(R.string.detected) + ": " + measured, Modifier.testTag("detected"), style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = { command(Command.Choose(null)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("networkChoice")) { Text(stringResource(R.string.network_choice)) }
+                station.streams.forEach { stream ->
+                    val allowed = profile?.permits(stream) ?: false
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = allowed) { command(Command.Choose(stream)) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = stream == current, onClick = null, enabled = allowed)
+                        Text(streamLabel(stream), Modifier.padding(start = 10.dp), color = LocalContentColor.current.copy(alpha = if (allowed) 1f else .5f))
+                    }
                 }
             }
-        }
-    }
+        },
+        confirmButton = { TextButton(onClick = dismiss, modifier = Modifier.testTag("qualityClose")) { Text(stringResource(R.string.close)) } },
+    )
 }
 
 private val OnAirRed = Color(0xFFD9364A)
