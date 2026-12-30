@@ -80,19 +80,16 @@ class PolishTest {
         assertEquals(List(2) { Command.SaveSong(song) }, commands)
     }
 
-    @Test fun stoppingIsATransportControlAndTheTopOfThePlayerOnlyPutsItAway() {
+    @Test fun pausingIsTheMainControlAndEndingItWaitsBehindMore() {
         var stopped = 0
         compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, { stopped++ }, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
-        compose.onAllNodesWithContentDescription("Stop").assertCountEquals(2)
+        compose.onNodeWithTag("playerStop").assertDoesNotExist()
         compose.onNodeWithContentDescription("Minimize player").performClick()
         assertEquals(0, stopped)
         compose.onNodeWithTag("expandPlayer").performClick()
-        val stop = compose.onNodeWithTag("playerStop").performScrollTo().fetchSemanticsNode().boundsInRoot
-        val next = compose.onNodeWithTag("next").fetchSemanticsNode().boundsInRoot
-        assertEquals("stop sits in the row of the transport", next.center.y, stop.center.y, 1f)
-        assertTrue(stop.right <= next.left)
-        compose.onNodeWithTag("playerStop").performClick()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
+        compose.onNodeWithTag("playerStop").performScrollTo().assertTextEquals("End playback").performClick()
         assertEquals(1, stopped)
         compose.onNodeWithTag("playerStation").assertDoesNotExist()
     }
@@ -102,9 +99,11 @@ class PolishTest {
         compose.setContent { RadioScreen(model(), playing.copy(station = two, connection = Connection(true)), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
         compose.onNodeWithText("AAC · 64 kbit/s", substring = true).assertDoesNotExist()
-        compose.onNodeWithTag("qualityToggle").performScrollTo().assertTextEquals("Choose a stream").performClick()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
+        compose.onNodeWithTag("quality").performScrollTo().performClick()
         compose.onNodeWithText("AAC · 64 kbit/s", substring = true).assertExists()
-        compose.onNodeWithTag("qualityToggle").assertTextEquals("Hide streams")
+        compose.onNodeWithTag("qualityClose").performClick()
+        compose.onNodeWithText("AAC · 64 kbit/s", substring = true).assertDoesNotExist()
     }
 
     @Test fun onTheAirIsShownAsAStateAndAFailureAsAnExplanation() {

@@ -54,16 +54,16 @@ internal class Picking {
 /** A tap plays and a long press begins picking; while picking, a tap picks. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun Modifier.playOrPick(picking: Picking, key: String, play: () -> Unit): Modifier =
+internal fun Modifier.playOrPick(picking: Picking, key: String, label: String = stringResource(R.string.play), play: () -> Unit): Modifier =
     if (picking.active) toggleable(key in picking.picked, role = Role.Checkbox) { picking.toggle(key) }
     else combinedClickable(
-        role = Role.Button, onClickLabel = stringResource(R.string.play), onLongClickLabel = stringResource(R.string.pick_episodes),
+        role = Role.Button, onClickLabel = label, onLongClickLabel = stringResource(R.string.pick_episodes),
         onLongClick = { picking.start(key) }, onClick = play,
     )
 
 @Composable
 internal fun PickButton(picking: Picking) {
-    TextButton(onClick = { picking.start() }, modifier = Modifier.heightIn(min = 48.dp).testTag("pickEpisodes")) { Text(stringResource(R.string.pick), maxLines = 1) }
+    IconButton(onClick = { picking.start() }, modifier = Modifier.testTag("pickEpisodes")) { Icon(painterResource(R.drawable.pick), stringResource(R.string.pick_episodes)) }
 }
 
 /** Asks before anything is taken off the device; [bytes] is named when it is known. */

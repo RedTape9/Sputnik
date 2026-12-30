@@ -28,7 +28,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val Gold = Color(0xFFFFB300)
+internal val Gold = Color(0xFFFFB300)
 private const val RAYS = 8
 private const val SPARKLE_MS = 700
 

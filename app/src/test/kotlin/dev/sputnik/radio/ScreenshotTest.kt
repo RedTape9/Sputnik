@@ -195,6 +195,7 @@ class ScreenshotTest {
 
     @Test fun podcastsOnTheStartScreen() = podcastShot("podcasts-home-dark-de", "de", true, Playback(podcasts = library)) {}
     @Test fun podcastChart() = podcastShot("podcasts-browse-dark-de", "de", true, Playback(podcasts = library)) {
+        compose.onNodeWithTag("startPodcasts").performClick()
         compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("podcastsOpen"))
         compose.onNodeWithTag("podcastsOpen").performClick()
     }
@@ -281,4 +282,53 @@ class ScreenshotTest {
         compose.setContent { SputnikTheme(false) { CaptionsDialog(true, {}, Showing(LiveText()), Spoken.DE) {} } }
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/live-choice-light-de.png")
     }
+
+    private val chartShows = listOf("Wissen am Abend", "Stadt und Land", "Tatortkeller", "Kochtopf", "Nachspielzeit", "Zweite Stimme", "Fernzug", "Pusteblume", "Jazz Hafen", "Kleine Pause", "Lange Leitung", "Morgenrot")
+        .mapIndexed { n, title -> Podcast("p$n", title, "Studio ${n + 1}", "https://feeds.example/$n", about = "Forscherinnen und Forscher erzählen, was sie nachts wach hält. Jeden Dienstag eine Frage, eine halbe Stunde, keine Formeln.") }
+
+    private fun page(name: String, dark: Boolean = true, act: () -> Unit) {
+        RuntimeEnvironment.setQualifiers("+de-w411dp-h891dp" + if (dark) "-night" else "-notnight")
+        podcastLoading = Dispatchers.Unconfined
+        hourOfDay = { 9 }
+        val now = System.currentTimeMillis()
+        val followed = chartShows.take(7).fold(PodcastLibrary()) { all, show -> all.follow(show, now - 3 * 86_400_000L) }
+        val newest = chartShows.take(7).foldIndexed(Newest()) { n, all, show -> all.with(show, (0..n % 3).map { Episode("$n-$it", "Folge ${12 - it}: Können Bäume schlafen?", "https://a.example/$n-$it.mp3", now - (n + 4 * it) * 43_200_000L, 1_500_000) }, now) }
+        val model = RadioModel(StationCatalog { stations }, LocalFavorites(context), stations, Dispatchers.Unconfined, appearance = LocalAppearance(context), country = "DE")
+        stations.take(5).forEach(model::toggleFavorite)
+        val pages = object : StationPages {
+            override var asking = true
+            override fun known(station: Station): StationPage? = null
+            override fun page(station: Station) = StationPage("Jazz, Soul und Blues rund um die Uhr, abends live aus den Clubs am Wasser.")
+        }
+        val catalog = object : PodcastCatalog {
+            override fun search(term: String, country: String) = chartShows
+            override fun top(country: String) = chartShows
+            override fun episodes(podcast: Podcast) = newest.episodes.map { it.episode }.take(6)
+        }
+        compose.setContent {
+            RadioScreen(
+                model, playing.copy(podcasts = followed, track = Track("Miles Davis Quintet", "So What (Live at the Plugged Nickel)")), { _, _ -> }, {}, {}, {}, podcasts = catalog, pages = pages,
+                newestEpisodes = object : NewestEpisodes { override val state = kotlinx.coroutines.flow.MutableStateFlow(newest); override fun refresh(library: PodcastLibrary, wifi: Boolean) = Unit },
+            )
+        }
+        act()
+        compose.waitForIdle()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/$name.png")
+        podcastLoading = Dispatchers.IO
+        hourOfDay = { java.time.LocalTime.now().hour }
+    }
+
+    private fun tap(tag: String) = compose.onNodeWithTag(tag).performClick()
+    @Test fun pageStart() = page("page-start") {}
+    @Test fun pageStartLight() = page("page-start-light", dark = false) {}
+    @Test fun pageRadio() = page("page-radio") { tap("startRadio") }
+    @Test fun pagePodcasts() = page("page-podcasts") { tap("startPodcasts") }
+    @Test fun pageSearch() = page("page-search") { tap("placeSearch") }
+    @Test fun pageResults() = page("page-results") { tap("placeSearch"); compose.onNodeWithTag("query").performTextInput("jazz"); compose.onNodeWithTag("query").performImeAction() }
+    @Test fun pageLibrary() = page("page-library") { tap("placeLibrary") }
+    @Test fun pageShows() = page("page-shows") { tap("placeLibrary"); tap("libraryPodcasts") }
+    @Test fun pagePlayer() = page("page-player") { tap("expandPlayer") }
+    @Test fun pageMore() = page("page-more") { tap("expandPlayer"); compose.onNodeWithTag("playerMore").performScrollTo().performClick(); compose.waitForIdle(); compose.onNodeWithTag("moreSheet").captureRoboImage("build/screenshots/page-sheet.png") }
+    @Test fun pageSettings() = page("page-settings") { tap("settings") }
+    @Test fun pageShow() = page("page-show") { tap("startPodcasts"); tap("stage-0") }
 }

@@ -125,6 +125,7 @@
     </application>
     <!-- Lets the app see whether the song recognition app is installed. -->
     <queries>
+        <package android:name="com.google.android.projection.gearhead" />
         <package android:name="com.shazam.android" />
         <!-- Music apps a song can be looked up in. -->
         <package android:name="com.spotify.music" />

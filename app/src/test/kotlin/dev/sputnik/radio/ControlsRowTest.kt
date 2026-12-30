@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Switch, sorting and filter stay in one row whatever the phone, the language or the type size. */
+/** Sorting and filter stay in one row above the search field whatever the phone, the language or the type size. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ControlsRowTest {
@@ -33,13 +33,12 @@ class ControlsRowTest {
             }
         }
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        // The search field and its two tools share a row; the menu of areas has the row above with the settings.
         compose.onNodeWithTag("placeSearch").performClick()
         val bounds = listOf("query", "sort", "filters").map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
-        val (switch, sort, filter) = bounds
-        assertTrue("not one row: $bounds", sort.top < switch.bottom && filter.top < switch.bottom && sort.bottom > switch.top)
-        assertTrue("overlap: $bounds", switch.right <= sort.left && sort.right <= filter.left)
-        assertTrue("outside the screen: $bounds", switch.left >= 0f && filter.right <= screen.right)
+        val (query, sort, filter) = bounds
+        assertTrue("not one row: $bounds", sort.top < filter.bottom && filter.top < sort.bottom && sort.bottom <= query.top + 1f)
+        assertTrue("overlap: $bounds", sort.right <= filter.left)
+        assertTrue("outside the screen: $bounds", query.left >= 0f && query.right <= screen.right && filter.right <= screen.right)
         assertEquals(sort.width, filter.width, 0.5f)
         compose.onNodeWithTag("placeLibrary").performClick()
         compose.runOnIdle { assertTrue(model.state.value.favoritesOnly) }

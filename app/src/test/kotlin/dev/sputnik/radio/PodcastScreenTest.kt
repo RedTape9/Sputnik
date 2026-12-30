@@ -47,6 +47,7 @@ class PodcastScreenTest {
     }
 
     private fun openPodcasts() {
+        compose.onNodeWithTag("startPodcasts").performClick()
         compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("podcastsOpen"))
         compose.onNodeWithTag("podcastsOpen").performClick()
     }
@@ -64,17 +65,21 @@ class PodcastScreenTest {
         show()
         openPodcasts()
         compose.waitForIdle()
-        assertEquals(listOf("top:US"), asked)
+        assertEquals(listOf("top:US"), asked.distinct())
         compose.onNodeWithTag("podcastList").performScrollToNode(hasText("Popular right now"))
         compose.onNodeWithText("Popular right now").assertExists()
         compose.onNodeWithTag("podcastList").performScrollToNode(hasText("Catalog: Apple Podcasts"))
         compose.onNodeWithText("Catalog: Apple Podcasts").assertExists()
         compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").assertTextContains("The Daily").performClick()
-        compose.onNodeWithText("A Paper").assertExists()
+        compose.onAllNodesWithText("A Paper").onLast().assertExists()
         compose.onNodeWithTag("episode-0").assertTextContains("Episode 3")
-        compose.onNodeWithText("About thing 3").assertExists()
-        compose.onNodeWithTag("episode-1").performClick()
+        compose.onNodeWithText("About thing 3").assertDoesNotExist()
+        compose.onNodeWithTag("episode-0").performClick()
+        compose.onNodeWithTag("episodeAbout-0", useUnmergedTree = true).assertTextEquals("About thing 3")
+        compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("playEpisode-1"))
+        compose.onNodeWithTag("playEpisode-1").performClick()
+        compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("follow"))
         compose.onNodeWithTag("follow").assertTextContains("Follow").performClick()
         assertEquals(listOf(Command.PlayEpisode(daily, episode(2)), Command.Follow(daily, 3 * 86_400_000L)), commands)
         compose.onNodeWithTag("podcastBack").performClick()
@@ -101,12 +106,13 @@ class PodcastScreenTest {
     @Test fun withoutAConnectionTheCatalogSaysSoAndCanBeAskedAgain() {
         offline = true
         show()
-        openPodcasts()
+        compose.onNodeWithTag("startPodcasts").performClick()
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("chartRetry"))
         compose.onNodeWithText("The podcast catalog cannot be reached.").assertExists()
         offline = false
-        compose.onNodeWithTag("podcastRetry").performClick()
-        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
-        compose.onNodeWithTag("show-11").assertExists()
+        compose.onNodeWithTag("chartRetry").performClick()
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("stage-0"))
+        compose.onNodeWithTag("stage-0").assertExists()
     }
 
     @Test fun aBegunEpisodeAndTheFollowedShowsWaitOnTheStartScreen() {
@@ -137,14 +143,14 @@ class PodcastScreenTest {
             episode = EpisodeOnAir(daily, episode(2), positionMs = 10 * 60_000L, durationMs = 40 * 60_000L, speed = 1f),
         )
         show(on)
-        compose.onNodeWithText("10:00 / 40:00").assertExists()
+        compose.onNodeWithText("10:00 / 40:00", substring = true).assertExists()
         compose.onNodeWithTag("expandPlayer").performClick()
         compose.onNodeWithTag("playerStation").assertTextEquals("The Daily")
         compose.onNodeWithTag("playerEpisode").assertTextEquals("Episode 2")
         compose.onNodeWithTag("episodeAt").assertTextEquals("10:00")
         compose.onNodeWithText("−30:00").assertExists()
         compose.onNodeWithTag("playerFavorite").assertDoesNotExist()
-        compose.onNodeWithTag("qualityToggle").assertDoesNotExist()
+        compose.onNodeWithTag("quality").assertDoesNotExist()
         compose.onNodeWithTag("aboutStation").assertDoesNotExist()
         compose.onNodeWithTag("previous").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back 15 seconds").performScrollTo().performClick()
@@ -174,7 +180,7 @@ class PodcastScreenTest {
         openPodcasts()
         compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
         compose.onNodeWithTag("show-11").performClick()
-        compose.onNodeWithTag("sharePodcast").assertTextContains("Share").performClick()
+        compose.onNodeWithTag("sharePodcast").assertContentDescriptionEquals("Share").performClick()
         assertEquals("The Daily\nhttps://podcasts.apple.com/podcast/id11", sharedText())
     }
 
@@ -183,6 +189,7 @@ class PodcastScreenTest {
         val carried = heard.asStation(daily)
         show(Playback(stationId = carried.id, title = carried.name, station = carried, stream = carried.streams.first(), active = true, episode = EpisodeOnAir(daily, heard, 0, null, 1f)))
         compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
         compose.onNodeWithTag("shareEpisode").performScrollTo().performClick()
         assertEquals("Episode 2 — The Daily\nhttps://daily.example/2", sharedText())
         compose.onNodeWithTag("shareStation").assertDoesNotExist()

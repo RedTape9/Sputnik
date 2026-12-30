@@ -8,6 +8,8 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -63,7 +65,10 @@ internal fun QueryBox(state: RadioState, onQuery: (String) -> Unit, search: () -
         value = state.filters.query,
         onValueChange = onQuery,
         modifier = Modifier.fillMaxWidth().testTag("query"),
-        placeholder = { OneLine(stringResource(R.string.hint)) },
+        placeholder = { OneLine(stringResource(R.string.search_everything)) },
+        leadingIcon = {
+            IconButton(onClick = search, enabled = !state.searching) { Icon(Icons.Default.Search, stringResource(R.string.search_online)) }
+        },
         shape = Pill,
         singleLine = true,
         colors = OutlinedTextFieldDefaults.colors(
@@ -74,13 +79,8 @@ internal fun QueryBox(state: RadioState, onQuery: (String) -> Unit, search: () -
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { search() }),
         trailingIcon = {
-            Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (state.filters.query.isNotEmpty() || state.online) {
-                    IconButton(onClick = { onQuery("") }) { Icon(Icons.Default.Clear, stringResource(R.string.clear)) }
-                }
-                FilledIconButton(onClick = search, enabled = !state.searching) {
-                    Icon(Icons.Default.Search, stringResource(R.string.search_online))
-                }
+            if (state.filters.query.isNotEmpty() || state.online) {
+                IconButton(onClick = { onQuery("") }) { Icon(Icons.Default.Clear, stringResource(R.string.clear)) }
             }
         },
     )
@@ -132,19 +132,11 @@ private val Sort.label get() = when (this) {
     Sort.CHECKED -> R.string.sort_checked
 }
 
-/**
- * The menu at the top: the areas of the app as a row of pills that scrolls sideways when the screen is narrow.
- * The chosen area is filled; podcasts open as their own page.
- */
+/** One choice out of a few as a row of pills, which scrolls sideways when the screen is narrow: label, tag and whether it is the chosen one. */
 @Composable
-internal fun AreaMenu(state: RadioState, showFavorites: (Boolean) -> Unit, podcasts: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.horizontalScroll(rememberScrollState()).testTag("listSwitch"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AreaPill(stringResource(R.string.directory), !state.favoritesOnly, "showDirectory") { showFavorites(false) }
-        AreaPill(stringResource(R.string.favorites), state.favoritesOnly, "showFavorites") { showFavorites(true) }
-        AreaPill(stringResource(R.string.podcasts), false, "showPodcasts", podcasts)
+internal fun Pills(options: List<Triple<String, String, Boolean>>, modifier: Modifier = Modifier, choose: (Int) -> Unit) {
+    Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEachIndexed { index, (label, tag, chosen) -> AreaPill(label, chosen, tag) { choose(index) } }
     }
 }
 
@@ -156,48 +148,33 @@ private fun AreaPill(label: String, chosen: Boolean, tag: String, choose: () -> 
         shape = Pill,
         color = if (chosen) colours.primary else colours.surfaceVariant,
         contentColor = if (chosen) colours.onPrimary else colours.onSurfaceVariant,
-        modifier = Modifier.heightIn(min = 46.dp).testTag(tag).semantics { selected = chosen; role = Role.Tab },
+        modifier = Modifier.heightIn(min = 48.dp).padding(vertical = 3.dp).testTag(tag).semantics { selected = chosen; role = Role.Tab },
     ) {
-        Box(Modifier.padding(horizontal = 20.dp), Alignment.Center) {
-            Text(label, maxLines = 1, softWrap = false, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.padding(horizontal = 17.dp), Alignment.Center) {
+            Text(label, maxLines = 1, softWrap = false, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
-/** Searching and the two tools that shape the list sit in one row, on every screen and in every language. */
+/** Opens the conditions; the ring says that some are set. */
 @Composable
-internal fun SearchRow(state: RadioState, onQuery: (String) -> Unit, search: () -> Unit, setSort: (Sort) -> Unit, openFilters: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f)) { QueryBox(state, onQuery, search) }
-        SortMenu(state.sort, setSort)
-        val filtered = state.filters.conditions().isNotEmpty()
-        val colours = MaterialTheme.colorScheme
-        OutlinedIconButton(
-            onClick = openFilters,
-            modifier = Modifier.size(48.dp).testTag("filters"),
-            border = BorderStroke(if (filtered) 2.dp else 1.dp, if (filtered) colours.primary else colours.outlineVariant),
-            colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = colours.onSurface),
-        ) {
-            Icon(painterResource(R.drawable.tune), stringResource(R.string.filter_button), Modifier.size(20.dp))
-        }
+internal fun FilterButton(state: RadioState, open: () -> Unit) {
+    val filtered = state.filters.conditions().isNotEmpty()
+    val colours = MaterialTheme.colorScheme
+    IconButton(onClick = open, modifier = Modifier.testTag("filters").then(if (filtered) Modifier.border(2.dp, colours.primary, CircleShape) else Modifier)) {
+        Icon(painterResource(R.drawable.tune), stringResource(R.string.filter_button), Modifier.size(22.dp))
     }
 }
 
 @Composable
-private fun SortMenu(sort: Sort, choose: (Sort) -> Unit) {
+internal fun SortMenu(sort: Sort, choose: (Sort) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val active = sort != Sort.RELEVANCE
     Box {
-        OutlinedIconButton(
-            onClick = { open = true },
-            modifier = Modifier.size(48.dp).testTag("sort"),
-            border = BorderStroke(if (active) 2.dp else 1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-            colors = IconButtonDefaults.outlinedIconButtonColors(
-                contentColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            ),
-        ) {
+        val colours = MaterialTheme.colorScheme
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("sort").then(if (active) Modifier.border(2.dp, colours.primary, CircleShape) else Modifier)) {
             val label = stringResource(R.string.sort) + if (active) ": " + stringResource(sort.label) else ""
-            Icon(painterResource(R.drawable.sort), label, Modifier.size(20.dp))
+            Icon(painterResource(R.drawable.sort), label, Modifier.size(22.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Sort.entries.forEach { option ->
@@ -264,16 +241,18 @@ internal fun SavedSearchChips(searches: SavedSearches, apply: (SavedSearch) -> U
 @Composable
 internal fun RecentSearches(recents: Recents, search: (String) -> Unit, clear: () -> Unit) {
     if (recents.items.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.Center) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.searched_lately), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = clear, modifier = Modifier.heightIn(min = 48.dp).testTag("clearRecents")) { Text(stringResource(R.string.clear_recents), maxLines = 1) }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         recents.items.forEach { query ->
             SuggestionChip(
                 onClick = { search(query) },
                 label = { OneLine(query) },
+                icon = { Icon(painterResource(R.drawable.history), null, Modifier.size(18.dp)) },
                 modifier = Modifier.testTag("recent-$query"),
             )
-        }
-        TextButton(onClick = clear, modifier = Modifier.testTag("clearRecents")) {
-            Text(stringResource(R.string.clear_recents))
         }
     }
 }
@@ -299,10 +278,16 @@ internal fun RecentlyHeard(
             stringResource(R.string.recently_heard), Modifier.padding(horizontal = 20.dp),
             style = MaterialTheme.typography.titleMedium,
         )
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(stations.take(RECENT_TILES), key = { it.id }) { station ->
-                PickTile(station, "continue", onForget = { onForget(station) }) { onSelect(station) }
-            }
+        StationShelf(stations, "continue", onSelect, onForget)
+    }
+}
+
+/** Stations side by side as pictures. */
+@Composable
+internal fun StationShelf(stations: List<Station>, group: String, onSelect: (Station) -> Unit, onForget: ((Station) -> Unit)? = null) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(stations.take(RECENT_TILES), key = { it.id }) { station ->
+            PickTile(station, group, onForget = onForget?.let { forget -> { forget(station) } }) { onSelect(station) }
         }
     }
 }
@@ -326,7 +311,7 @@ private fun PickTile(station: Station, group: String, onForget: (() -> Unit)? = 
     }
     Column(
         // The picture is the tile; the name sits under it, as on a shelf.
-        Modifier.width(132.dp)
+        Modifier.width(118.dp)
             .combinedClickable(onClick = onSelect, onLongClick = if (onForget == null) null else ({ menu = true }))
             .testTag("$group-${station.id}")
             // The list below names the station; the tile speaks as one action so screen readers do not hear it twice.
@@ -339,7 +324,7 @@ private fun PickTile(station: Station, group: String, onForget: (() -> Unit)? = 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.shadow(6.dp, RoundedCornerShape(18.dp))) {
-            StationAvatar(station, 132.dp, RoundedCornerShape(18.dp), MaterialTheme.typography.headlineMedium)
+            StationAvatar(station, 118.dp, RoundedCornerShape(18.dp), MaterialTheme.typography.headlineMedium)
         }
         Column(Modifier.padding(horizontal = 2.dp)) {
             Text(
@@ -351,54 +336,6 @@ private fun PickTile(station: Station, group: String, onForget: (() -> Unit)? = 
                 style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-/** The listener's favorites as a shelf on the start page, so the stations they chose are one tap away. */
-@Composable
-internal fun FavoriteShelf(stations: List<Station>, onSelect: (Station) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.your_favorites), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(stations.take(RECENT_TILES), key = { it.id }) { station -> PickTile(station, "shelf") { onSelect(station) } }
-        }
-    }
-}
-
-/** A kind of programme to look for, with the word the directories know it by. */
-private class Genre(val label: Int, val term: String, val icon: Int, val tone: Color)
-
-private val genres = listOf(
-    Genre(R.string.genre_pop, "pop", R.drawable.music_note, Color(0xFFE7B97A)),
-    Genre(R.string.genre_news, "news", R.drawable.genre_talk, Color(0xFF9CC7C0)),
-    Genre(R.string.genre_rock, "rock", R.drawable.music_note, Color(0xFFF0A49A)),
-    Genre(R.string.genre_sport, "sports", R.drawable.genre_sport, Color(0xFFE6DB8A)),
-    Genre(R.string.genre_jazz, "jazz", R.drawable.music_note, Color(0xFFC9A7E8)),
-    Genre(R.string.genre_classical, "classical", R.drawable.music_note, Color(0xFFA9C8F0)),
-)
-
-/** "What would you like to hear?": one tap searches the directories for a kind of programme. */
-@Composable
-internal fun GenreShelf(modifier: Modifier = Modifier, pick: (String) -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.what_to_hear), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(genres, key = { it.term }) { genre ->
-                Column(
-                    Modifier.width(112.dp).clickable(role = Role.Button) { pick(genre.term) }.testTag("genre-${genre.term}"),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    // The same dark tile in both looks: the coloured sign needs a ground it stands out on.
-                    Box(Modifier.size(112.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF161A2E)), Alignment.Center) {
-                        Icon(painterResource(genre.icon), null, Modifier.size(48.dp), tint = genre.tone)
-                    }
-                    Text(
-                        stringResource(genre.label), Modifier.padding(horizontal = 2.dp), fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
         }
     }
 }
@@ -417,6 +354,10 @@ internal fun StationRow(
     troubled: Boolean = false,
     compact: Boolean = false,
     streamDetails: Boolean = false,
+    /** What the station says about itself, shown instead of the genre. */
+    about: String = "",
+    /** Among the favorites every station has the star, so there it would say nothing. */
+    star: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -432,7 +373,10 @@ internal fun StationRow(
         if (compact) StationAvatar(station, 36.dp, RoundedCornerShape(12.dp), MaterialTheme.typography.labelLarge)
         else StationAvatar(station, 48.dp, RoundedCornerShape(16.dp))
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Text(station.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(station.name, Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (current) SoundBars()
+            }
             // What a station plays tells stations apart; how it is transmitted is shown on request and in its card.
             val genre = station.tags.take(2).joinToString(", ")
             val details = when {
@@ -441,9 +385,14 @@ internal fun StationRow(
                 else -> variantsLabel(station)
             }
             Text(
-                if (troubled) stringResource(R.string.troubled) else listOf(station.country, genre, details).filter(String::isNotBlank).joinToString("  ·  "),
+                when {
+                    troubled -> stringResource(R.string.troubled)
+                    current -> stringResource(R.string.on_air_now)
+                    about.isNotBlank() && details.isBlank() -> about
+                    else -> listOf(genre.replaceFirstChar(Char::uppercase), station.place.ifBlank { station.country }, details).filter(String::isNotBlank).joinToString(", ")
+                },
                 style = MaterialTheme.typography.bodySmall, color = if (troubled) colors.error else colors.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                maxLines = if (about.isNotBlank() && !compact) 2 else 1, overflow = TextOverflow.Ellipsis,
             )
         }
         if (pinned) Icon(painterResource(R.drawable.push_pin), stringResource(R.string.pinned), Modifier.size(18.dp), tint = colors.primary)
@@ -456,7 +405,7 @@ internal fun StationRow(
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) { actions { open = false } }
             }
         }
-        FavoriteStar(saved, stringResource(if (saved) R.string.remove else R.string.save, station.name), onSave)
+        if (star) FavoriteStar(saved, stringResource(if (saved) R.string.remove else R.string.save, station.name), onSave)
     }
 }
 

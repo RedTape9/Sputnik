@@ -284,6 +284,14 @@ class RadioModel(
         arrange { kept }
     }
 
+    /** Takes over favorites that were changed outside the app's own pages, such as with the star on a car display. */
+    fun reloadFavorites() {
+        val stored = favorites.load()
+        if (stored == current.value.saved) return
+        current.update { it.copy(saved = stored) }
+        arrange { it.prune(stored) }
+    }
+
     private fun saveFavorites(stations: List<Station>) {
         favorites.save(stations)
         current.update { it.copy(saved = stations) }

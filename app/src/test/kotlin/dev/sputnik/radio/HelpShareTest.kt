@@ -32,6 +32,7 @@ class HelpShareTest {
     @Test fun playingStationIsSharedAsTextThroughTheSystemSheet() {
         compose.setContent { RadioScreen(model(), playing(official), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
         compose.onNodeWithTag("shareStation").performScrollTo().performClick()
         val chooser = shadowOf(context as Application).nextStartedActivity
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)

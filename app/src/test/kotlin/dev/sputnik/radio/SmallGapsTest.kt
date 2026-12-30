@@ -69,13 +69,17 @@ class SmallGapsTest {
     @Test fun theMeasuredBitrateIsShownAsAnEstimateOrAsUnknown() {
         compose.setContent { RadioScreen(model(loud), playing(256), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
-        compose.onNodeWithTag("detected").performScrollTo().assertTextEquals("Detected · ≈ 256 kbit/s")
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
+        compose.onNodeWithTag("quality").performScrollTo().performClick()
+        compose.onNodeWithTag("detected").assertTextEquals("Detected: ≈ 256 kbit/s")
     }
 
     @Test fun withoutAMeasurementTheAppSaysUnknownInsteadOfNothing() {
         compose.setContent { RadioScreen(model(loud), playing(null), { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
-        compose.onNodeWithTag("detected").performScrollTo().assertTextEquals("Detected · unknown")
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
+        compose.onNodeWithTag("quality").performScrollTo().performClick()
+        compose.onNodeWithTag("detected").assertTextEquals("Detected: unknown")
     }
 
     @Test fun theFirstFavoritesBecomeQuickActionsThatStartTheirStation() {

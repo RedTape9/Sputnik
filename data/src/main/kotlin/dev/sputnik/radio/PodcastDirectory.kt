@@ -45,13 +45,18 @@ class PodcastDirectory(
         val ids = entries.mapNotNull { it.asObject()?.obj("id")?.obj("attributes")?.text("im:id")?.takeIf { id -> id.all(Char::isDigit) } }
         if (ids.isEmpty()) return emptyList()
         val known = shows(json(load("$APPLE/lookup?id=${ids.joinToString(",")}"))).associateBy { it.id }
-        return ids.mapNotNull(known::get)
+        // The chart itself tells what each show is about, so nobody else has to be asked for it.
+        val about = entries.mapNotNull { it.asObject() }.associate { it.obj("id")?.obj("attributes")?.text("im:id").orEmpty() to aboutText(it.obj("summary")?.text("label").orEmpty()) }
+        return ids.mapNotNull(known::get).map { it.copy(about = about[it.id].orEmpty()) }
     }
 
-    override fun episodes(podcast: Podcast): List<Episode> {
+    override fun episodes(podcast: Podcast): List<Episode> = feed(podcast).episodes
+
+    override fun feed(podcast: Podcast): ShowFeed {
         val open = plain()
         if (!isWebStream(podcast.feed) || (!open && !isSecureStream(podcast.feed))) throw IOException("Feed address is not allowed")
-        return parsePodcastFeed(load(podcast.feed), open)
+        val xml = load(podcast.feed)
+        return ShowFeed(parseShowAbout(xml).ifEmpty { podcast.about }, parsePodcastFeed(xml, open))
     }
 
     override fun transcript(episode: Episode): Transcript {
@@ -95,6 +100,20 @@ private fun JsonObject.toPodcast(plain: Boolean): Podcast? {
 
 /** Reads the episodes of an RSS feed, newest first as feeds list them. Anything that is not such a feed yields none. */
 fun parsePodcastFeed(xml: String, plain: Boolean = false): List<Episode> = runCatching {
+    val root = feedRoot(xml)
+    val items = root.getElementsByTagName("item")
+    (0 until minOf(items.length, EPISODES)).mapNotNull { (items.item(it) as? Element)?.toEpisode(plain) }.distinctBy { it.id }
+}.getOrDefault(emptyList())
+
+/** What a show says about itself, cut to a readable length; empty when the feed says nothing. */
+fun parseShowAbout(xml: String): String = runCatching {
+    // Only the part before the episodes counts, and it is a fraction of a large feed.
+    val head = xml.trim().substringBefore("<item>").substringBefore("<item ")
+    val channel = feedRoot(if (head.length == xml.trim().length) head else "$head</channel></rss>").child("channel")
+    listOf("summary", "description").map { channel?.childText(it).orEmpty() }.maxByOrNull(String::length).orEmpty().let(::aboutText)
+}.getOrDefault("")
+
+private fun feedRoot(xml: String): Element {
     val factory = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = true
         isExpandEntityReferences = false
@@ -103,10 +122,8 @@ fun parsePodcastFeed(xml: String, plain: Boolean = false): List<Episode> = runCa
         runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
         runCatching { setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
     }
-    val root = factory.newDocumentBuilder().apply { setErrorHandler(null) }.parse(InputSource(StringReader(xml.trim()))).documentElement
-    val items = root.getElementsByTagName("item")
-    (0 until minOf(items.length, EPISODES)).mapNotNull { (items.item(it) as? Element)?.toEpisode(plain) }.distinctBy { it.id }
-}.getOrDefault(emptyList())
+    return factory.newDocumentBuilder().apply { setErrorHandler(null) }.parse(InputSource(StringReader(xml.trim()))).documentElement
+}
 
 private fun Element.child(name: String): Element? {
     var node = firstChild

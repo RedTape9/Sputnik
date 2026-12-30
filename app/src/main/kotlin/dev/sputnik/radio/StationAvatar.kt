@@ -31,7 +31,10 @@ internal fun logoLoader(context: Context): ImageLoader =
     loader ?: ImageLoader.Builder(context.applicationContext).components { add(SvgDecoder.Factory()) }.build().also { loader = it }
 
 @Composable
-internal fun tintOf(station: Station): Tint = LocalTints.current.let { it[tint(station.name, it.size)] }
+internal fun tintOf(station: Station): Tint = tintFor(station.name)
+
+@Composable
+internal fun tintFor(name: String): Tint = LocalTints.current.let { it[tint(name, it.size)] }
 
 /** The station's logo, or its coloured monogram while the logo is missing or still loading. */
 @Composable

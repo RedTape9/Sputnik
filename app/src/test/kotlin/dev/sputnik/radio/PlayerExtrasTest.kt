@@ -32,9 +32,9 @@ class PlayerExtrasTest {
         val model = model()
         compose.setContent { RadioScreen(model, playing, { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
-        compose.onNodeWithTag("playerFavorite").performClick()
+        compose.onNodeWithTag("playerFavorite").performScrollTo().performClick()
         assertEquals(listOf(one), LocalFavorites(context).load())
-        compose.onNodeWithTag("playerFavorite").performClick()
+        compose.onNodeWithTag("playerFavorite").performScrollTo().performClick()
         assertTrue(LocalFavorites(context).load().isEmpty())
     }
 
@@ -52,9 +52,8 @@ class PlayerExtrasTest {
     @Test fun currentSongIsSharedAsText() {
         compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
         compose.onNodeWithTag("shareSong").performScrollTo().performClick()
-        compose.onNodeWithTag("openIn-Spotify").assertDoesNotExist()
-        compose.onNodeWithTag("shareAsText").performClick()
         val send = shadowOf(context as Application).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
         assertEquals("Miles Davis — So What", send.getStringExtra(Intent.EXTRA_TEXT))
     }
@@ -65,12 +64,10 @@ class PlayerExtrasTest {
         packages.installPackage(android.content.pm.PackageInfo().apply { packageName = "com.google.android.youtube" })
         compose.setContent { RadioScreen(model(), playing, { _, _ -> }, {}, {}, {}) }
         compose.onNodeWithTag("expandPlayer").performClick()
-        compose.onNodeWithTag("shareSong").performScrollTo().performClick()
-        compose.onNodeWithTag("openIn-Spotify").assertDoesNotExist()
-        compose.onNodeWithTag("findInApp").assertTextEquals("Find in a music app").performClick()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
         compose.onNodeWithTag("openIn-Deezer").assertDoesNotExist()
-        compose.onNodeWithText("YouTube").assertExists()
-        compose.onNodeWithTag("openIn-Spotify").performClick()
+        compose.onNodeWithText("YouTube", substring = true).assertExists()
+        compose.onNodeWithTag("openIn-Spotify").performScrollTo().performClick()
         val opened = shadowOf(context as Application).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, opened.action)
         assertEquals("com.spotify.music", opened.`package`)
@@ -88,10 +85,13 @@ class PlayerExtrasTest {
             return layout.first().layoutInput.style.fontSize.value
         }
         assertTrue("station ${fontSize("playerStation")}, song ${fontSize("playerSong")}", fontSize("playerStation") < fontSize("playerSong"))
+        compose.onNodeWithTag("playerSong").assertTextEquals("So What")
+        compose.onNodeWithTag("playerArtist").assertTextEquals("Miles Davis")
         val song = compose.onNodeWithTag("playerSong").fetchSemanticsNode().boundsInRoot
-        val actions = compose.onNodeWithTag("saveSong").fetchSemanticsNode().boundsInRoot
-        assertTrue(song.bottom <= actions.top + 1f)
+        val heart = compose.onNodeWithTag("saveSong").fetchSemanticsNode().boundsInRoot
+        assertTrue(song.right <= heart.left + 1f)
         compose.onNodeWithText("Network profiles").assertDoesNotExist()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
         compose.onNodeWithTag("aboutStation").performScrollTo().performClick()
         compose.runOnIdle { cardFor = model.state.value.card }
         assertEquals(one, cardFor)

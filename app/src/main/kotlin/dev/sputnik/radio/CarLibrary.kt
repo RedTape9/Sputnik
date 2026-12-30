@@ -8,7 +8,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
 
 /** Names of the shelves as the car shows them. */
-data class CarNames(val app: String, val favorites: String, val recent: String, val podcasts: String, val downloads: String)
+data class CarNames(val app: String, val favorites: String, val recent: String, val podcasts: String, val downloads: String, val fresh: String = "")
 
 /**
  * What a car display can browse: favorite stations, what was heard lately, podcasts and downloads. Short lists only,
@@ -24,6 +24,8 @@ class CarLibrary(
     private val episodes: (Podcast) -> List<Episode>,
     private val picture: (String) -> Uri?,
     private val icon: (String) -> Uri? = { null },
+    /** The latest episodes of all followed shows. */
+    private val fresh: () -> List<Started> = { emptyList() },
 ) {
     /** Episodes of shows that were opened; an episode chosen from such a list is found here again. */
     private val seen = java.util.concurrent.ConcurrentHashMap<String, Started>()
@@ -39,8 +41,9 @@ class CarLibrary(
         id == FAVORITES -> favorites().ifEmpty { featuredStations }.take(MOST).map { station(it, FAVORITES) }
         id == RECENT -> heard().take(MOST).map { station(it, RECENT) }
         id == PODCASTS -> podcasts().let { library ->
-            library.unfinished.take(5).map(::episode) + library.subscriptions.take(MOST).map { folder(SHOW + it.podcast.id, it.podcast.title, it.podcast.author, it.podcast.artwork) }
+            library.unfinished.take(5).map(::episode) + listOfNotNull(folder(FRESH, names.fresh, icon = "new").takeIf { fresh().isNotEmpty() }) + library.subscriptions.take(MOST).map { folder(SHOW + it.podcast.id, it.podcast.title, it.podcast.author, it.podcast.artwork) }
         }
+        id == FRESH -> fresh().take(MOST).map(::episode)
         id == DOWNLOADS -> kept().take(MOST).map(::episode)
         id.startsWith(SHOW) -> show(id)?.let { show -> episodes(show).take(MOST).map { episode(Started(show, it)) } }
         else -> null
@@ -66,7 +69,7 @@ class CarLibrary(
     fun entry(id: String): Started? {
         if (!id.startsWith(EPISODE)) return null
         val key = id.removePrefix(EPISODE)
-        return seen[key] ?: podcasts().let { kept() + it.started + it.queue }.firstOrNull { it.key == key }
+        return seen[key] ?: podcasts().let { fresh() + kept() + it.started + it.queue }.firstOrNull { it.key == key }
     }
 
     /** "Play …": a station or show whose name holds the words, the listener's own first. Without words: what was on last. */
@@ -106,6 +109,7 @@ class CarLibrary(
         const val RECENT = "recent"
         const val PODCASTS = "podcasts"
         const val DOWNLOADS = "downloads"
+        const val FRESH = "fresh"
         const val SHOW = "show|"
         const val STATION = "station|"
         const val EPISODE = "episode|"

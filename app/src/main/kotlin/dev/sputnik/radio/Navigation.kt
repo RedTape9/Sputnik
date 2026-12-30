@@ -1,21 +1,24 @@
 package dev.sputnik.radio
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -24,13 +27,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.DateFormat
+import java.util.Date
 
-/** The four places of the app, always in reach at the bottom. */
-internal enum class Place(val label: Int, val icon: Int, val tag: String) {
-    START(R.string.place_start, R.drawable.place_start, "placeStart"),
-    LIBRARY(R.string.place_library, R.drawable.place_library, "placeLibrary"),
-    SEARCH(R.string.place_search, R.drawable.place_search, "placeSearch"),
-    SETTINGS(R.string.settings, R.drawable.place_settings, "settings"),
+/** The places of the app, always in reach at the bottom. */
+internal enum class Place(val label: Int, val icon: Int, val chosen: Int, val tag: String) {
+    START(R.string.place_start, R.drawable.place_start, R.drawable.place_start_on, "placeStart"),
+    SEARCH(R.string.place_search, R.drawable.place_search, R.drawable.place_search, "placeSearch"),
+    LIBRARY(R.string.place_library, R.drawable.place_library, R.drawable.place_library_on, "placeLibrary"),
 }
 
 @Composable
@@ -39,15 +43,17 @@ internal fun PlaceBar(here: Place?, go: (Place) -> Unit) {
     Surface(color = colours.surface) {
         Column(Modifier.navigationBarsPadding()) {
             HorizontalDivider(color = colours.outlineVariant)
-            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).testTag("placeBar"), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 66.dp).testTag("placeBar"), verticalAlignment = Alignment.CenterVertically) {
                 Place.entries.forEach { place ->
                     val chosen = place == here
                     Column(
-                        Modifier.weight(1f).selectable(chosen, role = Role.Tab) { go(place) }.heightIn(min = 60.dp).padding(horizontal = 2.dp, vertical = 6.dp).testTag(place.tag),
+                        Modifier.weight(1f).selectable(chosen, role = Role.Tab) { go(place) }.heightIn(min = 66.dp).padding(horizontal = 2.dp, vertical = 6.dp).testTag(place.tag),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                     ) {
                         val colour = if (chosen) colours.onSurface else colours.onSurfaceVariant
-                        Icon(painterResource(place.icon), null, Modifier.size(24.dp), tint = colour)
+                        Box(Modifier.size(58.dp, 30.dp).background(if (chosen) colours.secondaryContainer else Color.Transparent, CircleShape), Alignment.Center) {
+                            Icon(painterResource(if (chosen) place.chosen else place.icon), null, Modifier.size(24.dp), tint = colour)
+                        }
                         Text(
                             stringResource(place.label), color = colour, fontWeight = if (chosen) FontWeight.ExtraBold else FontWeight.SemiBold,
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
@@ -60,32 +66,34 @@ internal fun PlaceBar(here: Place?, go: (Place) -> Unit) {
     }
 }
 
-/** Every tool of the app on one page, grouped by what it is about. */
+/** A setting that is simply on or off and is turned right where it stands. */
+internal class Turn(val on: Boolean, val turn: (Boolean) -> Unit)
+
+/** Every tool of the app on one page, grouped by what it is about. Each says how it is set, so nothing has to be opened to find out. */
 @Composable
 internal fun SettingsPage(
-    dark: Boolean,
-    onTheme: () -> Unit,
+    back: () -> Unit,
     onLanguage: (String) -> Unit,
+    values: Map<Setting, String>,
+    switches: Map<Setting, Turn>,
     open: (Setting) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var languages by remember { mutableStateOf(false) }
-    Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp).testTag("settingsPage"), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(R.string.settings), Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp), style = MaterialTheme.typography.headlineSmall)
-        Setting.entries.groupBy { it.group }.forEach { (group, settings) ->
-            Column(Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 20.dp)) {
-                Text(stringResource(group), Modifier.padding(top = 20.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
-                    Column {
-                        settings.forEachIndexed { index, setting ->
-                            if (index > 0) HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                            val light = setting == Setting.THEME && dark
-                            SettingRow(setting, if (light) R.string.theme_light else setting.label, if (light) R.drawable.light_mode else setting.icon) {
-                                when (setting) {
-                                    Setting.THEME -> onTheme()
-                                    Setting.LANGUAGE -> languages = true
-                                    else -> open(setting)
-                                }
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = back, modifier = Modifier.testTag("settingsBack")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.podcast_back)) }
+            Text(stringResource(R.string.settings), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.headlineSmall)
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp).testTag("settingsPage"), horizontalAlignment = Alignment.CenterHorizontally) {
+            Setting.entries.groupBy { it.group }.forEach { (group, settings) ->
+                Column(Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Text(stringResource(group), Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
+                        Column {
+                            settings.forEachIndexed { index, setting ->
+                                if (index > 0) HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                                SettingRow(setting, values[setting].orEmpty(), switches[setting]) { if (setting == Setting.LANGUAGE) languages = true else open(setting) }
                             }
                         }
                     }
@@ -96,38 +104,68 @@ internal fun SettingsPage(
     if (languages) LanguageDialog(onLanguage) { languages = false }
 }
 
-internal enum class Setting(val group: Int, val label: Int, val icon: Int?, val tag: String) {
-    NETWORK(R.string.settings_playback, R.string.network, R.drawable.network, "network"),
-    SOUND(R.string.settings_playback, R.string.sound_news, R.drawable.music_note, "soundNews"),
-    ALARMS(R.string.settings_playback, R.string.alarms, R.drawable.alarm, "alarms"),
-    ADD(R.string.settings_stations, R.string.add_station, null, "addStation"),
-    HISTORY(R.string.settings_stations, R.string.history, R.drawable.history, "history"),
-    TRANSFER(R.string.settings_stations, R.string.transfer, R.drawable.transfer, "transfer"),
+internal enum class Setting(val group: Int, val label: Int, val icon: Int, val tag: String) {
+    EVEN(R.string.settings_listening, R.string.even_sound, R.drawable.even_sound, "evenSoundRow"),
+    NEWS(R.string.settings_listening, R.string.hour_news, R.drawable.genre_news, "soundNews"),
+    ALARMS(R.string.settings_listening, R.string.alarms, R.drawable.alarm, "alarms"),
+    NETWORK(R.string.settings_listening, R.string.network, R.drawable.network, "network"),
+    CAR(R.string.settings_listening, R.string.car, R.drawable.car, "car"),
     PODCASTS(R.string.podcasts, R.string.podcast_settings, R.drawable.download, "podcastSettings"),
-    THEME(R.string.settings_look, R.string.theme_dark, R.drawable.dark_mode, "theme"),
-    VIEW(R.string.settings_look, R.string.view_options, R.drawable.tune, "viewOptions"),
-    LANGUAGE(R.string.settings_look, R.string.language, R.drawable.language, "language"),
-    SECURITY(R.string.settings_security, R.string.plain_streams, null, "security"),
-    WARNINGS(R.string.settings_security, R.string.warnings_menu, R.drawable.warning, "officialWarnings"),
-    PRIVACY(R.string.settings_about, R.string.privacy, R.drawable.shield, "privacy"),
-    HELP(R.string.settings_about, R.string.help, null, "help"),
+    THEME(R.string.settings_app, R.string.dark_design, R.drawable.dark_mode, "theme"),
+    VIEW(R.string.settings_app, R.string.view_options, R.drawable.tune, "viewOptions"),
+    LANGUAGE(R.string.settings_app, R.string.language, R.drawable.language, "language"),
+    HISTORY(R.string.settings_data, R.string.history, R.drawable.history, "history"),
+    TRANSFER(R.string.settings_data, R.string.transfer, R.drawable.transfer, "transfer"),
+    SITES(R.string.settings_data, R.string.site_info, R.drawable.website, "siteInfo"),
+    SECURITY(R.string.settings_data, R.string.settings_security, R.drawable.shield, "security"),
+    WARNINGS(R.string.settings_data, R.string.warnings_menu, R.drawable.warning, "officialWarnings"),
+    PRIVACY(R.string.settings_data, R.string.privacy, R.drawable.stop_circle, "privacy"),
+    HELP(R.string.settings_about, R.string.help, R.drawable.info, "help"),
+}
+
+/** How everything is set right now, in the few words shown below each name. */
+@Composable
+internal fun settingValues(playback: Playback, state: RadioState, due: Due?, news: NewsSwitch, warnings: WarningState): Map<Setting, String> {
+    val locale = LocalConfiguration.current.locales[0]
+    val off = stringResource(R.string.value_off)
+    val wish = playback.news
+    val rules = playback.profiles
+    return mapOf(
+        Setting.EVEN to stringResource(R.string.even_sound_short),
+        Setting.NEWS to if (!wish.on) off else stringResource(R.string.news_value, wish.station?.name ?: stringResource(R.string.value_on), wish.minutes),
+        Setting.ALARMS to (due?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date.from(it.at)) } ?: off),
+        Setting.NETWORK to if (rules.wifiOnly) stringResource(R.string.data_wifi_only)
+        else stringResource(R.string.data_everywhere, stringResource(rules.wifi.mode.label), stringResource(rules.mobile.mode.label)),
+        Setting.CAR to stringResource(R.string.car_value),
+        Setting.PODCASTS to stringResource(R.string.podcast_settings_value),
+        Setting.THEME to stringResource(if (state.dark == null) R.string.theme_system else if (state.dark) R.string.value_on else R.string.value_off),
+        Setting.VIEW to stringResource(R.string.view_value),
+        Setting.LANGUAGE to locale.getDisplayLanguage(locale).replaceFirstChar(Char::uppercase),
+        Setting.HISTORY to stringResource(R.string.history_value),
+        Setting.TRANSFER to stringResource(R.string.transfer_value),
+        Setting.SITES to stringResource(R.string.site_info_what),
+        Setting.SECURITY to stringResource(if (state.plainStreams) R.string.plain_too else R.string.secure_only),
+        Setting.WARNINGS to (warnings.district?.name ?: stringResource(R.string.warnings_value)),
+        Setting.PRIVACY to stringResource(R.string.privacy_value),
+        Setting.HELP to stringResource(R.string.help_value),
+    )
 }
 
 @Composable
-private fun SettingRow(setting: Setting, label: Int, icon: Int?, open: () -> Unit) {
+private fun SettingRow(setting: Setting, value: String, turn: Turn?, open: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp).testTag(setting.tag),
+        Modifier.fillMaxWidth()
+            .then(if (turn != null) Modifier.toggleable(turn.on, role = Role.Switch, onValueChange = turn.turn) else Modifier.clickable(role = Role.Button, onClick = open))
+            .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp).testTag(setting.tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tint = MaterialTheme.colorScheme.onSurface
-        when {
-            icon != null -> Icon(painterResource(icon), null, Modifier.size(24.dp), tint = tint)
-            setting == Setting.ADD -> Icon(Icons.Default.Add, null, tint = tint)
-            setting == Setting.SECURITY -> Icon(Icons.Default.Lock, null, tint = tint)
-            else -> Icon(Icons.Default.Info, null, tint = tint)
+        Icon(painterResource(setting.icon), null, Modifier.size(24.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+            Text(stringResource(setting.label), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text(stringResource(label), Modifier.weight(1f).padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline)
+        if (turn != null) Switch(checked = turn.on, onCheckedChange = null)
+        else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -150,33 +188,3 @@ private fun LanguageDialog(onLanguage: (String) -> Unit, dismiss: () -> Unit) {
     )
 }
 
-/** What the listener collected besides favorite stations. Two by two, so the stations below stay in sight. */
-@Composable
-internal fun LibraryEntries(downloads: Int, transcripts: Int, songs: Int, open: (PodcastRoute) -> Unit, showSongs: () -> Unit, showHistory: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LibraryTile(R.string.downloaded, R.drawable.downloaded, downloads, "libraryDownloads") { open(PodcastRoute.Downloads) }
-            LibraryTile(R.string.transcripts, R.drawable.transcript, transcripts, "libraryTranscripts") { open(PodcastRoute.Transcripts) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LibraryTile(R.string.library_songs, R.drawable.music_note, songs, "librarySongs", showSongs)
-            LibraryTile(R.string.library_heard, R.drawable.history, 0, "libraryHeard", showHistory)
-        }
-    }
-}
-
-@Composable
-private fun RowScope.LibraryTile(label: Int, icon: Int, count: Int, tag: String, open: () -> Unit) {
-    Surface(onClick = open, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag(tag), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(icon), null, Modifier.size(20.dp))
-            Column(Modifier.padding(start = 10.dp)) {
-                Text(
-                    stringResource(label), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
-                )
-                if (count > 0) Text("$count", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}

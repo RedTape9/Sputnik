@@ -131,6 +131,8 @@ class ListeningHistoryPlayerTest {
         var played: Station? = null
         val heard = ListeningHistory().record(jazz, 1).record(rock, 2)
         compose.setContent { RadioScreen(model(), Playback(listened = heard), { station, _ -> played = station }, {}, {}, {}) }
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("continue-b"))
+        compose.onNodeWithTag("stations").performTouchInput { swipeUp(endY = centerY) }
         compose.onNodeWithTag("continue-b").assertIsDisplayed()
         compose.onNodeWithTag("continue-a").assertExists()
         compose.onNodeWithTag("continue-b").performClick()
@@ -145,6 +147,8 @@ class ListeningHistoryPlayerTest {
             RadioScreen(model(), Playback(listened = heard), { station, _ -> played = station }, {}, {}, {}, { commands += it })
         }
         compose.onNodeWithTag("forgetRecent").assertDoesNotExist()
+        compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("continue-b"))
+        compose.onNodeWithTag("stations").performTouchInput { swipeUp(endY = centerY) }
         compose.onNodeWithTag("continue-b").performTouchInput { longClick() }
         compose.onNodeWithTag("forgetRecent").assertTextEquals("Remove from this list").performClick()
         compose.runOnIdle {

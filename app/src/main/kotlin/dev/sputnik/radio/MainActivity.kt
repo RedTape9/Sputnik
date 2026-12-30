@@ -165,6 +165,8 @@ class MainActivity : AppCompatActivity() {
         val listening = ListeningPreferences(applicationContext)
         val episodeFiles = LocalEpisodeFiles(applicationContext, plain = { listening.plain }, rules = { listening.profiles })
         val ownTranscripts = LocalOwnTranscripts(applicationContext, episodeFiles)
+        val stationSites = StationSites(filesDir.resolve("station-sites.json"), { listening.siteInfo }, { listening.siteInfo = it }, { listening.plain })
+        val newestEpisodes = LocalNewest(filesDir.resolve("newest-episodes.json"), podcastSource())
         val episodeNews = LocalEpisodeNews(applicationContext) { listening.profiles.wifiOnly }
         // The Wi-Fi rule may have changed since the check for new episodes was scheduled.
         episodeNews.schedule()
@@ -178,6 +180,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { LocalFavorites.changes.collect { model.reloadFavorites() } } }
         setContent {
             val warnings by warningWatch.state.collectAsStateWithLifecycle()
             val state = radio?.state?.collectAsStateWithLifecycle()?.value
@@ -197,6 +200,8 @@ class MainActivity : AppCompatActivity() {
                 episodeFiles = episodeFiles,
                 ownTranscripts = ownTranscripts,
                 live = LocalLiveCaptions.of(applicationContext),
+                pages = stationSites,
+                newestEpisodes = newestEpisodes,
                 downloadPlace = episodeFiles,
                 episodeNews = episodeNews,
                 showPodcast = showPodcast,

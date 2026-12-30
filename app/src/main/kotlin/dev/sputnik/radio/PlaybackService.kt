@@ -117,6 +117,33 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var session: MediaLibrarySession
     private val aside = Executors.newSingleThreadExecutor()
     private lateinit var radio: RadioPlayer
+    private lateinit var controls: StationControls
+    private var shownButtons: List<Any?>? = null
+
+    private fun pressed(button: CarButton) {
+        when (button) {
+            CarButton.BACK -> radio.command(Command.Jump(-15_000))
+            CarButton.ON -> radio.command(Command.Jump(30_000))
+            CarButton.STAR -> {
+                val station = radio.state.value.takeIf { it.episode == null }?.station ?: return
+                val kept = LocalFavorites(this)
+                val saved = kept.load()
+                kept.save(if (saved.any { it.id == station.id }) saved.filterNot { it.id == station.id } else saved + station)
+                tellOutside()
+            }
+        }
+    }
+
+    /** Brings the song and the buttons of car displays and the lock screen up to date when they changed. */
+    private fun tellOutside() {
+        controls.tellSong()
+        val state = radio.state.value
+        val now = listOf(state.station?.id, state.episode != null, LocalFavorites.changes.value)
+        if (now == shownButtons) return
+        shownButtons = now
+        session.setMediaButtonPreferences(carButtons(state, LocalFavorites(this).load().any { it.id == state.station?.id }, ::getString))
+        session.notifyChildrenChanged(CarLibrary.FAVORITES, Int.MAX_VALUE, null)
+    }
     private lateinit var connectivity: ConnectivityManager
     private var release: () -> Unit = {}
     private val handler = Handler(Looper.getMainLooper())
@@ -136,6 +163,7 @@ class PlaybackService : MediaLibraryService() {
         override fun run() {
             radio.transferred(loaded.getAndSet(0))
             radio.tick()
+            tellOutside()
             PlayerWidget.show(this@PlaybackService, radio.state.value.toWidgetView())
             // Asks every few minutes, and only when the listener has chosen a district.
             if (radio.state.value.active) WarningWatch.of(this@PlaybackService).due()
@@ -190,10 +218,13 @@ class PlaybackService : MediaLibraryService() {
             castName = { CastSupport.deviceName(this) }, now = SystemClock::elapsedRealtime,
         )
         val library = carLibrary(policy)
-        val controls = StationControls(output, radio) { id ->
+        controls = StationControls(output, radio) { id ->
             library.chosen(id)?.let { radio.resume(it.stations, it.station) } ?: library.entry(id)?.let { radio.command(Command.PlayEpisode(it.podcast, it.episode)) }
         }
-        session = MediaLibrarySession.Builder(this, controls, CarSession(packageName, library, aside)).build()
+        session = MediaLibrarySession.Builder(this, controls, CarSession(
+            packageName, library, aside,
+            packagesOf = { uid -> packageManager.getPackagesForUid(uid)?.toList().orEmpty() }, press = ::pressed,
+        )).build()
         addSession(session)
         connectivity = getSystemService(ConnectivityManager::class.java)
         connectivity.registerDefaultNetworkCallback(networkCallback, handler)
@@ -206,16 +237,18 @@ class PlaybackService : MediaLibraryService() {
         fun drawing(name: Int) = Uri.parse("android.resource://$packageName/$name")
         val directory = PodcastDirectory({ policy.plain })
         return CarLibrary(
-            CarNames(getString(R.string.app_name), getString(R.string.favorites), getString(R.string.library_heard), getString(R.string.podcasts), getString(R.string.downloaded)),
+            CarNames(getString(R.string.app_name), getString(R.string.favorites), getString(R.string.library_heard), getString(R.string.podcasts), getString(R.string.downloaded), getString(R.string.new_episodes_title)),
             favorites = { LocalFavorites(this).load() }, heard = { radio.state.value.listened.stations }, podcasts = { radio.state.value.podcasts },
             kept = { LocalEpisodeFiles(this).let { files -> files.kept().filter { files.state(it.podcast, it.episode) == Saved.YES } } },
+            fresh = { runCatching { NewestStorage.decode(filesDir.resolve("newest-episodes.json").readText()).open(radio.state.value.podcasts) }.getOrDefault(emptyList()) },
             episodes = directory::episodes, picture = { CarPictures.of(this, it) },
             icon = { name ->
                 drawing(
                     when (name) {
                         "star" -> R.drawable.star_outline
                         "recent" -> R.drawable.history
-                        "podcasts" -> R.drawable.genre_talk
+                        "podcasts" -> R.drawable.podcasts
+                        "new" -> R.drawable.genre_news
                         else -> R.drawable.downloaded
                     },
                 )

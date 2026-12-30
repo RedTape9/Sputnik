@@ -71,8 +71,20 @@ class AccessibilityTest {
 
     @Test fun settingsMenuEntriesAreLargeEnoughAndNamed() {
         show(Playback())
+        compose.onNodeWithTag("placeStart").performClick()
         compose.onNodeWithTag("settings").performClick()
         assertUsable("settings menu")
+    }
+
+    @Test fun everyPageOfTheAppIsUsable() {
+        show(playing)
+        for (page in listOf("placeSearch", "placeLibrary", "libraryPodcasts", "placeStart", "startRadio", "startPodcasts")) {
+            compose.onNodeWithTag(page).performClick()
+            assertUsable(page)
+        }
+        compose.onNodeWithTag("expandPlayer").performClick()
+        compose.onNodeWithTag("playerMore").performScrollTo().performClick()
+        assertUsable("more")
     }
 
     @Test fun stateIsAlsoSpokenAsText() {

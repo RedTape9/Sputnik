@@ -23,7 +23,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +42,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 internal val ContentWidth = 680.dp
 private val WideLayout = 840.dp
+
+/** Stations at the top of the start page. */
+private const val QUICK = 6
+private const val STAGE = 5
+private const val BEST = 12
+private const val FOR_YOU = 6
+
+/** How many stations of the radio page tell what they are about. */
+private const val DESCRIBED = 6
 
 @Composable
 fun RadioScreen(
@@ -55,6 +68,8 @@ fun RadioScreen(
     episodeFiles: EpisodeFiles = NoEpisodeFiles,
     ownTranscripts: OwnTranscripts = NoOwnTranscripts,
     live: LiveCaptions = NoLiveCaptions,
+    pages: StationPages = NoStationPages,
+    newestEpisodes: NewestEpisodes = NoNewest,
     downloadPlace: DownloadPlace = remember { AppFolderOnly() },
     episodeNews: NewsSwitch = remember { RememberedNews() },
     showPodcast: Podcast? = null,
@@ -84,29 +99,43 @@ fun RadioScreen(
     var warningsOpen by remember { mutableStateOf(false) }
     var soundOpen by remember { mutableStateOf(false) }
     var songsOpen by remember { mutableStateOf(false) }
+    var carOpen by remember { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var startView by rememberSaveable { mutableStateOf(StartView.ALL) }
+    var shelf by rememberSaveable { mutableStateOf(Shelf.STATIONS) }
+    var showsAs by rememberSaveable { mutableStateOf(ShowsAs.SHOWS) }
+    var kind by rememberSaveable { mutableStateOf(ResultKind.ALL) }
     // A search or a filter in effect is a search, wherever it was begun.
     val searching = searchOpen || state.filters != Filters() || state.online
-    val here = when {
-        settingsOpen -> Place.SETTINGS
+    val place = when {
         state.favoritesOnly -> Place.LIBRARY
         searching -> Place.SEARCH
         else -> Place.START
     }
-    val go: (Place) -> Unit = { place ->
+    val go: (Place) -> Unit = { to ->
         podcastsOpen = null
-        settingsOpen = place == Place.SETTINGS
-        if (place != Place.SETTINGS) {
-            searchOpen = place == Place.SEARCH
-            if (place == Place.START) {
+        settingsOpen = false
+        // A search belongs to its page; elsewhere it would hide stations without a word.
+        if (to != Place.SEARCH || place != Place.SEARCH) {
+            model.setQuery("")
+            model.setFilters(Filters())
+        }
+        searchOpen = to == Place.SEARCH
+        model.showFavorites(to == Place.LIBRARY)
+    }
+    BackHandler(settingsOpen || place != Place.START || startView != StartView.ALL) {
+        when {
+            settingsOpen -> settingsOpen = false
+            place == Place.SEARCH && (state.filters != Filters() || state.online) -> {
+                searchOpen = true
                 model.setQuery("")
                 model.setFilters(Filters())
             }
-            model.showFavorites(place == Place.LIBRARY)
+            place != Place.START -> go(Place.START)
+            else -> startView = StartView.ALL
         }
     }
-    BackHandler(here != Place.START) { go(Place.START) }
     // A tap on the notification of a warning leads straight to its text.
     LaunchedEffect(showWarnings) {
         if (showWarnings) {
@@ -143,7 +172,35 @@ fun RadioScreen(
     LaunchedEffect(playback.stationId) {
         if (playback.stationId == null) expanded = false
     }
-    val columns = if (LocalConfiguration.current.screenWidthDp < 600) 2 else 3
+    val narrow = LocalConfiguration.current.screenWidthDp < 600
+    val columns = if (narrow) 2 else 3
+    val locale = LocalConfiguration.current.locales[0]
+    val country = locale.country
+    val countryName = remember(country, locale) { if (country.length == 2) java.util.Locale("", country).getDisplayCountry(locale) else "" }
+    // The chart is asked for when podcasts are looked at for the first time and stays while the app is open.
+    var chartWanted by remember { mutableStateOf(false) }
+    var chartAttempt by remember { mutableIntStateOf(0) }
+    if (startView == StartView.PODCASTS) SideEffect { chartWanted = true }
+    val chart = if (chartWanted) loaded(country, chartAttempt) { podcasts.top(country) } else null
+    var mix by rememberSaveable { mutableIntStateOf(0) }
+    // Podcasts are searched together with the stations, once the listener sends the search off.
+    val asked = state.filters.query.trim().takeIf { place == Place.SEARCH && it.isNotEmpty() && (state.online || state.searching || state.failed) }
+    val shows = if (asked != null) loaded(asked to country, 0) { podcasts.search(asked, country) } else null
+    val foundShows = (shows as? Loaded.Ready)?.value.orEmpty()
+    LaunchedEffect(asked) { kind = ResultKind.ALL }
+    val library = playback.podcasts
+    val newest by newestEpisodes.state.collectAsStateWithLifecycle()
+    val connection = playback.connection
+    LaunchedEffect(library.subscriptions.map { it.podcast.id }, connection, place) {
+        if (connection == null || library.subscriptions.isEmpty() || playback.profiles.wifiOnly && !connection.wifi) return@LaunchedEffect
+        withContext(podcastLoading) { newestEpisodes.refresh(library, connection.wifi && !connection.metered) }
+    }
+    val openShow: (Podcast) -> Unit = { podcastsOpen = PodcastRoute.Show(it) }
+    val playNewest = rememberNewestPlayer(podcasts, command, openShow)
+    val follow: (Podcast) -> Unit = { show ->
+        command(if (library.follows(show.id)) Command.Unfollow(show.id) else Command.Follow(show.copy(about = ""), System.currentTimeMillis()))
+    }
+    val playEpisode: (Started) -> Unit = { command(Command.PlayEpisode(it.podcast, it.episode)) }
     val notices = remember { Notices() }
     val resources = LocalContext.current.resources
     // Taking a station out of the favorites also drops its place and its collections, so it can be taken back.
@@ -173,94 +230,158 @@ fun RadioScreen(
                     enter = if (calm) EnterTransition.None else expandVertically(tween(CHANGE_MS, easing = Arrive)) + fadeIn(tween(CHANGE_MS)),
                     exit = if (calm) ExitTransition.None else shrinkVertically(tween(CLOSE_MS)) + fadeOut(tween(CLOSE_MS)),
                 ) {
-                    MiniPlayer(last.value, onToggle, onStop) { expanded = true }
+                    val heardNow = last.value.station
+                    MiniPlayer(last.value, onToggle, heardNow != null && state.saved.any { it.id == heardNow.id }, { heardNow?.let(::star) }) { expanded = true }
                 }
-                PlaceBar(here, go)
+                PlaceBar(place.takeIf { !settingsOpen }, go)
                 }
             },
         ) { padding ->
+            val width = Modifier.widthIn(max = ContentWidth).fillMaxWidth()
+            val popular = remember(state.stations, state.saved) { state.stations.filter { one -> state.saved.none { it.id == one.id } } }
             val overview: LazyListScope.() -> Unit = {
-                item {
-                    Column(
-                        Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        when (here) {
-                            Place.SEARCH -> Text(stringResource(R.string.place_search), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.headlineSmall)
-                            else -> AreaMenu(state, model::showFavorites, { podcastsOpen = PodcastRoute.Browse }, Modifier.fillMaxWidth())
-                        }
-                        WarningBanner(warnings, Modifier.fillMaxWidth()) { warningsOpen = true }
-                        if (here == Place.LIBRARY) {
-                            val texts = produceState(0, ownTranscripts, podcastsOpen == null) { value = withContext(podcastLoading) { ownTranscripts.all().size } }.value
-                            LibraryEntries(
-                                remember(podcastsOpen == null) { episodeFiles.kept().size }, texts, playback.songs.items.size,
-                                open = { podcastsOpen = it }, showSongs = { songsOpen = true }, showHistory = { historyOpen = true },
-                            )
-                        }
-                        // The start page is for looking around; whoever wants something particular goes to the search.
-                        if (here == Place.SEARCH || here == Place.LIBRARY && state.saved.isNotEmpty()) SearchRow(
-                            state, model::setQuery,
-                            search = {
-                                focus.clearFocus()
-                                model.findOnline()
-                            },
-                            setSort = model::setSort,
-                        ) {
-                            focus.clearFocus()
-                            filtersOpen = true
-                        }
-                        ActiveConditions(state.filters, model::setFilters, model::saveSearch)
-                        if (here == Place.SEARCH && state.filters == Filters()) SavedSearchChips(state.searches, model::applySearch, model::removeSearch)
-                        if (here == Place.SEARCH && state.filters.query.isEmpty()) {
-                            RecentSearches(state.recents, model::setQuery, model::clearRecents)
-                        }
-                        if (!playback.connected) Notice(R.string.unavailable, true)
-                    }
-                }
-                val heardBlock: LazyListScope.() -> Unit = {
-                    if (state.recommending && heard.isNotEmpty()) {
-                        item {
-                            RecentlyHeard(
-                                heard, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp),
-                                onForget = { command(Command.ForgetStation(it.id)) },
-                            )
-                        }
-                    }
-                }
-                val shelfBlock: LazyListScope.() -> Unit = {
-                    if (state.recommending && state.saved.isNotEmpty()) {
-                        item { FavoriteShelf(state.saved, select, Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp)) }
-                    }
-                    if (state.recommending) {
-                        item {
-                            GenreShelf(Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp)) { term ->
-                                focus.clearFocus()
-                                model.setQuery(term)
-                                model.findOnline()
+                when (place) {
+                    Place.START -> {
+                        item(key = "head") {
+                            Column(width, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StartHeader(startView, { startView = it }, { settingsOpen = true })
+                                WarningBanner(warnings, Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { warningsOpen = true }
+                                if (!playback.connected) Box(Modifier.padding(horizontal = 20.dp)) { Notice(R.string.unavailable, true) }
                             }
                         }
-                    }
-                }
-                val picksBlock: LazyListScope.() -> Unit = {
-                    // Podcasts live where the station suggestions used to be: what to continue, what is followed, and the way in.
-                    if (state.recommending) {
-                        item {
-                            PodcastsBlock(
-                                playback.podcasts, command, open = { podcastsOpen = it },
-                                downloads = remember(podcastsOpen == null) { episodeFiles.kept().size },
-                                modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(top = 14.dp),
-                            )
+                        if (startView == StartView.ALL) {
+                            // The listener's own stations first, filled up with what was heard lately; a new listener finds popular ones.
+                            val quick = (state.saved + heard).distinctBy { it.id }.ifEmpty { state.stations }.take(QUICK)
+                            if (quick.isNotEmpty()) item(key = "quick") { QuickStations(quick, playback.stationId, select, width.padding(top = 8.dp)) }
+                            item(key = "go on") { ContinueCard(library, width.padding(top = 10.dp), playEpisode) }
+                            item(key = "followed") {
+                                if (library.subscriptions.isEmpty()) PodcastInvite(width.padding(top = 10.dp)) { startView = StartView.PODCASTS }
+                                else FollowedShelf(library, newest, { shelf = Shelf.PODCASTS; go(Place.LIBRARY) }, width.padding(top = 10.dp), openShow)
+                            }
+                            if (heard.isNotEmpty()) item(key = "heard") {
+                                RecentlyHeard(heard, select, width.padding(top = 14.dp), onForget = { command(Command.ForgetStation(it.id)) })
+                            }
+                        }
+                        if (startView == StartView.RADIO) {
+                            val shown = popular.filter { it.logo.isNotBlank() }.ifEmpty { popular }.take(STAGE)
+                            if (shown.isNotEmpty()) item(key = "stations stage") {
+                                Stage(shown.size, "stationStage", Modifier.padding(top = 8.dp)) { index ->
+                                    val station = shown[index]
+                                    StationBanner(index, station, rememberPage(pages, station), { model.showCard(station) }) { select(station) }
+                                }
+                            }
+                            if (state.saved.isNotEmpty()) item(key = "own") {
+                                Column(width.padding(top = 10.dp)) {
+                                    ShelfTitle(stringResource(R.string.your_favorites), stringResource(R.string.show_all), "allFavorites") { shelf = Shelf.STATIONS; go(Place.LIBRARY) }
+                                    StationShelf(state.saved, "favorite", select)
+                                }
+                            }
+                        }
+                        if (startView == StartView.PODCASTS) {
+                            val ranked = (chart as? Loaded.Ready)?.value.orEmpty()
+                            when (chart) {
+                                null, Loaded.Busy -> item(key = "chart busy") { LinearProgressIndicator(width.padding(horizontal = 20.dp, vertical = 14.dp)) }
+                                Loaded.Failed -> item(key = "chart failed") {
+                                    Column(width.padding(horizontal = 20.dp)) {
+                                        Notice(R.string.podcast_unavailable, true)
+                                        TextButton(onClick = { chartAttempt++ }, modifier = Modifier.heightIn(min = 48.dp).testTag("chartRetry")) { Text(stringResource(R.string.retry_search)) }
+                                    }
+                                }
+                                is Loaded.Ready -> if (ranked.isNotEmpty()) item(key = "podcast stage") {
+                                    Stage(minOf(STAGE, ranked.size), "podcastStage", Modifier.padding(top = 8.dp)) { index ->
+                                        val show = ranked[index]
+                                        PodcastBanner(index, show, playNewest.busy == show.id, { playNewest.play(show) }) { openShow(show) }
+                                    }
+                                }
+                            }
+                            item(key = "go on") { ContinueCard(library, width.padding(top = 10.dp), playEpisode) }
+                            item(key = "followed") { FollowedShelf(library, newest, { shelf = Shelf.PODCASTS; go(Place.LIBRARY) }, width.padding(top = 10.dp), openShow) }
                         }
                     }
-                }
-                if (here == Place.START) {
-                    if (state.view.picksFirst) { picksBlock(); heardBlock() } else { heardBlock(); picksBlock() }
-                    shelfBlock()
+                    Place.LIBRARY -> item(key = "library") {
+                        Column(width, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PageTitle(stringResource(R.string.place_library)) {
+                                if (shelf == Shelf.STATIONS && state.saved.size > 1) SortMenu(state.sort, model::setSort)
+                                IconButton(onClick = { addOpen = true }, modifier = Modifier.testTag("addStation")) { Icon(Icons.Default.Add, stringResource(R.string.add_station)) }
+                            }
+                            val kept = remember(podcastsOpen == null) { episodeFiles.kept().size }
+                            ShelfTiles(
+                                shelf, mapOf(Shelf.STATIONS to state.saved.size, Shelf.PODCASTS to library.subscriptions.size, Shelf.SAVED to kept, Shelf.SONGS to playback.songs.items.size),
+                                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                            ) { chosen ->
+                                when (chosen) {
+                                    Shelf.SAVED -> podcastsOpen = PodcastRoute.Downloads
+                                    Shelf.SONGS -> songsOpen = true
+                                    else -> shelf = chosen
+                                }
+                            }
+                            if (shelf == Shelf.PODCASTS) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ShowsAs.entries.forEach { one ->
+                                    FilterChip(selected = one == showsAs, onClick = { showsAs = one }, label = { Text(stringResource(one.label), maxLines = 1) }, modifier = Modifier.heightIn(min = 48.dp).testTag(one.tag))
+                                }
+                                // Texts are read and searched on a page of their own.
+                                AssistChip(onClick = { podcastsOpen = PodcastRoute.Transcripts }, label = { Text(stringResource(R.string.transcripts), maxLines = 1) }, modifier = Modifier.heightIn(min = 48.dp).testTag("libraryTranscripts"))
+                            }
+                            if (shelf == Shelf.STATIONS && state.saved.isNotEmpty()) Column(Modifier.padding(horizontal = 20.dp)) { FolderBar(state.shelves, state.folder, model) }
+                            if (!playback.connected) Box(Modifier.padding(horizontal = 20.dp)) { Notice(R.string.unavailable, true) }
+                        }
+                    }
+                    Place.SEARCH -> item(key = "search") {
+                        Column(width, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PageTitle(stringResource(R.string.place_search)) {
+                                SortMenu(state.sort, model::setSort)
+                                FilterButton(state) {
+                                    focus.clearFocus()
+                                    filtersOpen = true
+                                }
+                            }
+                            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                QueryBox(state, model::setQuery) {
+                                    focus.clearFocus()
+                                    model.findOnline()
+                                }
+                                ActiveConditions(state.filters, model::setFilters, model::saveSearch)
+                                if (state.filters == Filters()) SavedSearchChips(state.searches, model::applySearch, model::removeSearch)
+                                if (state.filters.query.isEmpty()) RecentSearches(state.recents, model::setQuery, model::clearRecents)
+                                if (state.filters == Filters() && !state.online) BrowseTiles(
+                                    countryName,
+                                    topic = { term ->
+                                        focus.clearFocus()
+                                        model.setQuery(term)
+                                        model.findOnline()
+                                    },
+                                    home = { model.setFilters(Filters(countries = setOf(country))) },
+                                    charts = { startView = StartView.PODCASTS; go(Place.START) },
+                                )
+                                if (!playback.connected) Notice(R.string.unavailable, true)
+                            }
+                            if (asked != null && foundShows.isNotEmpty()) ResultPills(kind, state.visible.size, foundShows.size) { kind = it }
+                        }
+                    }
                 }
             }
             val list: LazyListScope.() -> Unit = {
-                item {
-                    Column(Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
+                val mixed = asked != null && kind == ResultKind.ALL && foundShows.isNotEmpty()
+                val stationsHere = when (place) {
+                    Place.START -> startView != StartView.PODCASTS
+                    Place.LIBRARY -> shelf == Shelf.STATIONS
+                    // Without a single station the podcasts alone are the answer.
+                    Place.SEARCH -> asked == null || foundShows.isEmpty() || kind != ResultKind.PODCASTS && !(mixed && state.online && state.visible.isEmpty())
+                }
+                if (place == Place.START && startView == StartView.PODCASTS) {
+                    val ranked = (chart as? Loaded.Ready)?.value.orEmpty()
+                    item(key = "best") { CoverShelf(stringResource(R.string.best_podcasts), (if (ranked.size > STAGE) ranked.drop(STAGE) else ranked).take(BEST), { podcastsOpen = PodcastRoute.Browse }, width.padding(top = 10.dp), openShow) }
+                    // Drawn from the chart and new with every mixing; what is followed already is left out.
+                    val rest = ranked.drop(STAGE).filterNot { library.follows(it.id) }.shuffled(kotlin.random.Random(mix)).take(FOR_YOU)
+                    if (rest.isNotEmpty()) item(key = "for you") {
+                        ShelfTitle(stringResource(R.string.for_you), stringResource(R.string.shuffle_again), "mixAgain", width.padding(top = 6.dp)) { mix++ }
+                    }
+                    items(rest, key = { "you-${it.id}" }) { show -> ShowLine(show, false, { follow(show) }, "you-${show.id}", width.padding(horizontal = 12.dp)) { openShow(show) } }
+                }
+                if (place == Place.LIBRARY && shelf == Shelf.PODCASTS) followedShows(library, newest, showsAs, if (narrow) 3 else 5, playEpisode, openShow)
+                if (stationsHere) {
+                item(key = "list head") {
+                    Column(width.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
                         if (!state.favoritesOnly) {
                             if (state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (state.failed) {
@@ -269,33 +390,34 @@ fun RadioScreen(
                                     Text(stringResource(R.string.retry_search))
                                 }
                             }
-                        }
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            val title = when {
-                                state.favoritesOnly -> R.string.favorites
-                                state.online -> R.string.results
-                                else -> R.string.all_stations
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                val title = when {
+                                    state.online -> stringResource(R.string.results)
+                                    place == Place.START && countryName.isNotEmpty() -> stringResource(R.string.popular_in, countryName)
+                                    place == Place.START -> stringResource(R.string.popular)
+                                    else -> stringResource(R.string.all_stations)
+                                }
+                                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    pluralStringResource(R.plurals.station_count, state.visible.size, state.visible.size),
+                                    Modifier.padding(start = 12.dp), maxLines = 1,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                            Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                pluralStringResource(R.plurals.station_count, state.visible.size, state.visible.size),
-                                Modifier.padding(start = 12.dp), maxLines = 1,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                         }
-                        if (state.favoritesOnly && state.saved.isNotEmpty()) FolderBar(state.shelves, state.folder, model)
                         // A search that could not be made has its own explanation above; "no matches" would contradict it.
                         if (state.visible.isEmpty() && !state.searching && !(state.failed && !state.favoritesOnly)) {
                             Notice(if (state.favoritesOnly && state.saved.isEmpty()) R.string.no_saved else R.string.no_results)
                         }
                     }
                 }
+                val stations = if (mixed) state.visible.take(FIRST_RESULTS) else state.visible
                 // Tiles are for browsing the directory; favorites keep their rows, where the tools for them live.
                 if (state.view.grid && !state.favoritesOnly) {
-                    items(tileRows(state.visible, columns), key = { it.first().id }) { row ->
+                    items(tileRows(stations, columns), key = { it.first().id }) { row ->
                         Row(
-                            Modifier.widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            width.padding(horizontal = 16.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             row.forEach { station ->
@@ -313,7 +435,9 @@ fun RadioScreen(
                         }
                     }
                 } else {
-                    items(state.visible, key = { it.id }) { station ->
+                    itemsIndexed(stations, key = { _, it -> it.id }) { index, station ->
+                        // Only the first few of the radio page are asked for: scrolling must not call on hundreds of websites.
+                        val about = if (place == Place.START && startView == StartView.RADIO && index < DESCRIBED) rememberPage(pages, station)?.about.orEmpty() else ""
                         StationRow(
                             station = station,
                             saved = state.saved.any { it.id == station.id },
@@ -324,34 +448,50 @@ fun RadioScreen(
                             troubled = station.id in state.troubled,
                             pinned = state.favoritesOnly && station.id in state.shelves.pinned,
                             actions = if (!state.favoritesOnly) null else { close ->
-                                FavoriteActions(station, state.shelves, model, rename = { renaming = station }, close = close)
+                                FavoriteActions(station, state.shelves, model, rename = { renaming = station }, remove = { star(station) }, close = close)
                             },
                             compact = state.view.compact, streamDetails = state.view.streamDetails,
+                            about = about, star = !state.favoritesOnly,
                             // Sorting, filtering and saving move the rows that stay instead of swapping the whole list.
                             modifier = (if (LocalCalm.current) Modifier else Modifier.animateItem())
-                                .widthIn(max = ContentWidth).fillMaxWidth().padding(horizontal = 12.dp),
+                                .then(width).padding(horizontal = 12.dp),
                         )
                     }
+                }
+                if (stations.size < state.visible.size) item(key = "more stations") {
+                    MoreResults(stringResource(R.string.all_results, state.visible.size), "moreStations", width) { kind = ResultKind.STATIONS }
+                }
+                if (place == Place.LIBRARY) item(key = "heard entry") { HeardEntry(width.padding(horizontal = 12.dp, vertical = 6.dp)) { historyOpen = true } }
+                }
+                if (foundShows.isNotEmpty() && kind != ResultKind.STATIONS) {
+                    val shown = if (mixed) foundShows.take(FIRST_RESULTS) else foundShows
+                    if (mixed) item(key = "shows head") { ShelfTitle(stringResource(R.string.podcasts), modifier = width.padding(top = 6.dp)) }
+                    items(shown, key = { "show-${it.id}" }) { show -> ShowLine(show, library.follows(show.id), { follow(show) }, "result-${show.id}", width.padding(horizontal = 12.dp)) { openShow(show) } }
+                    if (shown.size < foundShows.size) item(key = "more shows") { MoreResults(stringResource(R.string.all_podcast_results, foundShows.size), "morePodcasts", width) { kind = ResultKind.PODCASTS } }
                 }
             }
             val listState = rememberLazyListState()
             val scope = rememberCoroutineScope()
             val calm = LocalCalm.current
             val farDown by remember { derivedStateOf { listState.firstVisibleItemIndex > 3 } }
-            LaunchedEffect(here) { if (listState.firstVisibleItemIndex > 0) listState.scrollToItem(0) }
-            if (here == Place.SETTINGS) {
+            LaunchedEffect(place, startView, shelf) { if (listState.firstVisibleItemIndex > 0) listState.scrollToItem(0) }
+            if (settingsOpen) {
+                val due = alarms.alarms.collectAsState().value.let { alarms.next() }
+                var sites by remember { mutableStateOf(pages.asking) }
                 SettingsPage(
-                    dark, onTheme = { model.setDark(!dark) }, onLanguage = onLanguage, modifier = Modifier.fillMaxSize().padding(padding),
+                    modifier = Modifier.fillMaxSize().padding(padding), back = { settingsOpen = false }, onLanguage = onLanguage,
+                    values = settingValues(playback, state, due, episodeNews, warnings),
+                    switches = mapOf(
+                        Setting.EVEN to Turn(playback.evenSound) { command(Command.EvenSound(it)) },
+                        Setting.THEME to Turn(dark) { model.setDark(it) },
+                        Setting.SITES to Turn(sites) { pages.asking = it; sites = it },
+                    ),
                     open = { setting ->
                         when (setting) {
                             Setting.NETWORK -> networkOpen = true
-                            Setting.SOUND -> soundOpen = true
+                            Setting.NEWS -> soundOpen = true
                             Setting.ALARMS -> alarmsOpen = true
-                            Setting.ADD -> {
-                                // The new station lands among the favorites, so that is where to be afterwards.
-                                go(Place.LIBRARY)
-                                addOpen = true
-                            }
+                            Setting.CAR -> carOpen = true
                             Setting.HISTORY -> historyOpen = true
                             Setting.TRANSFER -> transferOpen = true
                             Setting.PODCASTS -> podcastSettingsOpen = true
@@ -360,7 +500,7 @@ fun RadioScreen(
                             Setting.WARNINGS -> warningsOpen = true
                             Setting.PRIVACY -> privacyOpen = true
                             Setting.HELP -> helpOpen = true
-                            Setting.THEME, Setting.LANGUAGE -> Unit
+                            Setting.EVEN, Setting.THEME, Setting.SITES, Setting.LANGUAGE -> Unit
                         }
                     },
                 )
@@ -417,7 +557,7 @@ fun RadioScreen(
         if (expanded && playback.station != null) {
             val station = playback.station
             PlayerScreen(
-                playback, command, onToggle, onStop,
+                playback, command, onToggle, onStop, about = rememberPage(pages, station)?.about.orEmpty(),
                 favorite = state.saved.any { it.id == station.id },
                 onFavorite = { star(station) },
                 recognizer = recognizer,
@@ -429,8 +569,9 @@ fun RadioScreen(
             )
         }
         podcastsOpen?.let { route ->
-            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, expandPlayer = { expanded = true }, files = episodeFiles, ownTranscripts = ownTranscripts, places = { PlaceBar(null, go) }) { podcastsOpen = null }
+            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, mini = { MiniPlayer(playback, onToggle, playback.station?.let { on -> state.saved.any { it.id == on.id } } == true, { playback.station?.let(::star) }) { expanded = true } }, files = episodeFiles, ownTranscripts = ownTranscripts, places = { PlaceBar(null, go) }) { podcastsOpen = null }
         }
+        if (carOpen) CarDialog { carOpen = false }
         if (helpOpen) HelpDialog { helpOpen = false }
         if (viewOpen) ViewDialog(state.view, model::setView) { viewOpen = false }
         if (warningsOpen) {
@@ -448,7 +589,7 @@ fun RadioScreen(
             StationCard(
                 station, saved = state.saved.any { it.id == station.id }, troubled = station.id in state.troubled,
                 play = { model.closeCard(); select(station) }, save = { model.toggleFavorite(station) },
-                playing = playback.active && playback.stationId == station.id,
+                playing = playback.active && playback.stationId == station.id, about = rememberPage(pages, station)?.about.orEmpty(),
                 dismiss = model::closeCard,
             )
         }
