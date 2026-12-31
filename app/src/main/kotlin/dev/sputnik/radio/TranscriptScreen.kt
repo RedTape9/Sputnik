@@ -1,7 +1,5 @@
 package dev.sputnik.radio
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -62,7 +60,7 @@ internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, c
             Reading.Failed
         }
     }
-    val notices = remember { Notices() }
+    val notices = LocalNotices.current
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.safeDrawingPadding()) {
@@ -94,26 +92,12 @@ internal fun TranscriptScreen(on: EpisodeOnAir, load: (Episode) -> Transcript, c
 @Composable
 private fun TranscriptMore(on: EpisodeOnAir, text: Transcript, notices: Notices, delete: (() -> Unit)?, deleteInfo: Int) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
     val copied = stringResource(R.string.transcript_copied)
     val tooLong = stringResource(R.string.transcript_too_long)
-    val saved = stringResource(R.string.transcript_saved)
-    val unsaved = stringResource(R.string.transcript_unsaved)
     val content by rememberUpdatedState(text)
-    // Android's own page asks where the file goes, so Sputnik needs no access to the storage.
-    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { place ->
-        if (place != null) scope.launch {
-            val done = withContext(podcastLoading) {
-                runCatching {
-                    val file = context.contentResolver.openOutputStream(place, "wt") ?: throw IOException("The file cannot be written")
-                    file.use { it.write(transcriptFile(on.podcast, on.episode, content).toByteArray()) }
-                }.isSuccess
-            }
-            notices.show(Notice(if (done) saved else unsaved))
-        }
-    }
+    val files = LocalFiles.current ?: rememberFileAccess()
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("transcriptMore")) { Icon(Icons.Default.MoreVert, stringResource(R.string.transcript_more)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -130,7 +114,7 @@ private fun TranscriptMore(on: EpisodeOnAir, text: Transcript, notices: Notices,
                 text = { Text(stringResource(R.string.transcript_save)) }, leadingIcon = { Icon(painterResource(R.drawable.download), null) },
                 onClick = {
                     open = false
-                    if (runCatching { saver.launch(episodeFileName(on.podcast, on.episode, "txt")) }.isFailure) notices.show(Notice(unsaved))
+                    files.save(episodeFileName(on.podcast, on.episode, "txt"), transcriptFile(on.podcast, on.episode, content))
                 },
                 modifier = Modifier.testTag("transcriptSave"),
             )

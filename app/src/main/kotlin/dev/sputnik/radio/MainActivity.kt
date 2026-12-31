@@ -14,8 +14,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.Lifecycle
@@ -41,6 +44,17 @@ internal var podcastSource: () -> PodcastCatalog = { podcastDirectory }
 internal var stationSources: () -> StationDirectory = { CombinedDirectory(listOf(feeds, browser)) }
 internal var stationLookup: () -> StationLookup = {
     StationLookup { id -> if (id.startsWith(OFFICIAL)) feeds.byId(id) else browser.byId(id) }
+}
+
+/**
+ * The player is let go while the app is out of sight, and found again a moment after its return. Until then what was
+ * last known stays on display, so that the open player does not close behind the listener's back.
+ */
+@Composable
+internal fun stillKnown(playback: Playback?): Playback {
+    val last = remember { mutableStateOf(Playback(connected = false)) }
+    if (playback != null) SideEffect { last.value = playback }
+    return playback ?: last.value.copy(connected = false)
 }
 
 class MainActivity : AppCompatActivity() {
@@ -183,10 +197,10 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { LocalFavorites.changes.collect { model.reloadFavorites() } } }
         setContent {
             val warnings by warningWatch.state.collectAsStateWithLifecycle()
-            val state = radio?.state?.collectAsStateWithLifecycle()?.value
+            val state = stillKnown(radio?.state?.collectAsStateWithLifecycle()?.value)
             RadioScreen(
                 model = model,
-                playback = state ?: Playback(connected = false),
+                playback = state,
                 onPlay = { station, stream ->
                     val queue = model.state.value.visible
                     val start: (RadioPlayer) -> Unit = { it.start(queue, station, stream) }
