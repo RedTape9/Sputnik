@@ -61,7 +61,7 @@ fun RadioScreen(
     onStop: () -> Unit,
     onLanguage: (String) -> Unit,
     command: (Command) -> Unit = {},
-    files: FileAccess = rememberFileAccess(),
+    files: FileAccess? = null,
     alarms: AlarmCenter = rememberAlarmCenter(),
     recognizer: Recognizer = rememberRecognizer(),
     podcasts: PodcastCatalog = NoPodcasts,
@@ -80,6 +80,9 @@ fun RadioScreen(
     showWarnings: Boolean = false,
     warningsShown: () -> Unit = {},
 ) {
+    val notices = remember { Notices() }
+    // Registered here and not where a file is asked for: the answer must not depend on what is still open.
+    val access = files ?: rememberFileAccess(notices)
     val state by model.state.collectAsStateWithLifecycle()
     var networkOpen by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
@@ -201,7 +204,6 @@ fun RadioScreen(
         command(if (library.follows(show.id)) Command.Unfollow(show.id) else Command.Follow(show.copy(about = ""), System.currentTimeMillis()))
     }
     val playEpisode: (Started) -> Unit = { command(Command.PlayEpisode(it.podcast, it.episode)) }
-    val notices = remember { Notices() }
     val resources = LocalContext.current.resources
     // Taking a station out of the favorites also drops its place and its collections, so it can be taken back.
     fun star(station: Station) {
@@ -214,7 +216,7 @@ fun RadioScreen(
         }
     }
     SputnikTheme(dark, state.view.black, state.view.calm, state.view.wallpaper) {
-        CompositionLocalProvider(LocalNotices provides notices) {
+        CompositionLocalProvider(LocalNotices provides notices, LocalFiles provides access) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { NoticeBar(notices) },
@@ -603,7 +605,7 @@ fun RadioScreen(
         renaming?.let { station ->
             RenameDialog(station.name, { model.rename(station.id, it); renaming = null }) { renaming = null }
         }
-        if (transferOpen) TransferDialog(model, playback, files, command, ownTranscripts) { transferOpen = false }
+        if (transferOpen) TransferDialog(model, playback, access, command, ownTranscripts) { transferOpen = false }
         if (historyOpen) HistoryDialog(playback.listened, command) { historyOpen = false }
         if (privacyOpen) {
             PrivacyDialog(

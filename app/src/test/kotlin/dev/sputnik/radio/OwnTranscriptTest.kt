@@ -252,7 +252,7 @@ class OwnTranscriptTest {
         var name: String? = null
         val registry = object : androidx.activity.result.ActivityResultRegistry() {
             override fun <I, O> onLaunch(requestCode: Int, contract: androidx.activity.result.contract.ActivityResultContract<I, O>, input: I, options: androidx.core.app.ActivityOptionsCompat?) {
-                name = input as String
+                name = (input as NewFile).name
                 dispatchResult(requestCode, android.net.Uri.fromFile(target))
             }
         }
@@ -260,7 +260,7 @@ class OwnTranscriptTest {
         org.robolectric.Shadows.shadowOf(context.contentResolver).registerOutputStream(android.net.Uri.fromFile(target), target.outputStream())
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(androidx.activity.compose.LocalActivityResultRegistryOwner provides owner) {
-                SputnikTheme(false) { OwnTranscriptPage(EpisodeOnAir(show, episode, 0, 100_000, 1f), own, commands::add) {} }
+                androidx.compose.runtime.CompositionLocalProvider(LocalNotices provides androidx.compose.runtime.remember { Notices() }) { SputnikTheme(false) { OwnTranscriptPage(EpisodeOnAir(show, episode, 0, 100_000, 1f), own, commands::add) {} } }
             }
         }
         compose.onNodeWithTag("transcriptMore").performClick()
