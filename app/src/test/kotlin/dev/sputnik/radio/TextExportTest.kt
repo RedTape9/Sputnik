@@ -71,7 +71,6 @@ class TextExportTest {
         }
         compose.onNodeWithTag("expandPlayer").performClick()
         compose.onNodeWithTag("transcript").performScrollTo().performClick()
-        compose.onNodeWithTag("transcriptMore").performClick()
         compose.onNodeWithTag("transcriptSave").performClick()
         compose.waitForIdle()
         assertNotNull("the place is asked for", asked)

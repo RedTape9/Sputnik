@@ -286,7 +286,7 @@ class ScreenshotTest {
     private val chartShows = listOf("Wissen am Abend", "Stadt und Land", "Tatortkeller", "Kochtopf", "Nachspielzeit", "Zweite Stimme", "Fernzug", "Pusteblume", "Jazz Hafen", "Kleine Pause", "Lange Leitung", "Morgenrot")
         .mapIndexed { n, title -> Podcast("p$n", title, "Studio ${n + 1}", "https://feeds.example/$n", about = "Forscherinnen und Forscher erzählen, was sie nachts wach hält. Jeden Dienstag eine Frage, eine halbe Stunde, keine Formeln.") }
 
-    private fun page(name: String, dark: Boolean = true, act: () -> Unit) {
+    private fun page(name: String, dark: Boolean = true, active: Boolean = true, act: () -> Unit) {
         RuntimeEnvironment.setQualifiers("+de-w411dp-h891dp" + if (dark) "-night" else "-notnight")
         podcastLoading = Dispatchers.Unconfined
         hourOfDay = { 9 }
@@ -307,7 +307,7 @@ class ScreenshotTest {
         }
         compose.setContent {
             RadioScreen(
-                model, playing.copy(podcasts = followed, track = Track("Miles Davis Quintet", "So What (Live at the Plugged Nickel)")), { _, _ -> }, {}, {}, {}, podcasts = catalog, pages = pages,
+                model, playing.copy(active = active, podcasts = followed, track = Track("Miles Davis Quintet", "So What (Live at the Plugged Nickel)")), { _, _ -> }, {}, {}, {}, podcasts = catalog, pages = pages,
                 newestEpisodes = object : NewestEpisodes { override val state = kotlinx.coroutines.flow.MutableStateFlow(newest); override fun refresh(library: PodcastLibrary, wifi: Boolean) = Unit },
             )
         }
@@ -331,6 +331,7 @@ class ScreenshotTest {
     @Test fun pageLibrary() = page("page-library") { tap("placeLibrary") }
     @Test fun pageShows() = page("page-shows") { tap("placeLibrary"); tap("libraryPodcasts") }
     @Test fun pagePlayer() = page("page-player") { tap("expandPlayer") }
+    @Test fun pagePaused() = page("page-paused", active = false) { tap("expandPlayer") }
     @Test fun pageMore() = page("page-more") { tap("expandPlayer"); compose.onNodeWithTag("playerMore").performScrollTo().performClick(); compose.waitForIdle(); compose.onNodeWithTag("moreSheet").captureRoboImage("build/screenshots/page-sheet.png") }
     @Test fun pageSettings() = page("page-settings") { tap("settings") }
     @Test fun pageShow() = page("page-show") { tap("startPodcasts"); tap("stage-0") }

@@ -34,6 +34,7 @@ import kotlinx.coroutines.withContext
 internal val Spoken.ownName: String get() = when (this) { Spoken.RU -> "Русский"; Spoken.EN -> "English"; Spoken.DE -> "Deutsch" }
 
 internal val TranscriptProblem.explained: Int get() = when (this) {
+    TranscriptProblem.EPISODE -> R.string.own_transcript_no_episode
     TranscriptProblem.NETWORK -> R.string.own_transcript_no_network
     TranscriptProblem.WIFI_ONLY -> R.string.own_transcript_wifi_only
     TranscriptProblem.SPACE -> R.string.own_transcript_no_space
@@ -79,6 +80,7 @@ private fun OwnTranscriptDialog(on: EpisodeOnAir, own: OwnTranscripts, work: Tra
     val busy = work?.busy == true
     val planned = work?.step == TranscriptStep.PLANNED
     var spoken by remember { mutableStateOf(made?.spoken ?: guessSpoken(on.podcast, on.episode).takeIf { it in own.languages } ?: own.languages.firstOrNull() ?: Spoken.EN) }
+    val ready = remember(work?.step) { own.ready(on.podcast, on.episode) }
     val missing = remember(spoken, work?.step) { own.missing(spoken) }
     AlertDialog(
         onDismissRequest = dismiss,
@@ -90,6 +92,7 @@ private fun OwnTranscriptDialog(on: EpisodeOnAir, own: OwnTranscripts, work: Tra
                 } else if (busy) {
                     val step = stringResource(
                         when (work?.step) {
+                            TranscriptStep.EPISODE -> R.string.own_transcript_episode_coming
                             TranscriptStep.FETCHING -> R.string.own_transcript_fetching
                             TranscriptStep.WRITING -> R.string.own_transcript_writing
                             else -> R.string.own_transcript_waiting
@@ -102,6 +105,7 @@ private fun OwnTranscriptDialog(on: EpisodeOnAir, own: OwnTranscripts, work: Tra
                 } else {
                     work?.problem?.let { Text(stringResource(it.explained), Modifier.testTag("transcriptProblem"), color = MaterialTheme.colorScheme.error) }
                     Text(stringResource(R.string.own_transcript_what))
+                    if (!ready) Text(stringResource(R.string.own_transcript_episode_first), Modifier.testTag("episodeFirst"))
                     Text(stringResource(R.string.own_transcript_language), fontWeight = FontWeight.Bold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Spoken.entries.filter { it in own.languages }.forEach { one ->
@@ -121,9 +125,17 @@ private fun OwnTranscriptDialog(on: EpisodeOnAir, own: OwnTranscripts, work: Tra
         },
         confirmButton = {
             if (planned) TextButton(onClick = { own.cancelLater(on.podcast, on.episode) }, modifier = Modifier.testTag("cancelPlan")) { Text(stringResource(R.string.write_forget)) }
-            else if (busy) TextButton(onClick = own::stop, modifier = Modifier.testTag("stopTranscript")) { Text(stringResource(R.string.own_transcript_stop)) }
-            else Button(onClick = { own.start(on.podcast, on.episode, spoken) }, modifier = Modifier.testTag("startTranscript")) {
-                Text(stringResource(if (made != null && made.spoken == spoken) R.string.own_transcript_continue else R.string.own_transcript_start))
+            else if (busy) TextButton(onClick = { if (work?.step == TranscriptStep.EPISODE) own.cancelLater(on.podcast, on.episode) else own.stop() }, modifier = Modifier.testTag("stopTranscript")) { Text(stringResource(R.string.own_transcript_stop)) }
+            else Button(onClick = { if (ready) own.start(on.podcast, on.episode, spoken) else own.fetchAndStart(on.podcast, on.episode, spoken) }, modifier = Modifier.testTag("startTranscript")) {
+                Text(
+                    stringResource(
+                        when {
+                            !ready -> R.string.own_transcript_fetch_start
+                            made != null && made.spoken == spoken -> R.string.own_transcript_continue
+                            else -> R.string.own_transcript_start
+                        },
+                    ),
+                )
             }
         },
         dismissButton = { TextButton(onClick = dismiss, modifier = Modifier.testTag("transcriptLater")) { Text(stringResource(R.string.close)) } },

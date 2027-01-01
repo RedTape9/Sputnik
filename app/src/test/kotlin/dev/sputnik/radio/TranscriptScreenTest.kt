@@ -71,8 +71,8 @@ class TranscriptScreenTest {
 
     @Test fun aTextOfTheShowCanBeCopiedButNotDeleted() {
         read()
-        compose.onNodeWithTag("transcriptMore").performClick()
         compose.onNodeWithTag("transcriptSave").assertExists()
+        compose.onNodeWithTag("transcriptMore").performClick()
         compose.onNodeWithTag("transcriptDelete").assertDoesNotExist()
         compose.onNodeWithTag("transcriptCopy").performClick()
         val text = context.getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString()

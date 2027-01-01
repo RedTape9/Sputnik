@@ -572,6 +572,7 @@ fun RadioScreen(
                 onDetails = { model.showCard(station) },
                 transcript = podcasts::transcript,
                 ownTranscripts = ownTranscripts,
+                files = episodeFiles,
                 live = live,
                 onDismiss = { expanded = false },
             )

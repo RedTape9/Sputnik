@@ -106,6 +106,16 @@ class PolishTest {
         compose.onNodeWithText("AAC · 64 kbit/s", substring = true).assertDoesNotExist()
     }
 
+    @Test fun aPauseIsOneWordAtTheTopAndMovesNothing() {
+        var shown by mutableStateOf(playing)
+        compose.setContent { RadioScreen(model(), shown, { _, _ -> }, {}, {}, {}) }
+        compose.onNodeWithTag("expandPlayer").performClick()
+        val before = compose.onNodeWithTag("playerMore").fetchSemanticsNode().positionInRoot
+        shown = shown.copy(active = false)
+        compose.onNodeWithTag("playerStatus").assertTextEquals("Paused")
+        assertEquals(before, compose.onNodeWithTag("playerMore").fetchSemanticsNode().positionInRoot)
+    }
+
     @Test fun onTheAirIsShownAsAStateAndAFailureAsAnExplanation() {
         var shown by mutableStateOf(playing)
         compose.setContent { RadioScreen(model(), shown, { _, _ -> }, {}, {}, {}) }

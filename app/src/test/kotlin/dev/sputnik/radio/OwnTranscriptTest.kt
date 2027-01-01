@@ -153,6 +153,10 @@ class OwnTranscriptTest {
         override fun remove(podcast: Podcast, episode: Episode) { asked += "remove ${episode.id}"; made = null }
         override fun missing(spoken: Spoken) = modelFor(spoken).let { if (it == GIGA_MODEL) 0 else it.bytes }
         override fun start(podcast: Podcast, episode: Episode, spoken: Spoken) { asked += "start ${episode.id} $spoken" }
+        var here = true
+        override fun ready(podcast: Podcast, episode: Episode) = here
+        override fun fetchAndStart(podcast: Podcast, episode: Episode, spoken: Spoken) { asked += "fetch ${episode.id} $spoken" }
+        override fun cancelLater(podcast: Podcast, episode: Episode) { asked += "cancel ${episode.id}" }
         override fun stop() { asked += "stop" }
         override fun modelBytes() = models
         override fun forgetModels() { asked += "forget"; models = 0 }
@@ -172,6 +176,47 @@ class OwnTranscriptTest {
         compose.onNodeWithTag("transcriptFetch").assertTextContains("490 MB", substring = true)
         compose.onNodeWithTag("startTranscript").performClick()
         assertEquals(listOf("start e1 DE"), own.asked)
+    }
+
+    @Test fun anEpisodeThatIsNotOnThePhoneIsFetchedFirst() {
+        own.here = false
+        page()
+        compose.onNodeWithTag("episodeFirst").assertExists()
+        compose.onNodeWithTag("startTranscript").assertTextEquals("Download and write").performClick()
+        own.work.value = listOf(TranscriptWork(transcriptKey(show, episode), TranscriptStep.EPISODE))
+        compose.onNodeWithTag("transcriptProgress").assertTextEquals("The episode is being downloaded")
+        compose.onNodeWithTag("stopTranscript").performClick()
+        assertEquals(listOf("fetch e1 RU", "cancel e1"), own.asked)
+    }
+
+    /** A phone on which [states] are seen one after the other. */
+    private class Arriving(private val accepts: Boolean, vararg states: Saved) : EpisodeFiles by NoEpisodeFiles {
+        private val coming = states.toMutableList()
+        override fun save(podcast: Podcast, episode: Episode) = accepts
+        override fun state(podcast: Podcast, episode: Episode) = if (coming.size > 1) coming.removeAt(0) else coming.first()
+    }
+    private fun later() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+
+    @Test fun theWritingBeginsWhenTheEpisodeIsHereAndTheAppInSight() {
+        var tries = 0
+        EpisodeThenText.wait(Started(show, episode), Arriving(true, Saved.LOADING, Saved.YES)) { ++tries == 2 }
+        assertEquals(TranscriptStep.EPISODE, TranscriptDesk.work.value.single().step)
+        assertEquals(0, tries)
+        later()
+        assertEquals("out of sight, so it waits on", TranscriptStep.EPISODE, TranscriptDesk.work.value.single().step)
+        later()
+        assertEquals(2, tries)
+        assertTrue(TranscriptDesk.work.value.isEmpty())
+    }
+
+    @Test fun anEpisodeThatDoesNotArriveIsReportedAndWaitingCanBeEnded() {
+        EpisodeThenText.wait(Started(show, episode), Arriving(false, Saved.NO)) { true }
+        assertEquals(TranscriptProblem.EPISODE, TranscriptDesk.work.value.single().problem)
+        TranscriptDesk.work.value = emptyList()
+        EpisodeThenText.wait(Started(show, episode), Arriving(true, Saved.LOADING)) { true }
+        EpisodeThenText.forget(transcriptKey(show, episode))
+        later()
+        assertTrue(TranscriptDesk.work.value.isEmpty())
     }
 
     @Test fun languagesThePhoneCannotManageAreNotOffered() {
@@ -263,7 +308,6 @@ class OwnTranscriptTest {
                 androidx.compose.runtime.CompositionLocalProvider(LocalNotices provides androidx.compose.runtime.remember { Notices() }) { SputnikTheme(false) { OwnTranscriptPage(EpisodeOnAir(show, episode, 0, 100_000, 1f), own, commands::add) {} } }
             }
         }
-        compose.onNodeWithTag("transcriptMore").performClick()
         compose.onNodeWithTag("transcriptSave").performClick()
         compose.waitForIdle()
         assertEquals("Радио-Т - Радио-Т 1043.txt", name)

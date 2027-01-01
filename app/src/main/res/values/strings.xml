@@ -696,4 +696,8 @@
     <string name="genre_clear">Clear %1$s</string>
     <string name="genre_none">No shows in this selection.</string>
     <string name="genre_all">Show all</string>
+    <string name="own_transcript_episode_first">To write the text, the phone first downloads the episode.</string>
+    <string name="own_transcript_fetch_start">Download and write</string>
+    <string name="own_transcript_episode_coming">The episode is being downloaded</string>
+    <string name="own_transcript_no_episode">The episode could not be downloaded. Check the connection and the download settings, then try again.</string>
 </resources>

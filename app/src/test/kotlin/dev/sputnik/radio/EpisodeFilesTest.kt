@@ -202,6 +202,25 @@ class EpisodeFilesTest {
         assertTrue(files.kept().isEmpty())
     }
 
+    /** The message about the download must leave the menu's button free, so nothing waits for it to go. */
+    @Config(qualifiers = "en-rUS-w390dp-h844dp")
+    @Test fun thePlayingEpisodeIsSavedAndDeletedFromThePlayersMenu() {
+        val files = files()
+        val carried = episode.asStation(show)
+        val playing = Playback(carried.id, carried.name, station = carried, stream = carried.streams.first(), active = true, episode = EpisodeOnAir(show, episode, 0, 100_000, 1f))
+        val model = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), emptyList(), Dispatchers.Unconfined)
+        compose.setContent { RadioScreen(model, playing, { _, _ -> }, {}, {}, {}, podcasts = catalog, episodeFiles = files) }
+        compose.onNodeWithTag("expandPlayer").performClick()
+        fun menu() = compose.onNodeWithTag("playerMore").performScrollTo().performClick().let { compose.onNodeWithTag("playerDownload").performScrollTo() }
+        menu().assertTextContains("Download").performClick()
+        assertEquals(Saved.LOADING, files.state(show, episode))
+        finish(files)
+        menu().assertTextContains("Downloaded", substring = true).performClick()
+        assertEquals("only after a question", Saved.YES, files.state(show, episode))
+        compose.onNodeWithTag("confirmDeleteEpisodes").performClick()
+        assertEquals(Saved.NO, files.state(show, episode))
+    }
+
     private val tree = "content://com.android.externalstorage.documents/tree/primary%3APodcasts"
 
     @Test fun aFinishedEpisodeIsCarriedIntoTheFolderTheListenerChoseUnderAReadableName() {
