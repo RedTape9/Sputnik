@@ -53,6 +53,31 @@ class PodcastDirectoryTest {
         assertEquals(listOf("https://itunes.apple.com/de/rss/toppodcasts/limit=30/json", "https://itunes.apple.com/lookup?id=12,11"), asked)
     }
 
+    @Test fun aGenreHasItsOwnLongerChartAndAnEmptyAnswerIsAskedForOnceMore() {
+        val asked = mutableListOf<String>()
+        var pauses = 0
+        val chart = """{"feed":{"entry":[{"id":{"attributes":{"im:id":"11"}}}]}}"""
+        val shows = """{"results":[{"collectionId":11,"collectionName":"Stars","feedUrl":"https://feeds.example/s","genreIds":["1538","26","1533"]}]}"""
+        val directory = PodcastDirectory(pause = { pauses++ }) { url -> asked += url; if ("/rss/" !in url) shows else if (asked.size == 1) """{"feed":{}}""" else chart }
+        assertEquals(setOf(1538, 26, 1533), directory.top("ru", Genre.ASTRONOMY).single().genres)
+        assertEquals(1, pauses)
+        assertEquals(List(2) { "https://itunes.apple.com/ru/rss/toppodcasts/limit=100/genre=1538/json" } + "https://itunes.apple.com/lookup?id=11", asked)
+        asked.clear()
+        directory.top("ru", null)
+        assertEquals("https://itunes.apple.com/ru/rss/toppodcasts/limit=100/json", asked.first())
+    }
+
+    @Test fun aPassingRefusalIsOvercomeButWithoutAConnectionNobodyWaits() {
+        var tries = 0
+        assertEquals(listOf("11"), PodcastDirectory(pause = {}) { if (++tries < 3) throw IOException("403") else results }.search("x", "de").map { it.id })
+        tries = 0
+        assertThrows(IOException::class.java) { PodcastDirectory(pause = {}) { tries++; throw IOException("403") }.search("x", "de") }
+        assertEquals(3, tries)
+        tries = 0
+        assertThrows(IOException::class.java) { PodcastDirectory(pause = {}) { tries++; throw java.net.UnknownHostException() }.search("x", "de") }
+        assertEquals(1, tries)
+    }
+
     @Test fun aChartWithOneShowOrNoneIsReadToo() {
         val one = """{"feed":{"entry":{"id":{"attributes":{"im:id":"11"}}}}}"""
         assertEquals(listOf("11"), PodcastDirectory { url -> if ("/rss/" in url) one else results }.top("de").map { it.id })

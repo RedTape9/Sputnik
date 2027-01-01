@@ -141,7 +141,7 @@ internal fun Pills(options: List<Triple<String, String, Boolean>>, modifier: Mod
 }
 
 @Composable
-private fun AreaPill(label: String, chosen: Boolean, tag: String, choose: () -> Unit) {
+internal fun AreaPill(label: String, chosen: Boolean, tag: String, trailing: (@Composable (Modifier) -> Unit)? = null, choose: () -> Unit) {
     val colours = MaterialTheme.colorScheme
     Surface(
         onClick = choose,
@@ -150,8 +150,9 @@ private fun AreaPill(label: String, chosen: Boolean, tag: String, choose: () -> 
         contentColor = if (chosen) colours.onPrimary else colours.onSurfaceVariant,
         modifier = Modifier.heightIn(min = 48.dp).padding(vertical = 3.dp).testTag(tag).semantics { selected = chosen; role = Role.Tab },
     ) {
-        Box(Modifier.padding(horizontal = 17.dp), Alignment.Center) {
+        Row(Modifier.padding(start = 17.dp, end = if (trailing == null) 17.dp else 11.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, maxLines = 1, softWrap = false, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            trailing?.invoke(Modifier.padding(start = 4.dp).size(18.dp))
         }
     }
 }

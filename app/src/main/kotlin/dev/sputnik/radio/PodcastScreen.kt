@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -111,6 +112,7 @@ internal fun PodcastScreen(
     mini: @Composable () -> Unit = {},
     files: EpisodeFiles = NoEpisodeFiles,
     ownTranscripts: OwnTranscripts = NoOwnTranscripts,
+    browsing: PodcastBrowsing = rememberPodcastBrowsing(),
     /** The bar with the places of the app. */
     places: @Composable () -> Unit = {},
     dismiss: () -> Unit,
@@ -121,6 +123,7 @@ internal fun PodcastScreen(
     val back = {
         when {
             picking.active -> picking.end()
+            route == PodcastRoute.Browse && browsing.genre != null -> browsing.choose(null)
             // Back leads out of the page that was opened first, wherever it was opened from.
             route == first -> dismiss()
             route is PodcastRoute.Show -> navigate(route.cameFrom)
@@ -156,7 +159,7 @@ internal fun PodcastScreen(
                 }
                 Box(Modifier.weight(1f)) {
                     when (route) {
-                        PodcastRoute.Browse -> BrowsePodcasts(catalog, playback.podcasts, navigate, files, ownTranscripts, command)
+                        PodcastRoute.Browse -> BrowsePodcasts(catalog, browsing, playback.podcasts, navigate, files, ownTranscripts, command)
                         PodcastRoute.Downloads -> DownloadsPage(
                             playback, files, ownTranscripts, picking, { writing = it }, { navigate(PodcastRoute.Show(it, PodcastRoute.Downloads)) }, command,
                         )
@@ -191,35 +194,50 @@ internal fun PodcastScreen(
 @Composable
 private fun BrowsePodcasts(
     catalog: PodcastCatalog,
+    browsing: PodcastBrowsing,
     library: PodcastLibrary,
     navigate: (PodcastRoute) -> Unit,
     files: EpisodeFiles,
     own: OwnTranscripts,
     command: (Command) -> Unit,
 ) {
-    var typed by rememberSaveable { mutableStateOf("") }
-    var asked by rememberSaveable { mutableStateOf("") }
     var attempt by remember { mutableStateOf(0) }
-    val country = LocalConfiguration.current.locales[0].country
+    val home = LocalConfiguration.current.locales[0].country
+    val country = browsing.country(home)
+    val asked = browsing.asked
     val searching = asked.isNotBlank()
-    val answer = if (searching) loaded(asked to country, attempt) { catalog.search(asked, country) } else loaded(country, attempt) { catalog.top(country) }
-    LazyColumn(Modifier.fillMaxSize().testTag("podcastList"), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+    val genre = browsing.genre
+    val question: Any = if (searching) asked to country else browsing.chartQuestion(home)
+    // Coming back from a show finds the list as it was left, without asking again.
+    val known = browsing.known(question)
+    val answer = if (known != null) Loaded.Ready(known) else loaded(question, attempt) {
+        browsing.answer(question) { if (searching) catalog.search(asked, country) else browsing.chart(catalog, home) }
+    }
+    val fitting = remember(answer, browsing.language) { (answer as? Loaded.Ready)?.value.orEmpty().spokenIn(browsing.language) }
+    val shown = if (searching && genre != null) fitting.filter { it.isAbout(genre) } else fitting
+    LazyColumn(Modifier.fillMaxSize().testTag("podcastList"), state = browsing.list, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
         item {
             OutlinedTextField(
-                value = typed, onValueChange = { typed = it; if (it.isBlank()) asked = "" }, singleLine = true,
+                value = browsing.typed, onValueChange = { browsing.typed = it; if (it.isBlank()) browsing.asked = "" }, singleLine = true,
                 placeholder = { Text(stringResource(R.string.podcast_search)) },
                 trailingIcon = {
-                    IconButton(onClick = { asked = typed.trim() }, modifier = Modifier.testTag("podcastSearch")) {
+                    IconButton(onClick = { browsing.asked = browsing.typed.trim() }, modifier = Modifier.testTag("podcastSearch")) {
                         Icon(Icons.Default.Search, stringResource(R.string.podcasts_discover))
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { asked = typed.trim() }),
+                keyboardActions = KeyboardActions(onSearch = { browsing.asked = browsing.typed.trim() }),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).testTag("podcastQuery"),
             )
         }
-        if (!searching) item {
+        item(key = "filter") { PodcastFilterRow(browsing, Modifier.padding(bottom = 4.dp).layout { row, limits ->
+            // The row runs to the edges of the screen, past the margin of the list.
+            val placed = row.measure(limits.copy(maxWidth = limits.maxWidth + 24.dp.roundToPx()))
+            layout(limits.maxWidth, placed.height) { placed.place(-12.dp.roundToPx(), 0) }
+        }, counts = genresOf(fitting).takeIf { searching }) }
+        // With a genre chosen the page is about that genre alone.
+        if (!searching && genre == null) item {
             Column {
             // What is on the device comes first: it is what still plays in a tunnel or on a plane.
             val (count, bytes) = produceState(0 to 0L, files) { value = withContext(podcastLoading) { files.kept().size to files.bytes() } }.value
@@ -228,13 +246,13 @@ private fun BrowsePodcasts(
             if (texts > 0 || texts == 0 && own.languages.isNotEmpty()) TranscriptsEntry(texts, Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { navigate(PodcastRoute.Transcripts) }
             }
         }
-        val chart = (answer as? Loaded.Ready)?.value.orEmpty().takeIf { !searching }.orEmpty()
+        val chart = shown.takeIf { !searching && genre == null }.orEmpty()
         if (chart.isNotEmpty()) item(key = "stage") {
             LazyRow(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.testTag("podcastStage")) {
                 itemsIndexed(chart.take(STAGE), key = { _, it -> "stage-${it.id}" }) { index, show -> StageCard(index, show) { navigate(PodcastRoute.Show(show)) } }
             }
         }
-        if (!searching && library.subscriptions.isNotEmpty()) {
+        if (!searching && genre == null && library.subscriptions.isNotEmpty()) {
             item { SectionTitle(R.string.podcast_following) }
             item(key = "followed") {
                 LazyRow(contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -260,8 +278,14 @@ private fun BrowsePodcasts(
                 }
             }
             is Loaded.Ready -> {
-                if (answer.value.isEmpty()) item { Box(Modifier.padding(horizontal = 8.dp)) { Notice(R.string.podcast_none) } }
-                items(answer.value, key = { "found-${it.id}" }) { show ->
+                if (shown.isEmpty()) item {
+                    Column(Modifier.padding(horizontal = 8.dp)) {
+                        val narrowed = answer.value.isNotEmpty() || genre != null
+                        Notice(if (narrowed) R.string.genre_none else R.string.podcast_none)
+                        if (narrowed) TextButton(onClick = { if (genre != null) browsing.choose(null) else browsing.language = null }, modifier = Modifier.heightIn(min = 48.dp).testTag("genreAll")) { Text(stringResource(R.string.genre_all)) }
+                    }
+                }
+                items(shown, key = { "found-${it.id}" }) { show ->
                     val following = library.follows(show.id)
                     ShowRow(show, following, { command(if (following) Command.Unfollow(show.id) else Command.Follow(show, System.currentTimeMillis())) }) { navigate(PodcastRoute.Show(show)) }
                 }
