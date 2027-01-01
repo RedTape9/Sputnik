@@ -7,19 +7,26 @@ import androidx.core.content.ContextCompat
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What the phone is doing for a transcript right now, or why it had to give up. */
 data class TranscriptWork(val key: String, val step: TranscriptStep, val share: Float? = null, val problem: TranscriptProblem? = null)
 
-/** [PLANNED] waits for the charger; everything else is under way or over. */
-enum class TranscriptStep { PLANNED, WAITING, FETCHING, WRITING, FAILED }
+/** [PLANNED] waits for the charger, [EPISODE] for the episode to arrive on the phone; everything else is under way or over. */
+enum class TranscriptStep { PLANNED, EPISODE, WAITING, FETCHING, WRITING, FAILED }
 
 val TranscriptWork.busy: Boolean get() = step != TranscriptStep.FAILED && step != TranscriptStep.PLANNED
 
-enum class TranscriptProblem { NETWORK, WIFI_ONLY, SPACE, SOUND, MEMORY, BUSY }
+enum class TranscriptProblem { EPISODE, NETWORK, WIFI_ONLY, SPACE, SOUND, MEMORY, BUSY }
 
 /** Transcripts the phone writes itself, for saved episodes whose show publishes none. */
 interface OwnTranscripts {
@@ -28,6 +35,15 @@ interface OwnTranscripts {
     /** Whether the episode has such a text or could get one here. */
     fun offered(podcast: Podcast, episode: Episode): Boolean
     fun read(podcast: Podcast, episode: Episode): OwnTranscript?
+
+    /** Whether there is a text already, finished or not. */
+    fun has(podcast: Podcast, episode: Episode): Boolean = read(podcast, episode) != null
+
+    /** Whether the episode is on the phone, so that the writing can begin at once. */
+    fun ready(podcast: Podcast, episode: Episode): Boolean = true
+
+    /** Saves the episode first and writes it down as soon as it is here. */
+    fun fetchAndStart(podcast: Podcast, episode: Episode, spoken: Spoken) = Unit
 
     /** Throws the written text away; the episode itself stays. */
     fun remove(podcast: Podcast, episode: Episode)
@@ -197,6 +213,41 @@ internal fun fetchHindrance(context: Context, rules: Profiles): TranscriptProble
     }
 }
 
+/** Episodes on their way to the phone whose text is wanted as soon as they are here. Lives as long as the app does, not as long as a page. */
+internal object EpisodeThenText {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val waiting = mutableMapOf<String, Job>()
+
+    /** [begin] says whether the writing could start; if not, because the app is out of sight, it is tried again. */
+    fun wait(entry: Started, files: EpisodeFiles, begin: () -> Boolean) {
+        val key = transcriptKey(entry.podcast, entry.episode)
+        if (waiting[key]?.isActive == true) return
+        TranscriptDesk.say(TranscriptWork(key, TranscriptStep.EPISODE))
+        waiting[key] = scope.launch {
+            val accepted = withContext(podcastLoading) { files.save(entry.podcast, entry.episode) }
+            while (accepted) {
+                val state = withContext(podcastLoading) { files.state(entry.podcast, entry.episode) }
+                if (state == Saved.YES) {
+                    // The service takes an episode that is already being worked on for done.
+                    TranscriptDesk.clear(key)
+                    if (begin()) return@launch
+                } else if (state != Saved.LOADING) break
+                TranscriptDesk.say(TranscriptWork(key, TranscriptStep.EPISODE))
+                delay(LOOK_MS)
+            }
+            TranscriptDesk.say(TranscriptWork(key, TranscriptStep.FAILED, problem = TranscriptProblem.EPISODE))
+        }
+    }
+
+    fun forget(key: String) {
+        val job = waiting.remove(key)?.takeIf { it.isActive } ?: return
+        job.cancel()
+        TranscriptDesk.clear(key)
+    }
+
+    private const val LOOK_MS = 2_000L
+}
+
 class LocalOwnTranscripts(context: Context, private val files: EpisodeFiles) : OwnTranscripts {
     private val app = context.applicationContext
     private val shelf = transcriptShelf(app)
@@ -207,7 +258,11 @@ class LocalOwnTranscripts(context: Context, private val files: EpisodeFiles) : O
     override val languages: Set<Spoken> by lazy { phoneLanguages(app) }
 
     override fun offered(podcast: Podcast, episode: Episode): Boolean =
-        shelf.has(podcast, episode) || languages.isNotEmpty() && files.state(podcast, episode) == Saved.YES
+        shelf.has(podcast, episode) || languages.isNotEmpty()
+
+    override fun has(podcast: Podcast, episode: Episode) = shelf.has(podcast, episode)
+
+    override fun ready(podcast: Podcast, episode: Episode) = files.state(podcast, episode) == Saved.YES
 
     override fun read(podcast: Podcast, episode: Episode) = shelf.read(podcast, episode)
 
@@ -215,17 +270,26 @@ class LocalOwnTranscripts(context: Context, private val files: EpisodeFiles) : O
 
     override fun missing(spoken: Spoken) = models.missing(modelFor(spoken))
 
-    override fun start(podcast: Podcast, episode: Episode, spoken: Spoken) {
+    override fun start(podcast: Podcast, episode: Episode, spoken: Spoken) { begin(podcast, episode, spoken) }
+
+    /** Android refuses while the app is out of sight; then this is false. */
+    private fun begin(podcast: Podcast, episode: Episode, spoken: Spoken): Boolean {
         val ask = Intent(app, TranscriptService::class.java).putExtra(TranscriptService.EPISODE, PodcastStorage.encodeEpisodes(listOf(Started(podcast, episode))))
             .putExtra(TranscriptService.SPOKEN, spoken.name)
-        runCatching { ContextCompat.startForegroundService(app, ask) }
+        return runCatching { ContextCompat.startForegroundService(app, ask) }.isSuccess
     }
+
+    override fun fetchAndStart(podcast: Podcast, episode: Episode, spoken: Spoken) =
+        EpisodeThenText.wait(Started(podcast, episode), files) { begin(podcast, episode, spoken) }
 
     private val plan = TranscriptPlan(app).also { it.show() }
 
     override fun startLater(wanted: List<Pair<Started, Spoken>>) { plan.add(wanted) }
 
-    override fun cancelLater(podcast: Podcast, episode: Episode) { plan.remove(Started(podcast, episode).key) }
+    override fun cancelLater(podcast: Podcast, episode: Episode) {
+        EpisodeThenText.forget(transcriptKey(podcast, episode))
+        plan.remove(Started(podcast, episode).key)
+    }
 
     override fun all() = shelf.all(files.kept() + LocalPodcasts(app).library.started)
 

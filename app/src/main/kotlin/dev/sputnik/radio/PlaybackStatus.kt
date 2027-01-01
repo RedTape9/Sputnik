@@ -21,6 +21,9 @@ internal val Playback.onAir get() = active && !buffering && !failed
 
 internal val Playback.failed get() = blocked != null || failure != null || error
 
+/** Paused or loading: worth a word, but nothing the listener has to do anything about. */
+internal val Playback.resting get() = !onAir && !failed && retry == null
+
 internal val Playback.status: Status
     get() = when (blocked) {
         Block.OFFLINE -> Status(R.string.offline)

@@ -407,7 +407,7 @@ internal fun KeptRow(
         }
         if (!picking.active) {
             // A show's own text is read in the player; here is the way to one the phone writes.
-            if (entry.episode.transcripts.isEmpty() && remember(watch.beat, kept) { own.offered(entry.podcast, entry.episode) }) {
+            if (kept.state == Saved.YES && entry.episode.transcripts.isEmpty() && remember(watch.beat, kept) { own.offered(entry.podcast, entry.episode) }) {
                 IconButton(onClick = { write(entry) }, modifier = Modifier.testTag("keptTranscript-$index")) {
                     Icon(painterResource(R.drawable.transcript), stringResource(R.string.transcript), tint = MaterialTheme.colorScheme.outline)
                 }

@@ -98,6 +98,11 @@ private fun TranscriptMore(on: EpisodeOnAir, text: Transcript, notices: Notices,
     val tooLong = stringResource(R.string.transcript_too_long)
     val content by rememberUpdatedState(text)
     val files = LocalFiles.current ?: rememberFileAccess()
+    // In sight and not behind the dots: taking the text along is what many write it down for.
+    IconButton(
+        onClick = { files.save(episodeFileName(on.podcast, on.episode, "txt"), transcriptFile(on.podcast, on.episode, content)) },
+        modifier = Modifier.testTag("transcriptSave"),
+    ) { Icon(painterResource(R.drawable.download), stringResource(R.string.transcript_save)) }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("transcriptMore")) { Icon(Icons.Default.MoreVert, stringResource(R.string.transcript_more)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -109,14 +114,6 @@ private fun TranscriptMore(on: EpisodeOnAir, text: Transcript, notices: Notices,
                     notices.show(Notice(if (runCatching { context.copy(content.plainText(times = false)) }.isSuccess) copied else tooLong))
                 },
                 modifier = Modifier.testTag("transcriptCopy"),
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.transcript_save)) }, leadingIcon = { Icon(painterResource(R.drawable.download), null) },
-                onClick = {
-                    open = false
-                    files.save(episodeFileName(on.podcast, on.episode, "txt"), transcriptFile(on.podcast, on.episode, content))
-                },
-                modifier = Modifier.testTag("transcriptSave"),
             )
             if (delete != null) DropdownMenuItem(
                 text = { Text(stringResource(R.string.transcript_delete)) }, leadingIcon = { Icon(Icons.Default.Delete, null) },

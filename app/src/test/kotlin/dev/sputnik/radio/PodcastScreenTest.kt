@@ -89,6 +89,23 @@ class PodcastScreenTest {
         compose.onNodeWithTag("show-12").assertDoesNotExist()
     }
 
+    @Test fun theMenuOfAnyEpisodeLeadsToItsTextEvenBeforeItIsDownloaded() {
+        val own = object : OwnTranscripts by NoOwnTranscripts {
+            override val languages = setOf(Spoken.EN)
+            override fun offered(podcast: Podcast, episode: Episode) = true
+            override fun ready(podcast: Podcast, episode: Episode) = false
+        }
+        val model = RadioModel(StationCatalog { emptyList() }, LocalFavorites(context), listOf(station), Dispatchers.Unconfined)
+        compose.setContent { RadioScreen(model, Playback(), { _, _ -> }, {}, {}, {}, commands::add, podcasts = catalog, ownTranscripts = own) }
+        openPodcasts()
+        compose.onNodeWithTag("podcastList").performScrollToNode(hasTestTag("show-11"))
+        compose.onNodeWithTag("show-11").performClick()
+        compose.onNodeWithTag("episodeList").performScrollToNode(hasTestTag("episodeMore-0"))
+        compose.onNodeWithTag("episodeMore-0").performClick()
+        compose.onNodeWithTag("writeEpisode-0").performClick()
+        compose.onNodeWithTag("startTranscript").assertTextEquals("Download and write")
+    }
+
     @Test fun aSearchReplacesTheChartAndClearingItBringsTheChartBack() {
         show()
         openPodcasts()

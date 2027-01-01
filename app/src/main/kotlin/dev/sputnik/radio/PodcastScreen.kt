@@ -176,11 +176,13 @@ internal fun PodcastScreen(
                     val live = playback.episode?.takeIf { it.podcast.id == entry.podcast.id && it.episode.id == entry.episode.id }
                     val place = playback.podcasts.progressOf(entry.podcast, entry.episode)
                     val shown = live ?: EpisodeOnAir(entry.podcast, entry.episode, place?.positionMs ?: 0, entry.episode.durationMs, 1f)
-                    OwnTranscriptPage(shown, ownTranscripts, { asked ->
+                    val act: (Command) -> Unit = { asked ->
                         // Another episode may be playing: the tapped passage belongs to this one, so this one starts first.
                         if (asked is Command.Seek && live == null) command(Command.PlayEpisode(entry.podcast, entry.episode))
                         command(asked)
-                    }) { writing = null }
+                    }
+                    if (entry.episode.transcripts.isEmpty()) OwnTranscriptPage(shown, ownTranscripts, act) { writing = null }
+                    else TranscriptScreen(shown, { ownTranscripts.published(entry.podcast, it) { catalog.transcript(it) } }, act) { writing = null }
                 }
                 if (playback.stationId != null) {
                     mini()
@@ -490,7 +492,8 @@ private fun ShowPage(podcast: Podcast, catalog: PodcastCatalog, playback: Playba
                             }
                             if (!picking.active) {
                                 SaveButton(podcast, episode, watch, files, "download-$index")
-                                EpisodeMore(index, podcast, episode, progress?.done == true, library.queued(podcast, episode), command)
+                                val text = if (episode.transcripts.isNotEmpty()) true else if (own.offered(podcast, episode)) own.has(podcast, episode) else null
+                                EpisodeMore(index, podcast, episode, progress?.done == true, library.queued(podcast, episode), text, { write(Started(podcast, episode)) }, command)
                             }
                         }
                     }
@@ -516,7 +519,11 @@ private fun PlayRound(index: Int, episode: Episode, begun: Boolean, play: () -> 
 
 /** The less frequent choices for one episode: line it up to play next, or say that it has been heard. */
 @Composable
-private fun EpisodeMore(index: Int, podcast: Podcast, episode: Episode, done: Boolean, queued: Boolean, command: (Command) -> Unit) {
+private fun EpisodeMore(
+    index: Int, podcast: Podcast, episode: Episode, done: Boolean, queued: Boolean,
+    /** Whether there is a text to read, or one can only be written; null when neither. */
+    text: Boolean?, read: () -> Unit, command: (Command) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     val notices = LocalNotices.current
     val lined = stringResource(R.string.queue_added)
@@ -539,6 +546,11 @@ private fun EpisodeMore(index: Int, podcast: Podcast, episode: Episode, done: Bo
                 text = { Text(stringResource(if (done) R.string.mark_unheard else R.string.mark_heard), Modifier.padding(vertical = 6.dp)) },
                 onClick = { open = false; command(Command.MarkEpisode(podcast, episode, !done)) },
                 modifier = Modifier.testTag("markEpisode-$index"),
+            )
+            if (text != null) DropdownMenuItem(
+                text = { Text(stringResource(if (text) R.string.transcript else R.string.own_transcript_make), Modifier.padding(vertical = 6.dp)) },
+                onClick = { open = false; read() },
+                modifier = Modifier.testTag("writeEpisode-$index"),
             )
         }
     }

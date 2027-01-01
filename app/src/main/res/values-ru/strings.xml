@@ -698,4 +698,8 @@
     <string name="genre_clear">Убрать: %1$s</string>
     <string name="genre_none">В этой подборке подкастов нет.</string>
     <string name="genre_all">Показать все</string>
+    <string name="own_transcript_episode_first">Для этого телефон сначала скачает выпуск.</string>
+    <string name="own_transcript_fetch_start">Скачать и создать</string>
+    <string name="own_transcript_episode_coming">Выпуск загружается</string>
+    <string name="own_transcript_no_episode">Не удалось скачать выпуск. Проверьте соединение и настройки загрузок и попробуйте ещё раз.</string>
 </resources>

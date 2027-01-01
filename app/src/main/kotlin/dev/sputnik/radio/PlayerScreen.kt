@@ -137,6 +137,7 @@ internal fun PlayerScreen(
     onDetails: () -> Unit = {},
     transcript: (Episode) -> Transcript = { Transcript() },
     ownTranscripts: OwnTranscripts = NoOwnTranscripts,
+    files: EpisodeFiles = NoEpisodeFiles,
     live: LiveCaptions = NoLiveCaptions,
     /** What the station says about itself. */
     about: String = "",
@@ -151,6 +152,7 @@ internal fun PlayerScreen(
     var reading by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
     var quality by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     val said by live.state.collectAsState()
     // The phone hears only what it plays itself, not what a cast device plays.
     val captioned = said.on && playback.castDevice == null
@@ -178,7 +180,9 @@ internal fun PlayerScreen(
                         // A name too long for the line travels across it; with reduced motion it is cut short instead.
                         TravellingText(episode?.podcast?.title ?: station.name, Modifier.testTag("playerStation"), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            if (episode == null && playback.onAir && !playback.dataWarning) {
+                            // A short word beside the name; a block of its own would push the controls down with every pause.
+                            if (playback.resting) Text(statusText(playback), announced, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant, maxLines = 1)
+                            else if (episode == null && playback.onAir && !playback.dataWarning) {
                                 LiveMark(announced)
                                 station.inShort().takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             } else if (episode != null || playback.onAir) Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1)
@@ -225,7 +229,7 @@ internal fun PlayerScreen(
                     RecognizeButton(recognizer)
                 }
                 // "On the air" stands at the top; only what needs the listener's attention gets a block of its own.
-                if (!playback.onAir || playback.dataWarning) {
+                if (!playback.resting && (!playback.onAir || playback.dataWarning)) {
                     Surface(
                         // A fixed corner, so a five-line explanation stays a block instead of swelling into an oval that clips its text.
                         shape = RoundedCornerShape(22.dp),
@@ -269,6 +273,7 @@ internal fun PlayerScreen(
                         MoreRow(R.drawable.info, stringResource(R.string.about_station), "aboutStation", stringResource(R.string.about_info)) { away(); onDetails() }
                         shareText(station)?.let { text -> MoreRow(R.drawable.share, stringResource(R.string.share_station), "shareStation") { away(); context.shareText(text) } }
                     } else {
+                        SaveRow(Started(episode.podcast, episode.episode), files, away) { deleting = true }
                         MoreRow(R.drawable.share, stringResource(R.string.share), "shareEpisode") { away(); context.shareText(shareLine(episode.podcast, episode.episode)) }
                         if (readable && captionable) MoreRow(R.drawable.captions, stringResource(R.string.captions), "captions") { away(); captions = true }
                     }
@@ -280,7 +285,8 @@ internal fun PlayerScreen(
             }
             // In a low, wide window the station sits beside the controls, so play and pause need no scrolling.
             BoxWithConstraints(Modifier.safeDrawingPadding()) {
-                NoticeBar(LocalNotices.current, Modifier.align(Alignment.BottomCenter).zIndex(1f))
+                // Over the picture, below the name: at the bottom it would cover the buttons that were just used.
+                NoticeBar(LocalNotices.current, Modifier.align(Alignment.TopCenter).padding(top = 60.dp).zIndex(1f))
                 if (maxWidth > maxHeight && maxHeight < 600.dp) {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         header()
@@ -309,6 +315,14 @@ internal fun PlayerScreen(
                 }
             }
         }
+        }
+        if (deleting && episode != null) {
+            val notices = LocalNotices.current
+            val removed = stringResource(R.string.download_removed)
+            DeleteEpisodesDialog(listOf(Started(episode.podcast, episode.episode)), remember { files.bytes(episode.podcast, episode.episode) }, { deleting = false }) {
+                files.remove(episode.podcast, episode.episode)
+                notices.show(Notice(removed))
+            }
         }
         if (timer) SleepDialog(playback.remainingMs, { command(it); timer = false }, { timer = false })
         if (tracks) TracksDialog(playback, command) { tracks = false }
@@ -377,6 +391,32 @@ private fun MoreSheet(dismiss: () -> Unit, content: @Composable ColumnScope.(awa
 @Composable
 private fun MoreHeading(label: Int) =
     Text(stringResource(label), Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 2.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** Keeps the playing episode on the phone, stops that, or asks to take it off again. */
+@Composable
+private fun SaveRow(entry: Started, files: EpisodeFiles, away: () -> Unit, delete: () -> Unit) {
+    val watch = rememberSavedWatch(files)
+    val state = remember(watch.beat, entry.key) { files.state(entry.podcast, entry.episode) }
+    if (state == Saved.LOADING) SideEffect { watch.loading = true }
+    val notices = LocalNotices.current
+    val started = stringResource(R.string.download_started)
+    val refused = stringResource(R.string.download_refused)
+    val removed = stringResource(R.string.download_removed)
+    val label = when (state) {
+        Saved.NO -> R.string.download
+        Saved.LOADING -> R.string.downloading
+        Saved.FAILED -> R.string.download_failed
+        Saved.YES -> R.string.remove_download
+    }
+    MoreRow(if (state == Saved.YES) R.drawable.downloaded else R.drawable.download, stringResource(label), "playerDownload") {
+        away()
+        when (state) {
+            Saved.NO, Saved.FAILED -> notices.show(Notice(if (files.save(entry.podcast, entry.episode)) started else refused))
+            Saved.LOADING -> { files.remove(entry.podcast, entry.episode); notices.show(Notice(removed)) }
+            Saved.YES -> delete()
+        }
+    }
+}
 
 @Composable
 internal fun MoreRow(icon: Int, label: String, tag: String, note: String? = null, act: () -> Unit) {

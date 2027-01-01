@@ -694,4 +694,8 @@
     <string name="genre_clear">%1$s aufheben</string>
     <string name="genre_none">Keine Podcasts in dieser Auswahl.</string>
     <string name="genre_all">Alle zeigen</string>
+    <string name="own_transcript_episode_first">Dafür lädt dein Handy zuerst die Folge herunter.</string>
+    <string name="own_transcript_fetch_start">Laden und erstellen</string>
+    <string name="own_transcript_episode_coming">Die Folge wird heruntergeladen</string>
+    <string name="own_transcript_no_episode">Die Folge konnte nicht geladen werden. Prüfe die Verbindung und die Download-Einstellungen und versuche es noch einmal.</string>
 </resources>
