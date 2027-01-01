@@ -5,6 +5,8 @@ data class Podcast(
     val id: String, val title: String, val author: String = "", val feed: String, val artwork: String = "",
     /** What the show says about itself, when the place it was found tells. */
     val about: String = "",
+    /** The catalog's numbers for what it is about; see [Genre]. */
+    val genres: Set<Int> = emptySet(),
 )
 
 /** What a show publishes: a few words about itself and its episodes. */
@@ -202,6 +204,9 @@ const val PODCAST = "podcast:"
 interface PodcastCatalog {
     fun search(term: String, country: String): List<Podcast>
     fun top(country: String): List<Podcast>
+
+    /** A longer chart, of one [genre] or of all. */
+    fun top(country: String, genre: Genre?): List<Podcast> = top(country)
     fun episodes(podcast: Podcast): List<Episode>
 
     /** The episodes together with what the show says about itself. */

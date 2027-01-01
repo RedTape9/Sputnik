@@ -8,6 +8,7 @@ import com.google.gson.JsonParser
 import java.io.IOException
 import java.io.StringReader
 import java.net.URLEncoder
+import java.net.UnknownHostException
 import java.text.SimpleDateFormat
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -19,6 +20,9 @@ import org.xml.sax.InputSource
 private const val APPLE = "https://itunes.apple.com"
 private const val RESULTS = 40
 private const val CHART = 30
+private const val LONG_CHART = 100
+private const val BREATHER_MS = 800L
+private const val ATTEMPTS = 3
 private const val EPISODES = 300
 private const val SUMMARY = 600
 
@@ -29,22 +33,46 @@ private const val SUMMARY = 600
  */
 class PodcastDirectory(
     private val plain: () -> Boolean = { false },
+    private val pause: () -> Unit = { Thread.sleep(BREATHER_MS) },
     private val load: (String) -> String = ::fetch,
 ) : PodcastCatalog {
     override fun search(term: String, country: String): List<Podcast> {
         val wanted = term.trim()
         if (wanted.isEmpty()) return emptyList()
         val query = "media=podcast&entity=podcast&limit=$RESULTS&country=${region(country)}&term=${URLEncoder.encode(wanted, "UTF-8")}"
-        return shows(json(load("$APPLE/search?$query")))
+        return shows(json(ask("$APPLE/search?$query")))
     }
 
     /** The chart names the shows; their feeds are asked for in one second request. */
-    override fun top(country: String): List<Podcast> {
-        val chart = json(load("$APPLE/${region(country).lowercase()}/rss/toppodcasts/limit=$CHART/json"))
-        val entries = chart.obj("feed")?.get("entry")?.let { if (it.isJsonArray) it.asJsonArray.toList() else listOf(it) }.orEmpty()
+    override fun top(country: String): List<Podcast> = ranked(entries(country, "limit=$CHART"))
+
+    /** Asked quickly one after the other, Apple now and then hands out an empty chart; a moment later it is there. */
+    override fun top(country: String, genre: Genre?): List<Podcast> {
+        val wanted = "limit=$LONG_CHART" + genre?.let { "/genre=${it.id}" }.orEmpty()
+        return ranked(entries(country, wanted).ifEmpty { pause(); entries(country, wanted) })
+    }
+
+    /** Apple refuses a request now and then for no reason and answers the same one a second later. Without a connection asking again is no use. */
+    private fun ask(url: String): String {
+        repeat(ATTEMPTS - 1) {
+            try {
+                return load(url)
+            } catch (e: UnknownHostException) {
+                throw e
+            } catch (_: IOException) {
+                pause()
+            }
+        }
+        return load(url)
+    }
+
+    private fun entries(country: String, wanted: String): List<JsonElement> =
+        json(ask("$APPLE/${region(country).lowercase()}/rss/toppodcasts/$wanted/json")).obj("feed")?.get("entry")?.let { if (it.isJsonArray) it.asJsonArray.toList() else listOf(it) }.orEmpty()
+
+    private fun ranked(entries: List<JsonElement>): List<Podcast> {
         val ids = entries.mapNotNull { it.asObject()?.obj("id")?.obj("attributes")?.text("im:id")?.takeIf { id -> id.all(Char::isDigit) } }
         if (ids.isEmpty()) return emptyList()
-        val known = shows(json(load("$APPLE/lookup?id=${ids.joinToString(",")}"))).associateBy { it.id }
+        val known = shows(json(ask("$APPLE/lookup?id=${ids.joinToString(",")}"))).associateBy { it.id }
         // The chart itself tells what each show is about, so nobody else has to be asked for it.
         val about = entries.mapNotNull { it.asObject() }.associate { it.obj("id")?.obj("attributes")?.text("im:id").orEmpty() to aboutText(it.obj("summary")?.text("label").orEmpty()) }
         return ids.mapNotNull(known::get).map { it.copy(about = about[it.id].orEmpty()) }
@@ -95,7 +123,8 @@ private fun JsonObject.toPodcast(plain: Boolean): Podcast? {
     // A show without a feed cannot be listened to here; neither can one whose feed the listener's rules exclude.
     val feed = text("feedUrl").takeIf { isSecureStream(it) || (plain && isWebStream(it)) } ?: return null
     val artwork = listOf("artworkUrl600", "artworkUrl100").map(::text).firstOrNull(::isSecureStream).orEmpty()
-    return Podcast(id, title, text("artistName"), feed, artwork)
+    val genres = get("genreIds")?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { runCatching { it.asInt }.getOrNull() }.orEmpty().toSet()
+    return Podcast(id, title, text("artistName"), feed, artwork, genres = genres)
 }
 
 /** Reads the episodes of an RSS feed, newest first as feeds list them. Anything that is not such a feed yields none. */

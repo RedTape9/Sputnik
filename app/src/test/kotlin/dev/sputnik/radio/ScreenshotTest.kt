@@ -323,6 +323,9 @@ class ScreenshotTest {
     @Test fun pageStartLight() = page("page-start-light", dark = false) {}
     @Test fun pageRadio() = page("page-radio") { tap("startRadio") }
     @Test fun pagePodcasts() = page("page-podcasts") { tap("startPodcasts") }
+    @Test fun pageGenre() = page("page-genre") { tap("startPodcasts"); compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("showLanguage")); compose.onNodeWithTag("genre-SCIENCE").performScrollTo().performClick() }
+    @Test fun pageGenres() = page("page-genres") { tap("startPodcasts"); compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("podcastsOpen")); tap("podcastsOpen") }
+    @Test fun pageFound() = page("page-found", dark = false) { tap("startPodcasts"); compose.onNodeWithTag("stations").performScrollToNode(hasTestTag("podcastsOpen")); tap("podcastsOpen"); compose.onNodeWithTag("podcastQuery").performTextInput("wissen"); tap("podcastSearch") }
     @Test fun pageSearch() = page("page-search") { tap("placeSearch") }
     @Test fun pageResults() = page("page-results") { tap("placeSearch"); compose.onNodeWithTag("query").performTextInput("jazz"); compose.onNodeWithTag("query").performImeAction() }
     @Test fun pageLibrary() = page("page-library") { tap("placeLibrary") }

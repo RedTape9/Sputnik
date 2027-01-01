@@ -184,7 +184,11 @@ fun RadioScreen(
     var chartWanted by remember { mutableStateOf(false) }
     var chartAttempt by remember { mutableIntStateOf(0) }
     if (startView == StartView.PODCASTS) SideEffect { chartWanted = true }
-    val chart = if (chartWanted) loaded(country, chartAttempt) { podcasts.top(country) } else null
+    val browsing = rememberPodcastBrowsing()
+    val spoken = browsing.language
+    val chart = if (chartWanted) loaded(country to spoken, chartAttempt) {
+        browsing.answer(browsing.chartQuestion(country, null)) { browsing.chart(podcasts, country, null) }.spokenIn(spoken)
+    } else null
     var mix by rememberSaveable { mutableIntStateOf(0) }
     // Podcasts are searched together with the stations, once the listener sends the search off.
     val asked = state.filters.query.trim().takeIf { place == Place.SEARCH && it.isNotEmpty() && (state.online || state.searching || state.failed) }
@@ -372,7 +376,9 @@ fun RadioScreen(
                 }
                 if (place == Place.START && startView == StartView.PODCASTS) {
                     val ranked = (chart as? Loaded.Ready)?.value.orEmpty()
-                    item(key = "best") { CoverShelf(stringResource(R.string.best_podcasts), (if (ranked.size > STAGE) ranked.drop(STAGE) else ranked).take(BEST), { podcastsOpen = PodcastRoute.Browse }, width.padding(top = 10.dp), openShow) }
+                    // A genre opens the page that is made for looking around; the start page stays as it is.
+                    item(key = "genres") { PodcastFilterRow(browsing, width.padding(top = 18.dp), genre = null) { browsing.enter(it); podcastsOpen = PodcastRoute.Browse } }
+                    item(key = "best") { CoverShelf(stringResource(R.string.best_podcasts), (if (ranked.size > STAGE) ranked.drop(STAGE) else ranked).take(BEST), { browsing.enter(); podcastsOpen = PodcastRoute.Browse }, width.padding(top = 2.dp), openShow) }
                     // Drawn from the chart and new with every mixing; what is followed already is left out.
                     val rest = ranked.drop(STAGE).filterNot { library.follows(it.id) }.shuffled(kotlin.random.Random(mix)).take(FOR_YOU)
                     if (rest.isNotEmpty()) item(key = "for you") {
@@ -571,7 +577,7 @@ fun RadioScreen(
             )
         }
         podcastsOpen?.let { route ->
-            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, mini = { MiniPlayer(playback, onToggle, playback.station?.let { on -> state.saved.any { it.id == on.id } } == true, { playback.station?.let(::star) }) { expanded = true } }, files = episodeFiles, ownTranscripts = ownTranscripts, places = { PlaceBar(null, go) }) { podcastsOpen = null }
+            PodcastScreen(route, podcasts, playback, command, navigate = { podcastsOpen = it }, mini = { MiniPlayer(playback, onToggle, playback.station?.let { on -> state.saved.any { it.id == on.id } } == true, { playback.station?.let(::star) }) { expanded = true } }, files = episodeFiles, ownTranscripts = ownTranscripts, browsing = browsing, places = { PlaceBar(null, go) }) { podcastsOpen = null; browsing.enter() }
         }
         if (carOpen) CarDialog { carOpen = false }
         if (helpOpen) HelpDialog { helpOpen = false }
